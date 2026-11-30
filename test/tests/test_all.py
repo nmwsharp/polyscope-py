@@ -386,6 +386,27 @@ class TestCore(unittest.TestCase):
         except FileNotFoundError:
             pass
 
+    def test_screenshot_during_frame(self):
+        errors = []
+
+        def callback():
+            # the UI cannot be captured while it is being drawn
+            for func in [ps.screenshot, ps.screenshot_to_buffer]:
+                try:
+                    func(include_UI=True)
+                except RuntimeError as e:
+                    errors.append(str(e))
+            ps.screenshot("test_later.png", include_UI=True, after_frame_finishes=True)
+
+        ps.set_user_callback(callback)
+        ps.show(3)
+        ps.clear_user_callback()
+
+        self.assertIn("after_frame_finishes=True", errors[0])
+        self.assertIn("after_frame_finishes=True", errors[1])
+        self.assertTrue(os.path.exists("test_later.png"))
+        os.remove("test_later.png")
+
     def test_picking(self):
         res = ps.pick(buffer_inds=(77, 88))
         self.assertIsInstance(res, ps.PickResult)
