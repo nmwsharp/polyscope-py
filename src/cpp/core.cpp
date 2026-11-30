@@ -113,6 +113,9 @@ NB_MODULE(polyscope_bindings, m) {
       return vec;
     }, "Take a screenshot to buffer");
   m.def("named_screenshot", nb::overload_cast<std::string, const ps::ScreenshotOptions&>(&ps::screenshot), "Take a screenshot");
+  m.def("screenshot_after_frame_finishes", nb::overload_cast<const ps::ScreenshotOptions&>(&ps::screenshotAfterFrameFinishes), "Take a screenshot after the frame finishes");
+  m.def("named_screenshot_after_frame_finishes", nb::overload_cast<std::string, const ps::ScreenshotOptions&>(&ps::screenshotAfterFrameFinishes), "Take a screenshot after the frame finishes");
+  m.def("is_ui_frame_in_progress", &ps::isUIFrameInProgress);
   m.def("set_screenshot_extension", [](std::string x) { ps::options::screenshotExtension = x; });
 
   // === Small options

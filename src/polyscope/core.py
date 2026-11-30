@@ -88,15 +88,28 @@ def remove_all_structures() -> None:
 
 
 ### Screenshots
-def screenshot(filename=None, transparent_bg=True, include_UI=False):
+def screenshot(filename=None, transparent_bg=True, include_UI=False, after_frame_finishes=False):
+    if include_UI and not after_frame_finishes and psb.is_ui_frame_in_progress():
+        raise RuntimeError(
+            "Cannot take a screenshot with include_UI=True while the UI is being drawn, such as from inside the user "
+            "callback. Either pass include_UI=False, or pass after_frame_finishes=True to take the screenshot once the "
+            "frame is finished."
+        )
+
     opts = psb.ScreenshotOptions()
     opts.include_UI = include_UI
     opts.transparent_background = transparent_bg
 
-    if filename is None:
-        psb.screenshot(opts)
+    if after_frame_finishes:
+        if filename is None:
+            psb.screenshot_after_frame_finishes(opts)
+        else:
+            psb.named_screenshot_after_frame_finishes(filename, opts)
     else:
-        psb.named_screenshot(filename, opts)
+        if filename is None:
+            psb.screenshot(opts)
+        else:
+            psb.named_screenshot(filename, opts)
 
 
 def set_screenshot_extension(ext: str) -> None:
@@ -104,6 +117,13 @@ def set_screenshot_extension(ext: str) -> None:
 
 
 def screenshot_to_buffer(transparent_bg=True, vertical_flip=True, include_UI=False) -> NDArray[np.uint8]:
+    if include_UI and psb.is_ui_frame_in_progress():
+        raise RuntimeError(
+            "Cannot call screenshot_to_buffer() with include_UI=True while the UI is being drawn, such as from inside "
+            "the user callback. Either pass include_UI=False, or save to a file with "
+            "screenshot(..., include_UI=True, after_frame_finishes=True)."
+        )
+
     opts = psb.ScreenshotOptions()
     opts.include_UI = include_UI
     opts.transparent_background = transparent_bg
