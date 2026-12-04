@@ -231,6 +231,9 @@ class TestCore(unittest.TestCase):
         # basic viewport creation and navigation
         ps.create_viewport_grid(2, 2)
         self.assertEqual(ps.get_num_viewports(), 4)
+        ps.add_viewport_labels(["a", "b", "c", "d"])
+        ps.show(3)
+        ps.remove_all_annotations()
         self.assertGreater(ps.get_active_viewport_buffer_width(), 0)
         self.assertGreater(ps.get_active_viewport_buffer_height(), 0)
 
@@ -361,6 +364,7 @@ class TestCore(unittest.TestCase):
         ps.set_SSAA_factor(1)
 
     def test_screenshot(self):
+        ps.add_text_label("hello", (0.5, 0.5))  # annotations are included in screenshots
         ps.screenshot()
         ps.screenshot(transparent_bg=False)
         ps.screenshot(include_UI=True)
@@ -376,6 +380,7 @@ class TestCore(unittest.TestCase):
         buff = ps.screenshot_to_buffer(False, include_UI=True)
 
         ps.show(3)
+        ps.remove_all_annotations()
 
         # Delete the files which are created
         try:
@@ -667,6 +672,30 @@ class TestCore(unittest.TestCase):
         ps.remove_all_groups()
 
         ps.remove_all_structures()
+
+    def test_text_label_annotations(self):
+        label = ps.add_text_label("hello", (0.5, 0.5), anchor=(0.5, 0.5), color=(1, 0, 0), size=2.0, name="label A")
+        self.assertTrue(ps.has_text_label("label A"))
+        self.assertEqual(label.get_text(), "hello")
+        self.assertEqual(label.get_size(), 2.0)
+        np.testing.assert_allclose(label.get_color(), (1, 0, 0, 1))
+
+        label.set_text("goodbye").set_background_color((1, 1, 1, 0.5)).set_position((0.1, 0.9))
+        self.assertEqual(ps.get_text_label("label A").get_text(), "goodbye")
+        with self.assertRaises(RuntimeError):
+            ps.add_text_label("again", (0, 0), name="label A")
+
+        # without a name, a unique one is generated
+        unnamed = ps.add_text_label("line 1\nline 2", (0.2, 0.2))
+        self.assertTrue(ps.has_text_label(unnamed.get_name()))
+
+        ps.show(3)
+
+        unnamed.remove()
+        ps.remove_text_label("label A")
+        self.assertFalse(ps.has_text_label("label A"))
+        with self.assertRaises(RuntimeError):
+            ps.get_text_label("label A")
 
     def test_group_iteration(self):
         pts = np.zeros((4, 3))
