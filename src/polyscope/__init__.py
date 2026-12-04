@@ -43,6 +43,7 @@ from polyscope_bindings import (
 
 from polyscope.enums import *  # noqa F403
 from polyscope.core import *  # noqa F403
+from polyscope.annotation import *  # noqa F403
 
 from polyscope.structure import *  # noqa F403
 from polyscope.floating_quantities import *  # noqa F403

@@ -425,6 +425,7 @@ def get_num_viewports() -> int:
 
 
 def create_viewport_grid(grid_width: int, grid_height: int) -> None:
+    # to title the viewports, see add_viewport_labels()
     psb.create_viewport_grid(grid_width, grid_height)
 
 
@@ -1230,6 +1231,14 @@ def glm4(vals: ArrayLike) -> psb.glm_vec4:
     if vals_arr.shape != (4,):
         raise ValueError("vals should be length-4 float array/tuple/etc. Got shape " + str(vals_arr.shape))
     return psb.glm_vec4(vals_arr[0], vals_arr[1], vals_arr[2], vals_arr[3])
+
+
+def glm4_rgba(vals: ArrayLike) -> psb.glm_vec4:
+    # accept RGB or RGBA, with an RGB color getting alpha 1
+    vals_arr = np.asarray(vals, dtype=np.float32)
+    if vals_arr.shape == (3,):
+        vals_arr = np.append(vals_arr, np.float32(1.0))
+    return glm4(vals_arr)
 
 
 def degrees(val: float) -> float:

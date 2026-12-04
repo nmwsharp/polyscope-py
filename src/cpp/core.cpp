@@ -6,6 +6,7 @@
 #include "Eigen/Dense"
 
 #include "polyscope/affine_remapper.h"
+#include "polyscope/annotation.h"
 #include "polyscope/camera_parameters.h"
 #include "polyscope/curve_network.h"
 #include "polyscope/imgui_config.h"
@@ -14,6 +15,7 @@
 #include "polyscope/point_cloud.h"
 #include "polyscope/polyscope.h"
 #include "polyscope/surface_mesh.h"
+#include "polyscope/text_label.h"
 #include "polyscope/types.h"
 #include "polyscope/view.h"
 #include "polyscope/volume_mesh.h"
@@ -403,6 +405,40 @@ NB_MODULE(polyscope_bindings, m) {
 
   }
   
+  // === Annotations
+
+  nb::class_<ps::TextLabel>(m, "TextLabel")
+   .def_prop_ro("name", [](ps::TextLabel& l) { return l.name; })
+   .def("set_text", &ps::TextLabel::setText, nb::rv_policy::reference)
+   .def("get_text", &ps::TextLabel::getText)
+   .def("set_position", &ps::TextLabel::setPosition, "position"_a, "space"_a, nb::rv_policy::reference)
+   .def("get_position", [](ps::TextLabel& l) { return glm2eigen(l.getPosition()); })
+   .def("set_viewport_index", &ps::TextLabel::setViewportIndex, nb::rv_policy::reference)
+   .def("get_viewport_index", &ps::TextLabel::getViewportIndex)
+   .def("set_anchor", &ps::TextLabel::setAnchor, nb::rv_policy::reference)
+   .def("get_anchor", [](ps::TextLabel& l) { return glm2eigen(l.getAnchor()); })
+   .def("set_color", &ps::TextLabel::setColor, nb::rv_policy::reference)
+   .def("get_color", [](ps::TextLabel& l) { return glm2eigen(l.getColor()); })
+   .def("set_size", &ps::TextLabel::setSize, nb::rv_policy::reference)
+   .def("get_size", &ps::TextLabel::getSize)
+   .def("set_background_color", &ps::TextLabel::setBackgroundColor, nb::rv_policy::reference)
+   .def("get_background_color", [](ps::TextLabel& l) { return glm2eigen(l.getBackgroundColor()); })
+   .def("set_enabled", &ps::TextLabel::setEnabled)
+   .def("is_enabled", &ps::TextLabel::isEnabled)
+   .def("remove", &ps::TextLabel::remove)
+   ;
+
+  m.def("add_text_label", [](std::string text, glm::vec2 position, ps::AnnotationSpace space) { return ps::addTextLabel(text, position, space); }, "text"_a, "position"_a, "space"_a, nb::rv_policy::reference);
+  m.def("add_text_label", [](std::string name, std::string text, glm::vec2 position, ps::AnnotationSpace space) { return ps::addTextLabel(name, text, position, space); }, "name"_a, "text"_a, "position"_a, "space"_a, nb::rv_policy::reference);
+  m.def("add_viewport_labels", [](std::vector<std::string> texts, ps::ScreenLocation location, float size, glm::vec4 color, glm::vec4 background_color) {
+    std::vector<ps::TextLabel*> labels = ps::addViewportLabels(texts, location, size, color, background_color);
+    return labels;
+  }, "texts"_a, "location"_a, "size"_a, "color"_a, "background_color"_a, nb::rv_policy::reference);
+  m.def("get_text_label", &ps::getTextLabel, nb::rv_policy::reference);
+  m.def("has_text_label", &ps::hasTextLabel);
+  m.def("remove_text_label", &ps::removeTextLabel, "name"_a, "error_if_absent"_a = false);
+  m.def("remove_all_annotations", &ps::removeAllAnnotations);
+
   // === Groups
  
   nb::class_<ps::Group>(m, "Group")
@@ -767,6 +803,16 @@ NB_MODULE(polyscope_bindings, m) {
     .value("texture2d", ps::DeviceBufferType::Texture2d)
     .value("texture3d", ps::DeviceBufferType::Texture3d)
     ; 
+
+  nb::enum_<ps::AnnotationSpace>(m, "AnnotationSpace")
+    .value("screen", ps::AnnotationSpace::Screen)
+    .value("viewport", ps::AnnotationSpace::Viewport)
+    ;
+
+  nb::enum_<ps::ScreenLocation>(m, "ScreenLocation")
+    .value("top", ps::ScreenLocation::Top)
+    .value("bottom", ps::ScreenLocation::Bottom)
+    ;
 
 
   // === Mini bindings for a little bit of glm
