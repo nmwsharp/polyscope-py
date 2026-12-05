@@ -186,6 +186,13 @@ class SurfaceMesh(Structure):
     def get_smooth_shade(self) -> bool:
         return self.bound_instance.get_smooth_shade()
 
+    # Shade style
+    def set_shade_style(self, val: Literal["smooth", "flat", "tri_flat"] | str) -> None:
+        self.bound_instance.set_shade_style(to_enum(psb.MeshShadeStyle, val))
+
+    def get_shade_style(self) -> str:
+        return from_enum(self.bound_instance.get_shade_style())
+
     # Selection Mode
     def set_selection_mode(self, val: Literal["auto", "vertices_only", "faces_only"] | str) -> None:
         self.bound_instance.set_selection_mode(to_enum(psb.MeshSelectionMode, val))
@@ -604,6 +611,7 @@ def register_surface_mesh(
     color: ArrayLike | None = None,
     edge_color: ArrayLike | None = None,
     smooth_shade: bool | None = None,
+    shade_style: Literal["smooth", "flat", "tri_flat"] | str | None = None,
     edge_width: float | None = None,
     material: str | None = None,
     back_face_policy: Literal["identical", "different", "custom", "cull"] | str | None = None,
@@ -628,6 +636,8 @@ def register_surface_mesh(
         p.set_edge_width(edge_width)
     if smooth_shade is not None:
         p.set_smooth_shade(smooth_shade)
+    if shade_style is not None:
+        p.set_shade_style(shade_style)
     if material is not None:
         p.set_material(material)
     if back_face_policy is not None:

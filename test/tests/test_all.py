@@ -1525,6 +1525,12 @@ class TestSurfaceMesh(unittest.TestCase):
         p.set_smooth_shade(False)
         ps.show(3)
 
+        # Shade style
+        for style in ["smooth", "flat", "tri_flat"]:
+            p.set_shade_style(style)
+            ps.show(3)
+            self.assertEqual(p.get_shade_style(), style)
+
         # Edge width
         p.set_edge_width(1.5)
         ps.show(3)
