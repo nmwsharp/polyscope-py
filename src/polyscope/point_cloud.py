@@ -22,6 +22,7 @@ from polyscope.common import (
     ParameterizationArgsBase,
     process_parameterization_args,
     check_all_args_processed,
+    process_integer_label_args,
 )
 
 import numpy as np
@@ -139,6 +140,13 @@ class PointCloud(Structure):
     def append_pick_data(self, pick_result: Any) -> None:
         struct_result = self.bound_instance.interpret_pick_result(pick_result.raw_result)
         pick_result.structure_data["index"] = struct_result.index
+
+    ## Index labels
+
+    def add_index_labels(self, name: str = "index labels", **option_args: Any) -> None:
+        """Label every point with its index, as an integer label quantity attached to this point cloud."""
+        q = self.bound_instance.add_index_labels(name)
+        process_integer_label_args(self, q, option_args)
 
     ## Quantities
 

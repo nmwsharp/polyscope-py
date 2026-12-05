@@ -43,6 +43,7 @@ void bind_point_cloud(nb::module_& m) {
 
     // options
     .def("set_radius", &ps::PointCloud::setPointRadius, "Set radius")
+    .def("add_index_labels", &ps::PointCloud::addIndexLabels, nb::arg("name") = "index labels", nb::rv_policy::reference)
     .def("get_radius", &ps::PointCloud::getPointRadius, "Get radius")
     .def("set_color", &ps::PointCloud::setPointColor, "Set color")
     .def("get_color", &ps::PointCloud::getPointColor, "Get color")

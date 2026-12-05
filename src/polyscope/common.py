@@ -1,9 +1,11 @@
 import polyscope_bindings as psb
 
-from polyscope.core import glm2, glm3
+from polyscope.core import glm2, glm3, glm4_rgba
 from polyscope.enums import to_enum
 
-from typing import TypedDict, Any, TYPE_CHECKING
+from typing import TypedDict, Any, TYPE_CHECKING, cast
+
+from numpy.typing import ArrayLike
 
 if TYPE_CHECKING:
     from polyscope.core import CameraParameters
@@ -449,3 +451,28 @@ def process_implicit_render_args(opts, implicit_args):
 def check_all_args_processed(structure, quantity, args):
     for arg, val in args.items():
         raise ValueError(f"Polyscope: Unrecognized quantity keyword argument {arg}: {val}")
+
+
+class IntegerLabelArgs(QuantityArgsBase, total=False):
+    color: ArrayLike
+    background_color: ArrayLike
+    size: float
+
+
+def process_integer_label_args(structure: Any, quantity: Any, option_args: Any) -> None:
+    """Handle the options for an integer label quantity, removing them from the dict if they are present"""
+    process_quantity_args(structure, quantity, cast(QuantityArgsBase, option_args))
+
+    val = check_and_pop_arg(option_args, "color")
+    if val is not None:
+        quantity.set_color(glm3(val))
+
+    val = check_and_pop_arg(option_args, "background_color")
+    if val is not None:
+        quantity.set_background_color(glm4_rgba(val))
+
+    val = check_and_pop_arg(option_args, "size")
+    if val is not None:
+        quantity.set_size(val)
+
+    check_all_args_processed(structure, quantity, option_args)

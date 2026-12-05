@@ -883,6 +883,12 @@ class TestPointCloud(unittest.TestCase):
 
         ps.remove_all_structures()
 
+    def test_index_labels(self):
+        p = ps.register_point_cloud("test_cloud", self.generate_points())
+        p.add_index_labels(color=(0, 0, 1))
+        ps.show(3)
+        ps.remove_all_structures()
+
     def test_render(self):
         ps.register_point_cloud("test_cloud", self.generate_points())
         ps.show(3)
@@ -1185,6 +1191,13 @@ class TestCurveNetwork(unittest.TestCase):
 
         ps.remove_all_structures()
 
+    def test_index_labels(self):
+        n = ps.register_curve_network("test_network", self.generate_points(), self.generate_edges())
+        n.add_node_index_labels()
+        n.add_edge_index_labels(size=2.0)
+        ps.show(3)
+        ps.remove_all_structures()
+
     def test_convenience_add(self):
         ps.register_curve_network("test_network_line", self.generate_points(), "line")
         ps.register_curve_network("test_network_line2D", self.generate_points()[:, :2], "line")
@@ -1441,6 +1454,13 @@ class TestSurfaceMesh(unittest.TestCase):
         p = ps.get_surface_mesh("test_mesh3")  # should be wrapped instance, not underlying PSB instance
         self.assertTrue(isinstance(p, ps.SurfaceMesh))
 
+        ps.remove_all_structures()
+
+    def test_index_labels(self):
+        m = ps.register_surface_mesh("test_mesh", self.generate_verts(), self.generate_faces())
+        m.add_vertex_index_labels(color=(0, 0, 1))
+        m.add_face_index_labels()
+        ps.show(3)
         ps.remove_all_structures()
 
     def test_add_quad(self):
@@ -2003,6 +2023,13 @@ class TestVolumeMesh(unittest.TestCase):
         p = ps.get_volume_mesh("test_mesh3")  # should be wrapped instance, not underlying PSB instance
         self.assertTrue(isinstance(p, ps.VolumeMesh))
 
+        ps.remove_all_structures()
+
+    def test_index_labels(self):
+        m = ps.register_volume_mesh("test_mesh", self.generate_verts(), self.generate_tets())
+        m.add_vertex_index_labels()
+        m.add_cell_index_labels()
+        ps.show(3)
         ps.remove_all_structures()
 
     def test_render(self):
@@ -2642,6 +2669,12 @@ class TestSparseVolumeGrid(unittest.TestCase):
 
         ps.remove_all_structures()
 
+    def test_index_labels(self):
+        grid, _ = self.generate_test_grid()
+        grid.add_cell_index_labels()
+        ps.show(3)
+        ps.remove_all_structures()
+
     def test_render(self):
         self.generate_test_grid("test_sparse_grid")
         ps.show(3)
@@ -3017,6 +3050,28 @@ class TestCameraView(unittest.TestCase):
 
         with self.assertRaises(RuntimeError):
             ps.remove_floating_quantity("img", error_if_absent=True)
+
+    def test_integer_labels(self):
+        positions = np.array([[0.0, 0, 0], [1, 0, 0], [0, 1, 0]])
+        values = np.array([7, -42, 123456])
+
+        # explicit positions and values, free-floating and attached to a structure
+        ps.add_integer_label_quantity(
+            "labels", positions, values, enabled=True, color=(1, 0, 0), background_color=(0, 0, 0, 0.5), size=1.5
+        )
+        with self.assertRaises(ValueError):
+            ps.add_integer_label_quantity("bad labels", positions, [1, 2])
+        cloud = ps.register_point_cloud("cloud", positions)
+        cloud.add_integer_label_quantity("cloud labels", positions, values, enabled=True)
+
+        ps.show(3)
+
+        # slice planes cull the labels
+        ps.add_scene_slice_plane().set_draw_plane(True)
+        ps.show(3)
+        ps.remove_last_scene_slice_plane()
+
+        ps.remove_all_structures()
 
     def test_floating_scalar_images(self):
         # technically these can be added to any structure, but we will test them here
@@ -3580,6 +3635,12 @@ class TestSimpleTriangleMesh(unittest.TestCase):
         p = ps.get_simple_triangle_mesh("test_stm3")
         self.assertTrue(isinstance(p, ps.SimpleTriangleMesh))
 
+        ps.remove_all_structures()
+
+    def test_index_labels(self):
+        m = ps.register_simple_triangle_mesh("test_stm", self.generate_verts(), self.generate_faces())
+        m.add_vertex_index_labels()
+        ps.show(3)
         ps.remove_all_structures()
 
     def test_render(self):

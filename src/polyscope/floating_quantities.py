@@ -26,6 +26,8 @@ from polyscope.common import (
     process_image_args,
     process_render_image_args,
     check_all_args_processed,
+    IntegerLabelArgs,
+    process_integer_label_args,
 )
 
 import numpy as np
@@ -338,3 +340,32 @@ def add_raw_color_alpha_render_image_quantity(
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+
+
+def add_integer_label_quantity(
+    name: str,
+    positions: ArrayLike,
+    values: ArrayLike,
+    struct_ref: Any = None,
+    **option_args: Unpack[IntegerLabelArgs],
+) -> None:
+    """Add integer labels at 3D positions, drawn as the digits of the integers in a fixed-width font.
+
+    There must be one integer per position. Options are `enabled`,
+    `color`, `background_color` (RGBA, alpha 0 for none), and `size` (a multiplier on the default UI font size).
+    """
+    struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
+
+    positions_arr = np.asarray(positions, dtype=np.float32)
+    values_arr = np.asarray(values)
+    if positions_arr.ndim != 2 or positions_arr.shape[1] != 3:
+        raise ValueError("positions should be an [N,3] array. Got shape " + str(positions_arr.shape))
+    if values_arr.shape != (positions_arr.shape[0],):
+        raise ValueError(
+            f"values should be a length-{positions_arr.shape[0]} array, one integer per position. Got shape "
+            + str(values_arr.shape)
+        )
+
+    q = struct_instance_ref.add_integer_label_quantity(name, positions_arr, values_arr.astype(np.int32))
+
+    process_integer_label_args(struct_ref, q, option_args)

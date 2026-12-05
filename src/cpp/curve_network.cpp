@@ -45,6 +45,8 @@ void bind_curve_network(nb::module_& m) {
     .def("set_color", &ps::CurveNetwork::setColor, "Set color")
     .def("get_color", &ps::CurveNetwork::getColor, "Get color")
     .def("set_material", &ps::CurveNetwork::setMaterial, "Set material")
+    .def("add_node_index_labels", &ps::CurveNetwork::addNodeIndexLabels, nb::arg("name") = "node index labels", nb::rv_policy::reference)
+    .def("add_edge_index_labels", &ps::CurveNetwork::addEdgeIndexLabels, nb::arg("name") = "edge index labels", nb::rv_policy::reference)
     .def("get_material", &ps::CurveNetwork::getMaterial, "Get material")
     
     // picking

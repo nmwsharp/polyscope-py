@@ -16,6 +16,7 @@ from polyscope.common import (
     ColorArgsBase,
     process_color_args,
     check_all_args_processed,
+    process_integer_label_args,
 )
 
 import numpy as np
@@ -55,9 +56,7 @@ class SimpleTriangleMesh(Structure):
                     "simple triangle mesh vertices should have shape (N, 3); got " + str(vertices_arr.shape)
                 )
             if faces_arr.ndim != 2 or faces_arr.shape[1] != 3:
-                raise ValueError(
-                    "simple triangle mesh faces should have shape (F, 3); got " + str(faces_arr.shape)
-                )
+                raise ValueError("simple triangle mesh faces should have shape (F, 3); got " + str(faces_arr.shape))
 
             self.bound_instance = psb.register_simple_triangle_mesh(name, vertices_arr, faces_arr)
 
@@ -138,6 +137,13 @@ class SimpleTriangleMesh(Structure):
 
     def get_selection_mode(self) -> str:
         return from_enum(self.bound_instance.get_selection_mode())
+
+    ## Index labels
+
+    def add_vertex_index_labels(self, name: str = "vertex index labels", **option_args: Any) -> None:
+        """Label every vertex with its index, as an integer label quantity attached to this mesh."""
+        q = self.bound_instance.add_vertex_index_labels(name)
+        process_integer_label_args(self, q, option_args)
 
     ## Quantities
 

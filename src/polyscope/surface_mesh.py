@@ -25,6 +25,7 @@ from polyscope.common import (
     check_all_args_processed,
     check_is_scalar_image,
     check_is_image3,
+    process_integer_label_args,
 )
 
 import numpy as np
@@ -221,6 +222,18 @@ class SurfaceMesh(Structure):
 
     def mark_corners_as_used(self) -> None:
         self.bound_instance.mark_corners_as_used()
+
+    ## Index labels
+
+    def add_vertex_index_labels(self, name: str = "vertex index labels", **option_args: Any) -> None:
+        """Label every vertex with its index, as an integer label quantity attached to this mesh."""
+        q = self.bound_instance.add_vertex_index_labels(name)
+        process_integer_label_args(self, q, option_args)
+
+    def add_face_index_labels(self, name: str = "face index labels", **option_args: Any) -> None:
+        """Label every face with its index, at the face centers, as an integer label quantity attached to this mesh."""
+        q = self.bound_instance.add_face_index_labels(name)
+        process_integer_label_args(self, q, option_args)
 
     ## Permutations and bases
 

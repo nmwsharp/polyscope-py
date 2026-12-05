@@ -6,6 +6,7 @@ from polyscope.floating_quantities import (
     add_scalar_image_quantity,
     add_color_image_quantity,
     add_color_alpha_image_quantity,
+    add_integer_label_quantity,
     add_depth_render_image_quantity,
     add_color_render_image_quantity,
     add_scalar_render_image_quantity,
@@ -399,6 +400,20 @@ class Structure:
             struct_ref=self,
             **option_args,
         )
+
+    def add_integer_label_quantity(
+        self,
+        name: str,
+        positions: ArrayLike,
+        values: ArrayLike,
+        **option_args: Any,
+    ) -> Any:
+        """
+        Add a "floating" quantity of integer labels at 3D positions to the structure
+        """
+
+        # Call the general version (this abstraction allows us to handle the free-floating case via the same code)
+        return add_integer_label_quantity(name, positions, values, struct_ref=self, **option_args)
 
 
 ### Structure type registry

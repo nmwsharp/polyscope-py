@@ -19,6 +19,7 @@ from polyscope.common import (
     VectorArgsBase,
     process_vector_args,
     check_all_args_processed,
+    process_integer_label_args,
 )
 
 import numpy as np
@@ -180,6 +181,18 @@ class VolumeMesh(Structure):
         struct_result = self.bound_instance.interpret_pick_result(pick_result.raw_result)
         pick_result.structure_data["element_type"] = from_enum(struct_result.element_type)
         pick_result.structure_data["index"] = struct_result.index
+
+    ## Index labels
+
+    def add_vertex_index_labels(self, name: str = "vertex index labels", **option_args: Any) -> None:
+        """Label every vertex with its index, as an integer label quantity attached to this mesh."""
+        q = self.bound_instance.add_vertex_index_labels(name)
+        process_integer_label_args(self, q, option_args)
+
+    def add_cell_index_labels(self, name: str = "cell index labels", **option_args: Any) -> None:
+        """Label every cell with its index, at the cell centers, as an integer label quantity attached to this mesh."""
+        q = self.bound_instance.add_cell_index_labels(name)
+        process_integer_label_args(self, q, option_args)
 
     ## Quantities
 
