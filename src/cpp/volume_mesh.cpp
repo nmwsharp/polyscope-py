@@ -47,6 +47,8 @@ void bind_volume_mesh(nb::module_& m) {
       .def("set_edge_width", &ps::VolumeMesh::setEdgeWidth, "Set edge width")
       .def("get_edge_width", &ps::VolumeMesh::getEdgeWidth, "Get edge width")
       .def("set_material", &ps::VolumeMesh::setMaterial, "Set material")
+      .def("add_vertex_index_labels", &ps::VolumeMesh::addVertexIndexLabels, nb::arg("name") = "vertex index labels", nb::rv_policy::reference)
+      .def("add_cell_index_labels", &ps::VolumeMesh::addCellIndexLabels, nb::arg("name") = "cell index labels", nb::rv_policy::reference)
       .def("get_material", &ps::VolumeMesh::getMaterial, "Get material")
 
       // picking

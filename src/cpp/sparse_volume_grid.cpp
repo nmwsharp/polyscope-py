@@ -48,6 +48,7 @@ void bind_sparse_volume_grid(nb::module_& m) {
       .def("set_edge_color", &ps::SparseVolumeGrid::setEdgeColor)
       .def("get_edge_color", &ps::SparseVolumeGrid::getEdgeColor)
       .def("set_material", &ps::SparseVolumeGrid::setMaterial, "Set material")
+      .def("add_cell_index_labels", &ps::SparseVolumeGrid::addCellIndexLabels, nb::arg("name") = "cell index labels", nb::rv_policy::reference)
       .def("get_material", &ps::SparseVolumeGrid::getMaterial, "Get material")
       .def("set_edge_width", &ps::SparseVolumeGrid::setEdgeWidth, "Set edge width")
       .def("get_edge_width", &ps::SparseVolumeGrid::getEdgeWidth, "Get edge width")

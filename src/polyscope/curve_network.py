@@ -19,6 +19,7 @@ from polyscope.common import (
     VectorArgsBase,
     process_vector_args,
     check_all_args_processed,
+    process_integer_label_args,
 )
 
 import numpy as np
@@ -170,6 +171,18 @@ class CurveNetwork(Structure):
         pick_result.structure_data["element_type"] = from_enum(struct_result.element_type)
         pick_result.structure_data["index"] = struct_result.index
         pick_result.structure_data["t_edge"] = struct_result.t_edge
+
+    ## Index labels
+
+    def add_node_index_labels(self, name: str = "node index labels", **option_args: Any) -> None:
+        """Label every node with its index, as an integer label quantity attached to this curve network."""
+        q = self.bound_instance.add_node_index_labels(name)
+        process_integer_label_args(self, q, option_args)
+
+    def add_edge_index_labels(self, name: str = "edge index labels", **option_args: Any) -> None:
+        """Label every edge with its index, at the edge centers, as an integer label quantity attached to this curve network."""
+        q = self.bound_instance.add_edge_index_labels(name)
+        process_integer_label_args(self, q, option_args)
 
     ## Quantities
 

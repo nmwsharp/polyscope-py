@@ -17,6 +17,7 @@ from polyscope.common import (
     process_color_args,
     ColorArgsBase,
     check_all_args_processed,
+    process_integer_label_args,
 )
 
 if sys.version_info >= (3, 11):
@@ -155,6 +156,13 @@ class SparseVolumeGrid(Structure):
             pick_result.structure_data["cell_flat_index"] = struct_result.cell_flat_index
         elif struct_result.element_type == psb.SparseVolumeGridElement.node:
             pick_result.structure_data["node_index"] = struct_result.node_index.as_tuple()
+
+    ## Index labels
+
+    def add_cell_index_labels(self, name: str = "cell index labels", **option_args: Any) -> None:
+        """Label every cell with its index (its position in the list of cells which defines the grid), at the cell centers, as an integer label quantity attached to this grid."""
+        q = self.bound_instance.add_cell_index_labels(name)
+        process_integer_label_args(self, q, option_args)
 
     ## Quantities
 

@@ -36,6 +36,24 @@ void bind_floating_quantities(nb::module_& m) {
   m.def("add_color_alpha_image_quantity", &ps::addColorAlphaImageQuantity<Eigen::MatrixXf>,
         nb::rv_policy::reference);
 
+  // == Integer labels
+
+  // (the appearance options are all on the common base class)
+  bindQuantity<ps::IntegerLabelQuantityBase>(m, "IntegerLabelQuantityBase")
+    .def("set_color", &ps::IntegerLabelQuantityBase::setColor, "Set color")
+    .def("get_color", [](ps::IntegerLabelQuantityBase& q) { return glm2eigen(q.getColor()); })
+    .def("set_background_color", &ps::IntegerLabelQuantityBase::setBackgroundColor, "Set background color")
+    .def("get_background_color", [](ps::IntegerLabelQuantityBase& q) { return glm2eigen(q.getBackgroundColor()); })
+    .def("set_size", &ps::IntegerLabelQuantityBase::setSize, "Set size")
+    .def("get_size", &ps::IntegerLabelQuantityBase::getSize)
+    .def("set_depth_offset", [](ps::IntegerLabelQuantityBase& q, float val, bool isRelative) {
+           q.setDepthOffset(isRelative ? ps::relativeValue(val) : ps::absoluteValue(val));
+         }, "val"_a, "is_relative"_a = true)
+    .def("set_label_depth_offset", &ps::IntegerLabelQuantityBase::setLabelDepthOffset)
+    ;
+  nb::class_<ps::IntegerLabelQuantity, ps::IntegerLabelQuantityBase>(m, "IntegerLabelQuantity");
+  nb::class_<ps::IndexLabelQuantity, ps::IntegerLabelQuantityBase>(m, "IndexLabelQuantity");
+
   // == Render image floating quantities
  
   auto qDepthRenderImage = bindQuantity<ps::DepthRenderImageQuantity>(m, "DepthRenderImageQuantity"); 

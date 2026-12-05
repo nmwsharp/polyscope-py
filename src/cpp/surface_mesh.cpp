@@ -84,6 +84,8 @@ void bind_surface_mesh(nb::module_& m) {
       .def("set_edge_color", &ps::SurfaceMesh::setEdgeColor, "Set edge color")
       .def("get_edge_color", &ps::SurfaceMesh::getEdgeColor, "Get edge color")
       .def("set_edge_width", &ps::SurfaceMesh::setEdgeWidth, "Set edge width")
+      .def("add_vertex_index_labels", &ps::SurfaceMesh::addVertexIndexLabels, nb::arg("name") = "vertex index labels", nb::rv_policy::reference)
+      .def("add_face_index_labels", &ps::SurfaceMesh::addFaceIndexLabels, nb::arg("name") = "face index labels", nb::rv_policy::reference)
       .def("get_edge_width", &ps::SurfaceMesh::getEdgeWidth, "Get edge width")
       .def("set_smooth_shade", &ps::SurfaceMesh::setSmoothShade, "Set smooth shading")
       .def("get_smooth_shade", &ps::SurfaceMesh::isSmoothShade, "Get if smooth shading is enabled")

@@ -62,6 +62,7 @@ void bind_simple_triangle_mesh(nb::module_& m) {
       .def("set_back_face_color", &ps::SimpleTriangleMesh::setBackFaceColor, "Set back face color")
       .def("get_back_face_color", &ps::SimpleTriangleMesh::getBackFaceColor, "Get back face color")
       .def("set_material", &ps::SimpleTriangleMesh::setMaterial, "Set material")
+      .def("add_vertex_index_labels", &ps::SimpleTriangleMesh::addVertexIndexLabels, nb::arg("name") = "vertex index labels", nb::rv_policy::reference)
       .def("get_material", &ps::SimpleTriangleMesh::getMaterial, "Get material")
       .def("set_selection_mode", &ps::SimpleTriangleMesh::setSelectionMode, "Set selection mode")
       .def("get_selection_mode", &ps::SimpleTriangleMesh::getSelectionMode, "Get selection mode")
