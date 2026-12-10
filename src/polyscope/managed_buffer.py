@@ -97,7 +97,7 @@ class ManagedBuffer:
 
             mapped_buffer.set_data_from_array(new_vals_device, self.bound_buffer.get_device_buffer_size_in_bytes())
 
-            self.bound_buffer.mark_render_attribute_buffer_updated()
+            self.bound_buffer.mark_device_buffer_updated()
 
         else:  # texture
             assert isinstance(mapped_buffer, CUDAOpenGLMappedTextureBuffer)
@@ -108,7 +108,7 @@ class ManagedBuffer:
                 self.bound_buffer.get_device_buffer_element_size_in_bytes(),
             )
 
-            self.bound_buffer.mark_render_texture_buffer_updated()
+            self.bound_buffer.mark_device_buffer_updated()
 
     def get_mapped_buffer_CUDAOpenGL(self) -> CUDAOpenGLMappedAttributeBuffer | CUDAOpenGLMappedTextureBuffer:
         self.check_ref_still_valid()
@@ -149,7 +149,4 @@ class ManagedBuffer:
         return self.bound_buffer.get_native_render_attribute_buffer_ID()
 
     def mark_device_buffer_updated(self) -> None:
-        if self.device_buffer_type == psb.DeviceBufferType.attribute:
-            self.bound_buffer.mark_render_attribute_buffer_updated()
-        else:  # texture
-            self.bound_buffer.mark_render_texture_buffer_updated()
+        self.bound_buffer.mark_device_buffer_updated()

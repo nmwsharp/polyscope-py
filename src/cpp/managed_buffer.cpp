@@ -51,10 +51,9 @@ nb::class_<ps::render::ManagedBuffer<T>> bind_managed_buffer_T(nb::module_& m, p
            })
       .def("get_native_render_attribute_buffer_ID",
            [](ps::render::ManagedBuffer<T>& s) { return s.getRenderAttributeBuffer()->getNativeBufferID(); })
-      .def("mark_render_attribute_buffer_updated", &ps::render::ManagedBuffer<T>::markRenderAttributeBufferUpdated)
       .def("get_native_render_texture_buffer_ID",
            [](ps::render::ManagedBuffer<T>& s) { return s.getRenderTextureBuffer()->getNativeBufferID(); })
-      .def("mark_render_texture_buffer_updated", &ps::render::ManagedBuffer<T>::markRenderTextureBufferUpdated)
+      .def("mark_device_buffer_updated", &ps::render::ManagedBuffer<T>::markDeviceBufferUpdated)
 
 
       ;
