@@ -3,6 +3,7 @@ import polyscope.imgui as psim
 
 import polyscope
 from polyscope.enums import to_enum, from_enum, Backend
+from polyscope.managed_buffer import release_all_mapped_buffers_CUDAOpenGL
 
 import os
 
@@ -57,10 +58,12 @@ def frame_tick() -> None:
 
 
 def shutdown(allow_mid_frame_shutdown: bool = False) -> None:
+    release_all_mapped_buffers_CUDAOpenGL()
     psb.shutdown(allow_mid_frame_shutdown)
 
 
 def remove_everything() -> None:
+    release_all_mapped_buffers_CUDAOpenGL()
     psb.remove_everything()
 
 
