@@ -187,7 +187,7 @@ class SurfaceMesh(Structure):
         return self.bound_instance.get_smooth_shade()
 
     # Shade style
-    def set_shade_style(self, val: Literal["smooth", "flat", "tri_flat"] | str) -> None:
+    def set_shade_style(self, val: Literal["smooth", "flat"] | str) -> None:
         self.bound_instance.set_shade_style(to_enum(psb.MeshShadeStyle, val))
 
     def get_shade_style(self) -> str:
@@ -611,7 +611,7 @@ def register_surface_mesh(
     color: ArrayLike | None = None,
     edge_color: ArrayLike | None = None,
     smooth_shade: bool | None = None,
-    shade_style: Literal["smooth", "flat", "tri_flat"] | str | None = None,
+    shade_style: Literal["smooth", "flat"] | str | None = None,
     edge_width: float | None = None,
     material: str | None = None,
     back_face_policy: Literal["identical", "different", "custom", "cull"] | str | None = None,

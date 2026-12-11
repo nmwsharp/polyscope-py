@@ -117,7 +117,7 @@ class TestSurfaceMesh(unittest.TestCase):
         ps.show(3)
 
         # Shade style
-        for style in ["smooth", "flat", "tri_flat"]:
+        for style in ["smooth", "flat"]:
             p.set_shade_style(style)
             ps.show(3)
             self.assertEqual(p.get_shade_style(), style)
