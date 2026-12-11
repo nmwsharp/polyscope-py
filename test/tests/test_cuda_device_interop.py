@@ -69,3 +69,19 @@ class TestCUDADeviceInterop(unittest.TestCase):
         img1 = torch.linspace(0.0, 1.0, 8 * 12, dtype=torch.float32, device="cuda").reshape(8, 12)
         q.get_buffer("values").update_data_from_device(img1)
         ps.show(2)
+
+    def test_cuda_arrays_in_general_api(self):
+        assert torch is not None
+        # Contiguous, non-contiguous slice, and grad-tracked CUDA tensors all work seamlessly
+        pts = torch.randn(10, 4, dtype=torch.float32, device="cuda", requires_grad=True)[:, :3]
+        vals = torch.linspace(0.0, 1.0, 10, dtype=torch.float32, device="cuda")
+        pc = ps.register_point_cloud("cuda_pc", pts)
+        pc.add_scalar_quantity("s", vals, enabled=True)
+        pc.set_color(torch.tensor([0.2, 0.4, 0.6], device="cuda"))
+
+        verts = torch.tensor([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=torch.float32, device="cuda")
+        faces = torch.tensor([[0, 1, 2]], dtype=torch.int32, device="cuda")
+        sm = ps.register_surface_mesh("cuda_sm", verts, faces)
+        self.assertEqual(sm.n_vertices(), 3)
+        self.assertEqual(sm.n_faces(), 1)
+        ps.show(2)

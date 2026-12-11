@@ -1,9 +1,23 @@
 from typing import TypedDict, Any, TYPE_CHECKING, cast
 
-from numpy.typing import ArrayLike
+import numpy as np
+from numpy.typing import ArrayLike, NDArray
+
+from polyscope.device_interop import is_device_array, copy_device_array_to_host
 
 if TYPE_CHECKING:
     from polyscope.core import CameraParameters
+
+
+def as_numpy_array(arr: Any, dtype: Any = None) -> NDArray:
+    """Convert any array-like (including CUDA device arrays and grad-tracked tensors) to a NumPy host array."""
+    if isinstance(arr, (np.ndarray, list, tuple)):
+        return np.asarray(arr, dtype=dtype)
+    if hasattr(arr, "detach"):
+        arr = arr.detach()
+    if is_device_array(arr):
+        arr = copy_device_array_to_host(arr)
+    return np.asarray(arr, dtype=dtype)
 
 
 def check_is_scalar_image(values):

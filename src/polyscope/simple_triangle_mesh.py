@@ -9,6 +9,7 @@ from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.quantity import ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
+    as_numpy_array,
     QuantityArgsBase,
     process_quantity_args,
     ScalarQuantityArgs,
@@ -64,8 +65,8 @@ class SimpleTriangleMesh(Structure):
             assert vertices is not None
             assert faces is not None
 
-            vertices_arr = np.array(vertices, dtype=np.float32)
-            faces_arr = np.array(faces, dtype=np.int32)
+            vertices_arr = as_numpy_array(vertices, dtype=np.float32)
+            faces_arr = as_numpy_array(faces, dtype=np.int32)
 
             if vertices_arr.ndim != 2 or vertices_arr.shape[1] != 3:
                 raise ValueError(
@@ -84,13 +85,13 @@ class SimpleTriangleMesh(Structure):
 
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
         """Update vertex positions. Vertex count must stay the same."""
-        vertices_arr = np.array(vertices, dtype=np.float32)
+        vertices_arr = as_numpy_array(vertices, dtype=np.float32)
         self.bound_instance.update_vertex_positions(vertices_arr)
 
     def update_mesh(self, vertices: ArrayLike, faces: ArrayLike) -> None:
         """Update vertices and faces; counts may change."""
-        vertices_arr = np.array(vertices, dtype=np.float32)
-        faces_arr = np.array(faces, dtype=np.int32)
+        vertices_arr = as_numpy_array(vertices, dtype=np.float32)
+        faces_arr = as_numpy_array(faces, dtype=np.int32)
         self.bound_instance.update_mesh(vertices_arr, faces_arr)
 
     def reserve_mesh_capacity(self, n_verts: int, n_faces: int) -> None:
@@ -172,7 +173,7 @@ class SimpleTriangleMesh(Structure):
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> SimpleTriangleMeshScalarQuantity:
-        values_arr = np.asarray(values, dtype=np.float32)
+        values_arr = as_numpy_array(values, dtype=np.float32)
         if len(values_arr.shape) != 1:
             raise ValueError("'values' should be a length-N array")
 
@@ -200,7 +201,7 @@ class SimpleTriangleMesh(Structure):
         defined_on: Literal["vertices", "faces"] | str = "vertices",
         **color_args: Unpack[ColorQuantityArgs],
     ) -> SimpleTriangleMeshColorQuantity:
-        values_arr = np.asarray(values, dtype=np.float32)
+        values_arr = as_numpy_array(values, dtype=np.float32)
         if values_arr.ndim != 2 or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
 

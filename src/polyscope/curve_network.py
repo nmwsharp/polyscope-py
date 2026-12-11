@@ -9,6 +9,7 @@ from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
+    as_numpy_array,
     QuantityArgsBase,
     process_quantity_args,
     ScalarQuantityArgs,
@@ -24,8 +25,7 @@ from polyscope.common import (
     process_integer_label_args,
 )
 
-import numpy as np
-from numpy.typing import NDArray, ArrayLike
+from numpy.typing import ArrayLike
 
 if sys.version_info >= (3, 11):
     from typing import Unpack
@@ -85,7 +85,7 @@ class CurveNetwork(Structure):
             assert nodes is not None
             assert edges is not None
 
-            nodes_arr = np.asarray(nodes)
+            nodes_arr = as_numpy_array(nodes)
 
             # Create a new instance
             self.check_shape(nodes_arr)
@@ -116,7 +116,7 @@ class CurveNetwork(Structure):
             else:
                 # Common case: process edges as numpy array
 
-                edges_arr = np.asarray(edges)
+                edges_arr = as_numpy_array(edges)
 
                 if (len(edges_arr.shape) != 2) or (edges_arr.shape[1] != 2):
                     raise ValueError(
@@ -141,7 +141,7 @@ class CurveNetwork(Structure):
 
     # Update
     def update_node_positions(self, nodes: ArrayLike) -> None:
-        nodes_arr = np.asarray(nodes)
+        nodes_arr = as_numpy_array(nodes)
         self.check_shape(nodes_arr)
 
         if nodes_arr.shape[1] == 3:
@@ -214,22 +214,23 @@ class CurveNetwork(Structure):
     def add_scalar_quantity(
         self,
         name: str,
-        values: NDArray,
+        values: ArrayLike,
         defined_on: Literal["nodes", "edges"] | str = "nodes",
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> CurveNetworkScalarQuantity:
-        if len(values.shape) != 1:
+        values_arr = as_numpy_array(values)
+        if len(values_arr.shape) != 1:
             raise ValueError("'values' should be a length-N array")
 
         if defined_on == "nodes":
-            if values.shape[0] != self.n_nodes():
+            if values_arr.shape[0] != self.n_nodes():
                 raise ValueError("'values' should be a length n_nodes array")
-            raw_q = self.bound_instance.add_node_scalar_quantity(name, values, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_node_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
         elif defined_on == "edges":
-            if values.shape[0] != self.n_edges():
+            if values_arr.shape[0] != self.n_edges():
                 raise ValueError("'values' should be a length n_edges array")
-            raw_q = self.bound_instance.add_edge_scalar_quantity(name, values, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_edge_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
 
@@ -246,21 +247,22 @@ class CurveNetwork(Structure):
     def add_color_quantity(
         self,
         name: str,
-        values: NDArray,
+        values: ArrayLike,
         defined_on: Literal["nodes", "edges"] | str = "nodes",
         **color_args: Unpack[ColorQuantityArgs],
     ) -> CurveNetworkColorQuantity:
-        if len(values.shape) != 2 or values.shape[1] != 3:
+        values_arr = as_numpy_array(values)
+        if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
 
         if defined_on == "nodes":
-            if values.shape[0] != self.n_nodes():
+            if values_arr.shape[0] != self.n_nodes():
                 raise ValueError("'values' should be a length n_nodes array")
-            raw_q = self.bound_instance.add_node_color_quantity(name, values)
+            raw_q = self.bound_instance.add_node_color_quantity(name, values_arr)
         elif defined_on == "edges":
-            if values.shape[0] != self.n_edges():
+            if values_arr.shape[0] != self.n_edges():
                 raise ValueError("'values' should be a length n_edges array")
-            raw_q = self.bound_instance.add_edge_color_quantity(name, values)
+            raw_q = self.bound_instance.add_edge_color_quantity(name, values_arr)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
 
@@ -277,33 +279,42 @@ class CurveNetwork(Structure):
     def add_vector_quantity(
         self,
         name: str,
-        values: NDArray,
+        values: ArrayLike,
         defined_on: Literal["nodes", "edges"] | str = "nodes",
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
     ) -> CurveNetworkVectorQuantity:
-        if len(values.shape) != 2 or values.shape[1] not in [2, 3]:
+        values_arr = as_numpy_array(values)
+        if len(values_arr.shape) != 2 or values_arr.shape[1] not in [2, 3]:
             raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
         if defined_on == "nodes":
-            if values.shape[0] != self.n_nodes():
+            if values_arr.shape[0] != self.n_nodes():
                 raise ValueError("'values' should be a length n_nodes array")
 
-            if values.shape[1] == 2:
-                raw_q = self.bound_instance.add_node_vector_quantity2D(name, values, to_enum(psb.VectorType, vectortype))
-            elif values.shape[1] == 3:
-                raw_q = self.bound_instance.add_node_vector_quantity(name, values, to_enum(psb.VectorType, vectortype))
+            if values_arr.shape[1] == 2:
+                raw_q = self.bound_instance.add_node_vector_quantity2D(
+                    name, values_arr, to_enum(psb.VectorType, vectortype)
+                )
+            elif values_arr.shape[1] == 3:
+                raw_q = self.bound_instance.add_node_vector_quantity(
+                    name, values_arr, to_enum(psb.VectorType, vectortype)
+                )
             else:
                 raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
         elif defined_on == "edges":
-            if values.shape[0] != self.n_edges():
+            if values_arr.shape[0] != self.n_edges():
                 raise ValueError("'values' should be a length n_edges array")
 
-            if values.shape[1] == 2:
-                raw_q = self.bound_instance.add_edge_vector_quantity2D(name, values, to_enum(psb.VectorType, vectortype))
-            elif values.shape[1] == 3:
-                raw_q = self.bound_instance.add_edge_vector_quantity(name, values, to_enum(psb.VectorType, vectortype))
+            if values_arr.shape[1] == 2:
+                raw_q = self.bound_instance.add_edge_vector_quantity2D(
+                    name, values_arr, to_enum(psb.VectorType, vectortype)
+                )
+            elif values_arr.shape[1] == 3:
+                raw_q = self.bound_instance.add_edge_vector_quantity(
+                    name, values_arr, to_enum(psb.VectorType, vectortype)
+                )
             else:
                 raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 

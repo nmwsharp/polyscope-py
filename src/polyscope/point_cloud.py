@@ -15,6 +15,7 @@ from polyscope.quantity import (
 )
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
+    as_numpy_array,
     QuantityArgsBase,
     process_quantity_args,
     ScalarQuantityArgs,
@@ -33,7 +34,6 @@ from polyscope.common import (
     process_integer_label_args,
 )
 
-import numpy as np
 from numpy.typing import NDArray, ArrayLike
 
 if sys.version_info >= (3, 11):
@@ -92,7 +92,7 @@ class PointCloud(Structure):
             assert name is not None
             assert points is not None
 
-            points_arr = np.asarray(points)
+            points_arr = as_numpy_array(points)
             self.check_shape(points_arr)
 
             if points_arr.shape[1] == 3:
@@ -120,7 +120,7 @@ class PointCloud(Structure):
 
     # Update
     def update_point_positions(self, points: ArrayLike) -> None:
-        points_arr = np.asarray(points)
+        points_arr = as_numpy_array(points)
         self.check_shape(points_arr)
 
         if points_arr.shape[1] == 3:
@@ -189,7 +189,7 @@ class PointCloud(Structure):
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> PointCloudScalarQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 1 or values_arr.shape[0] != self.n_points():
             raise ValueError("'values' should be a length-N array")
 
@@ -208,7 +208,7 @@ class PointCloud(Structure):
     def add_color_quantity(
         self, name: str, values: ArrayLike, **color_args: Unpack[ColorQuantityArgs]
     ) -> PointCloudColorQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 2 or values_arr.shape[0] != self.n_points() or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
 
@@ -229,7 +229,7 @@ class PointCloud(Structure):
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
     ) -> PointCloudVectorQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 2 or values_arr.shape[0] != self.n_points() or values_arr.shape[1] not in [2, 3]:
             raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
@@ -257,7 +257,7 @@ class PointCloud(Structure):
         coords_type: Literal["unit", "world"] | str = "unit",
         **parameterization_args: Unpack[ParameterizationQuantityArgs],
     ) -> PointCloudParameterizationQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 2 or values_arr.shape[0] != self.n_points() or values_arr.shape[1] != 2:
             raise ValueError("'values' should be an Nx2 array")
 

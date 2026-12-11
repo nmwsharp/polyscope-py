@@ -10,6 +10,7 @@ from polyscope.structure import Structure, _register_structure_type
 from polyscope.surface_mesh import SurfaceMesh
 
 from polyscope.common import (
+    as_numpy_array,
     QuantityArgsBase,
     process_quantity_args,
     VolumeGridArgsBase,
@@ -25,7 +26,6 @@ if sys.version_info >= (3, 11):
 else:
     from typing_extensions import Unpack
 
-import numpy as np
 from numpy.typing import NDArray, ArrayLike
 
 
@@ -214,7 +214,7 @@ class VolumeGrid(Structure):
         # NOTE: notice the .flatten('F') below to flatten in Fortran order. This assumes the input data is indexed like array[xInd,yInd,zInd],
         # and converts to the internal x-changes-fastest data layout that the volume grid uses.
 
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
 
         if defined_on == "nodes":
             if values_arr.shape != tuple(self.get_grid_node_dim()):
