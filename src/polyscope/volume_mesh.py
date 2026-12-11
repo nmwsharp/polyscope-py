@@ -9,6 +9,7 @@ from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
+    as_numpy_array,
     QuantityArgsBase,
     process_quantity_args,
     ScalarQuantityArgs,
@@ -109,10 +110,10 @@ class VolumeMesh(Structure):
             assert name is not None
             assert vertices is not None
 
-            vertices_arr = np.asarray(vertices)
-            tets_arr = np.asarray(tets) if tets is not None else None
-            hexes_arr = np.asarray(hexes) if hexes is not None else None
-            mixed_cells_arr = np.asarray(mixed_cells) if mixed_cells is not None else None
+            vertices_arr = as_numpy_array(vertices)
+            tets_arr = as_numpy_array(tets) if tets is not None else None
+            hexes_arr = as_numpy_array(hexes) if hexes is not None else None
+            mixed_cells_arr = as_numpy_array(mixed_cells) if mixed_cells is not None else None
 
             self.check_shape(vertices_arr)
             self.check_index_array(tets_arr, 4, "tets")
@@ -174,7 +175,7 @@ class VolumeMesh(Structure):
 
     # Update
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
-        vertices_arr = np.asarray(vertices)
+        vertices_arr = as_numpy_array(vertices)
         self.check_shape(vertices_arr)
         self.bound_instance.update_vertex_positions(vertices_arr)
 
@@ -266,7 +267,7 @@ class VolumeMesh(Structure):
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> VolumeMeshScalarQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 1:
             raise ValueError("'values' should be a length-N array")
 
@@ -298,7 +299,7 @@ class VolumeMesh(Structure):
         defined_on: Literal["vertices", "cells"] | str = "vertices",
         **color_args: Unpack[ColorQuantityArgs],
     ) -> VolumeMeshColorQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
 
@@ -331,7 +332,7 @@ class VolumeMesh(Structure):
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
     ) -> VolumeMeshVectorQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
 

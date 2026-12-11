@@ -10,6 +10,7 @@ from polyscope.quantity import ScalarQuantity, ColorQuantity, _register_quantity
 from polyscope.structure import Structure, _register_structure_type
 
 from polyscope.common import (
+    as_numpy_array,
     QuantityArgsBase,
     process_quantity_args,
     ScalarArgsBase,
@@ -78,7 +79,7 @@ class SparseVolumeGrid(Structure):
             assert grid_cell_width is not None
             assert occupied_cells is not None
 
-            occupied_cells_arr = np.asarray(occupied_cells, dtype=np.int32)
+            occupied_cells_arr = as_numpy_array(occupied_cells, dtype=np.int32)
             if occupied_cells_arr.ndim != 2 or occupied_cells_arr.shape[1] != 3:
                 raise ValueError("'occupied_cells' should be an (N, 3) integer array")
 
@@ -195,7 +196,7 @@ class SparseVolumeGrid(Structure):
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> SparseVolumeGridScalarQuantity:
 
-        values_arr = np.asarray(values, dtype=np.float32)
+        values_arr = as_numpy_array(values, dtype=np.float32)
 
         if defined_on == "cells":
             if values_arr.ndim != 1:
@@ -209,7 +210,7 @@ class SparseVolumeGrid(Structure):
             if node_indices is None:
                 raise ValueError("'node_indices' must be provided for node-defined data")
 
-            node_indices_arr = np.asarray(node_indices, dtype=np.int32)
+            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
             if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
                 raise ValueError("'node_indices' should be an (N, 3) integer array")
 
@@ -242,7 +243,7 @@ class SparseVolumeGrid(Structure):
         **color_args: Unpack[ColorQuantityArgs],
     ) -> SparseVolumeGridColorQuantity:
 
-        colors_arr = np.asarray(colors, dtype=np.float32)
+        colors_arr = as_numpy_array(colors, dtype=np.float32)
 
         if defined_on == "cells":
             if colors_arr.ndim != 2 or colors_arr.shape[1] != 3:
@@ -254,7 +255,7 @@ class SparseVolumeGrid(Structure):
             if node_indices is None:
                 raise ValueError("'node_indices' must be provided for node-defined data")
 
-            node_indices_arr = np.asarray(node_indices, dtype=np.int32)
+            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
             if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
                 raise ValueError("'node_indices' should be an (N, 3) integer array")
 

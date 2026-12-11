@@ -6,6 +6,7 @@ import polyscope_bindings as psb
 import numpy as np
 from numpy.typing import ArrayLike
 
+from polyscope.common import as_numpy_array
 from polyscope.device_interop import (
     CUDAOpenGLMappedAttributeBuffer,
     CUDAOpenGLMappedTextureBuffer,
@@ -145,7 +146,7 @@ class ManagedBuffer:
         self.check_ref_still_valid()
 
         # NOTE: this method calls mark_host_buffer_updated() internally, so there is no need to call it again
-        new_vals_arr = np.asarray(new_vals)
+        new_vals_arr = as_numpy_array(new_vals)
         if allow_resize and new_vals_arr.shape[0] > self.bound_buffer.capacity():
             self.release_mapped_buffer_CUDAOpenGL()
         self.bound_buffer.update_data(new_vals_arr, allow_resize)

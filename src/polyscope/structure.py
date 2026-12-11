@@ -2,6 +2,7 @@ from typing import Any, Callable, Literal, no_type_check
 
 import polyscope_bindings as psb
 
+from polyscope.common import as_numpy_array
 from polyscope.floating_quantities import (
     add_scalar_image_quantity,
     add_color_image_quantity,
@@ -17,7 +18,6 @@ from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import Quantity, _wrap_quantity
 from polyscope.core import TransformationGizmo
 
-import numpy as np
 from numpy.typing import NDArray, ArrayLike
 
 
@@ -88,15 +88,15 @@ class Structure:
         self.bound_instance.reset_transform()
 
     def set_transform(self, new_mat4x4: ArrayLike) -> None:
-        new_mat4x4_arr = np.asarray(new_mat4x4)
+        new_mat4x4_arr = as_numpy_array(new_mat4x4)
         self.bound_instance.set_transform(new_mat4x4_arr)
 
     def set_position(self, new_vec3: ArrayLike) -> None:
-        new_vec3_arr = np.asarray(new_vec3)
+        new_vec3_arr = as_numpy_array(new_vec3)
         self.bound_instance.set_position(new_vec3_arr)
 
     def translate(self, trans_vec3: ArrayLike) -> None:
-        trans_vec3_arr = np.asarray(trans_vec3)
+        trans_vec3_arr = as_numpy_array(trans_vec3)
         self.bound_instance.translate(trans_vec3_arr)
 
     def get_transform(self) -> NDArray:

@@ -33,6 +33,8 @@ def is_device_array(arr: Any) -> bool:
     """Return True if arr is a GPU device array (__cuda_array_interface__ or CUDA __dlpack__)."""
     if isinstance(arr, (np.ndarray, list, tuple)):
         return False
+    if hasattr(arr, "detach"):
+        arr = arr.detach()
     if hasattr(arr, "__cuda_array_interface__"):
         return True
     if hasattr(arr, "__dlpack__") and hasattr(arr, "__dlpack_device__"):
@@ -192,7 +194,14 @@ def _is_c_contiguous_strides(shape: tuple[int, ...], strides: tuple[int, ...] | 
     return True
 
 
+_cuda_driver_lib: Any = None
+
+
 def _load_cuda_driver() -> Any:
+    global _cuda_driver_lib
+    if _cuda_driver_lib is not None:
+        return _cuda_driver_lib
+
     if sys.platform == "win32":
         candidates = ["nvcuda.dll"]
         loader = getattr(ctypes, "WinDLL", ctypes.CDLL)
@@ -242,6 +251,7 @@ def _load_cuda_driver() -> Any:
         ("cuGraphicsResourceGetMappedPointer_v2", [P(c_size_t), P(c_size_t), c_void_p]),
         ("cuGraphicsSubResourceGetMappedArray", [P(c_void_p), c_void_p, c_uint, c_uint]),
         ("cuMemcpyDtoD_v2", [c_size_t, c_size_t, c_size_t]),
+        ("cuMemcpyDtoH_v2", [c_void_p, c_size_t, c_size_t]),
         ("cuMemcpy2D_v2", [P(_CUDA_MEMCPY2D)]),
         ("cuArrayGetDescriptor_v2", [P(_CUDA_ARRAY_DESCRIPTOR), c_void_p]),
         ("cuStreamSynchronize", [c_void_p]),
@@ -251,114 +261,158 @@ def _load_cuda_driver() -> Any:
         fn.restype = c_int
         fn.argtypes = argtypes
 
+    _cuda_driver_lib = lib
     return lib
+
+
+def _check_cu_err(lib: Any, err: int) -> None:
+    if err == _CUDA_SUCCESS:
+        return
+    name_p = ctypes.c_char_p()
+    desc_p = ctypes.c_char_p()
+    name = f"CUresult({err})"
+    desc = ""
+    if lib.cuGetErrorName(err, ctypes.byref(name_p)) == _CUDA_SUCCESS and name_p.value:
+        name = name_p.value.decode("utf-8", errors="replace")
+    if lib.cuGetErrorString(err, ctypes.byref(desc_p)) == _CUDA_SUCCESS and desc_p.value:
+        desc = desc_p.value.decode("utf-8", errors="replace")
+    raise RuntimeError(f"CUDA Driver error {name} ({err}): {desc}")
+
+
+def _ensure_cuda_context(lib: Any) -> None:
+    ctx = ctypes.c_void_p()
+    err = lib.cuCtxGetCurrent(ctypes.byref(ctx))
+    if err == _CUDA_ERROR_NOT_INITIALIZED:
+        _check_cu_err(lib, lib.cuInit(0))
+        err = lib.cuCtxGetCurrent(ctypes.byref(ctx))
+    _check_cu_err(lib, err)
+    if not ctx.value:
+        dev = ctypes.c_int()
+        _check_cu_err(lib, lib.cuDeviceGet(ctypes.byref(dev), 0))
+        _check_cu_err(lib, lib.cuDevicePrimaryCtxRetain(ctypes.byref(ctx), dev.value))
+        _check_cu_err(lib, lib.cuCtxSetCurrent(ctx))
+
+
+def _resolve_cuda_array_interface(lib: Any, arr: Any) -> tuple[int, tuple[int, ...], np.dtype, int, Any]:
+    owner = None
+    interface = arr.__cuda_array_interface__
+    shape = tuple(int(s) for s in interface["shape"])
+    dtype = np.dtype(interface["typestr"])
+    strides_raw = interface.get("strides", None)
+    strides = tuple(int(s) for s in strides_raw) if strides_raw is not None else None
+
+    if not _is_c_contiguous_strides(shape, strides, dtype.itemsize):
+        if hasattr(arr, "contiguous"):
+            arr = (arr.detach() if hasattr(arr, "detach") else arr).contiguous()
+            owner = arr
+            interface = arr.__cuda_array_interface__
+            shape = tuple(int(s) for s in interface["shape"])
+            dtype = np.dtype(interface["typestr"])
+            strides_raw = interface.get("strides", None)
+            strides = tuple(int(s) for s in strides_raw) if strides_raw is not None else None
+        if not _is_c_contiguous_strides(shape, strides, dtype.itemsize):
+            raise ValueError("GPU array must be C-contiguous (try .contiguous() before passing to Polyscope)")
+
+    data_ptr = int(interface["data"][0])
+
+    # If the producer specified an explicit non-default CUDA stream, synchronize it before our copy
+    stream = interface.get("stream", None)
+    if isinstance(stream, int) and stream > 2:
+        _ensure_cuda_context(lib)
+        _check_cu_err(lib, lib.cuStreamSynchronize(ctypes.c_void_p(stream)))
+
+    n_entries = 1
+    for s in shape:
+        n_entries *= s
+    n_bytes = n_entries * dtype.itemsize
+    return data_ptr, shape, dtype, n_bytes, owner
+
+
+def _is_dlpack_cuda(arr: Any) -> bool:
+    if not (hasattr(arr, "__dlpack__") and hasattr(arr, "__dlpack_device__")):
+        return False
+    try:
+        return arr.__dlpack_device__()[0] == _DL_DEVICE_CUDA
+    except Exception:
+        return False
+
+
+def _resolve_dlpack(arr: Any) -> tuple[int, tuple[int, ...], np.dtype, int, Any]:
+    capsule = arr.__dlpack__()
+    raw_ptr = _PyCapsule_GetPointer(capsule, b"dltensor")
+    if not raw_ptr:
+        raise ValueError("Failed to unpack DLPack capsule ('dltensor')")
+
+    managed = ctypes.cast(raw_ptr, ctypes.POINTER(_DLManagedTensor)).contents
+    tensor = managed.dl_tensor
+
+    if tensor.device.device_type != _DL_DEVICE_CUDA:
+        raise ValueError(
+            f"DLPack array is not on CUDA (device_type={tensor.device.device_type}, expected {_DL_DEVICE_CUDA})"
+        )
+
+    if tensor.dtype.lanes != 1:
+        raise ValueError(f"Unsupported vectorized DLPack dtype (lanes={tensor.dtype.lanes})")
+    dtype_key = (int(tensor.dtype.code), int(tensor.dtype.bits))
+    dtype = _DLPACK_DTYPE_MAP.get(dtype_key)
+    if dtype is None:
+        raise ValueError(f"Unsupported DLPack dtype (code={dtype_key[0]}, bits={dtype_key[1]})")
+
+    ndim = int(tensor.ndim)
+    shape = tuple(int(tensor.shape[i]) for i in range(ndim))
+    strides = tuple(int(tensor.strides[i]) for i in range(ndim)) if bool(tensor.strides) else None
+    # DLPack strides are in elements (not bytes)
+    if not _is_c_contiguous_strides(shape, strides, 1):
+        if hasattr(arr, "contiguous"):
+            contig = (arr.detach() if hasattr(arr, "detach") else arr).contiguous()
+            data_ptr, shape, dtype, n_bytes, cap2 = _resolve_dlpack(contig)
+            return data_ptr, shape, dtype, n_bytes, (contig, cap2)
+        raise ValueError("GPU DLPack array must be C-contiguous")
+
+    data_ptr = int(tensor.data or 0) + int(tensor.byte_offset)
+    n_entries = 1
+    for s in shape:
+        n_entries *= s
+    n_bytes = n_entries * dtype.itemsize
+    # Return capsule as owner so the caller keeps it alive until after memcpy finishes
+    return data_ptr, shape, dtype, n_bytes, capsule
+
+
+def _resolve_device_array(lib: Any, arr: Any) -> tuple[int, tuple[int, ...], np.dtype, int, Any]:
+    if hasattr(arr, "detach"):
+        arr = arr.detach()
+    if hasattr(arr, "__cuda_array_interface__"):
+        return _resolve_cuda_array_interface(lib, arr)
+    if _is_dlpack_cuda(arr):
+        return _resolve_dlpack(arr)
+    raise ValueError(
+        "Cannot read from GPU data object. The object must implement __cuda_array_interface__ "
+        "or the CUDA __dlpack__ protocol. Are you sure you are passing a GPU array?"
+    )
+
+
+def copy_device_array_to_host(arr: Any) -> np.ndarray:
+    """Copy a GPU device array (__cuda_array_interface__ or CUDA __dlpack__) to a NumPy host array."""
+    lib = _load_cuda_driver()
+    data_ptr, shape, dtype, n_bytes, _owner = _resolve_device_array(lib, arr)
+    host = np.empty(shape, dtype=dtype)
+    if n_bytes > 0:
+        _ensure_cuda_context(lib)
+        _check_cu_err(lib, lib.cuMemcpyDtoH_v2(host.ctypes.data, ctypes.c_size_t(data_ptr), ctypes.c_size_t(n_bytes)))
+    return host
 
 
 def resolve_default_device_interop_funcs() -> None:
     lib = _load_cuda_driver()
 
     def check_cu_err(err: int) -> None:
-        if err == _CUDA_SUCCESS:
-            return
-        name_p = ctypes.c_char_p()
-        desc_p = ctypes.c_char_p()
-        name = f"CUresult({err})"
-        desc = ""
-        if lib.cuGetErrorName(err, ctypes.byref(name_p)) == _CUDA_SUCCESS and name_p.value:
-            name = name_p.value.decode("utf-8", errors="replace")
-        if lib.cuGetErrorString(err, ctypes.byref(desc_p)) == _CUDA_SUCCESS and desc_p.value:
-            desc = desc_p.value.decode("utf-8", errors="replace")
-        raise RuntimeError(f"CUDA Driver error {name} ({err}): {desc}")
+        _check_cu_err(lib, err)
 
     def ensure_cuda_context() -> None:
-        ctx = ctypes.c_void_p()
-        err = lib.cuCtxGetCurrent(ctypes.byref(ctx))
-        if err == _CUDA_ERROR_NOT_INITIALIZED:
-            check_cu_err(lib.cuInit(0))
-            err = lib.cuCtxGetCurrent(ctypes.byref(ctx))
-        check_cu_err(err)
-        if not ctx.value:
-            dev = ctypes.c_int()
-            check_cu_err(lib.cuDeviceGet(ctypes.byref(dev), 0))
-            check_cu_err(lib.cuDevicePrimaryCtxRetain(ctypes.byref(ctx), dev.value))
-            check_cu_err(lib.cuCtxSetCurrent(ctx))
-
-    def resolve_cuda_array_interface(arr: Any) -> tuple[int, tuple[int, ...], np.dtype, int]:
-        interface = arr.__cuda_array_interface__
-        shape = tuple(int(s) for s in interface["shape"])
-        dtype = np.dtype(interface["typestr"])
-        data_ptr = int(interface["data"][0])
-
-        strides_raw = interface.get("strides", None)
-        strides = tuple(int(s) for s in strides_raw) if strides_raw is not None else None
-        if not _is_c_contiguous_strides(shape, strides, dtype.itemsize):
-            raise ValueError("GPU array must be C-contiguous (try .contiguous() before passing to Polyscope)")
-
-        # If the producer specified an explicit non-default CUDA stream, synchronize it before our copy
-        stream = interface.get("stream", None)
-        if isinstance(stream, int) and stream > 2:
-            ensure_cuda_context()
-            check_cu_err(lib.cuStreamSynchronize(ctypes.c_void_p(stream)))
-
-        n_entries = 1
-        for s in shape:
-            n_entries *= s
-        n_bytes = n_entries * dtype.itemsize
-        return data_ptr, shape, dtype, n_bytes
-
-    def is_dlpack_cuda(arr: Any) -> bool:
-        if not (hasattr(arr, "__dlpack__") and hasattr(arr, "__dlpack_device__")):
-            return False
-        try:
-            return arr.__dlpack_device__()[0] == _DL_DEVICE_CUDA
-        except Exception:
-            return False
-
-    def resolve_dlpack(arr: Any) -> tuple[int, tuple[int, ...], np.dtype, int, Any]:
-        capsule = arr.__dlpack__()
-        raw_ptr = _PyCapsule_GetPointer(capsule, b"dltensor")
-        if not raw_ptr:
-            raise ValueError("Failed to unpack DLPack capsule ('dltensor')")
-
-        managed = ctypes.cast(raw_ptr, ctypes.POINTER(_DLManagedTensor)).contents
-        tensor = managed.dl_tensor
-
-        if tensor.device.device_type != _DL_DEVICE_CUDA:
-            raise ValueError(
-                f"DLPack array is not on CUDA (device_type={tensor.device.device_type}, expected {_DL_DEVICE_CUDA})"
-            )
-
-        if tensor.dtype.lanes != 1:
-            raise ValueError(f"Unsupported vectorized DLPack dtype (lanes={tensor.dtype.lanes})")
-        dtype_key = (int(tensor.dtype.code), int(tensor.dtype.bits))
-        dtype = _DLPACK_DTYPE_MAP.get(dtype_key)
-        if dtype is None:
-            raise ValueError(f"Unsupported DLPack dtype (code={dtype_key[0]}, bits={dtype_key[1]})")
-
-        ndim = int(tensor.ndim)
-        shape = tuple(int(tensor.shape[i]) for i in range(ndim))
-        strides = tuple(int(tensor.strides[i]) for i in range(ndim)) if bool(tensor.strides) else None
-        # DLPack strides are in elements (not bytes)
-        if not _is_c_contiguous_strides(shape, strides, 1):
-            raise ValueError("GPU DLPack array must be C-contiguous")
-
-        data_ptr = int(tensor.data or 0) + int(tensor.byte_offset)
-        n_entries = 1
-        for s in shape:
-            n_entries *= s
-        n_bytes = n_entries * dtype.itemsize
-        # Return capsule as owner so the caller keeps it alive until after memcpy finishes
-        return data_ptr, shape, dtype, n_bytes, capsule
+        _ensure_cuda_context(lib)
 
     def get_array_from_unknown_data(arr: Any) -> tuple[Any, ...]:
-        if hasattr(arr, "__cuda_array_interface__"):
-            return resolve_cuda_array_interface(arr)
-        if is_dlpack_cuda(arr):
-            return resolve_dlpack(arr)
-        raise ValueError(
-            "Cannot read from GPU data object. The object must implement __cuda_array_interface__ "
-            "or the CUDA __dlpack__ protocol. Are you sure you are passing a GPU array?"
-        )
+        return _resolve_device_array(lib, arr)
 
     def register_gl_buffer(native_id: int) -> ctypes.c_void_p:
         ensure_cuda_context()

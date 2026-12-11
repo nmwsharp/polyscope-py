@@ -2,6 +2,7 @@ import polyscope_bindings as psb
 import polyscope.imgui as psim
 
 import polyscope
+from polyscope.common import as_numpy_array
 from polyscope.enums import to_enum, from_enum, Backend
 from polyscope.managed_buffer import release_all_mapped_buffers_CUDAOpenGL
 
@@ -561,7 +562,7 @@ def get_view_buffer_resolution():
 
 
 def set_camera_view_matrix(mat):
-    mat = np.asarray(mat)
+    mat = as_numpy_array(mat)
     if mat.shape != (4, 4):
         raise ValueError("mat should be a 4x4 numpy matrix")
     psb.set_camera_view_matrix(mat)
@@ -711,7 +712,7 @@ def pick(
         else:
             raw_result = psb.pick_at_screen_coords_viewport(glm2(screen_coords), viewport_ind)
     if buffer_inds is not None:
-        arr = np.asarray(buffer_inds)
+        arr = as_numpy_array(buffer_inds)
         if not np.issubdtype(arr.dtype, np.integer) or arr.shape != (2,):
             raise ValueError("buffer_inds should be a an array/tuple/etc of two integers")
         if viewport_ind is None:
@@ -992,10 +993,11 @@ class TransformationGizmo:
     def get_enabled(self) -> bool:
         return self.bound_gizmo.get_enabled()
 
-    def set_transform(self, T: NDArray) -> None:
-        if not isinstance(T, np.ndarray) or T.shape != (4, 4):
+    def set_transform(self, T: ArrayLike) -> None:
+        T_arr = as_numpy_array(T)
+        if T_arr.shape != (4, 4):
             raise ValueError("T should be a 4x4 numpy matrix")
-        self.bound_gizmo.set_transform(T)
+        self.bound_gizmo.set_transform(T_arr)
 
     def get_transform(self) -> NDArray:
         return self.bound_gizmo.get_transform()
@@ -1119,14 +1121,14 @@ class CameraExtrinsics:
             self.instance = instance
 
         elif mat is not None:
-            mat = np.asarray(mat)
+            mat = as_numpy_array(mat)
             if mat.shape != (4, 4):
                 raise ValueError("mat should be a 4x4 numpy matrix")
             self.instance = psb.CameraExtrinsics.from_matrix(mat)
 
         elif (root is not None) and (look_dir is not None) and (up_dir is not None):
             self.instance = psb.CameraExtrinsics.from_vectors(
-                np.asarray(root), np.asarray(look_dir), np.asarray(up_dir)
+                as_numpy_array(root), as_numpy_array(look_dir), as_numpy_array(up_dir)
             )
 
         else:
@@ -1201,35 +1203,35 @@ class CameraParameters:
 
 ## Small utilities
 def glm2(vals: ArrayLike) -> psb.glm_vec2:
-    vals_arr = np.asarray(vals, dtype=np.float32)
+    vals_arr = as_numpy_array(vals, dtype=np.float32)
     if vals_arr.shape != (2,):
         raise ValueError("vals should be length-2 float array/tuple/etc. Got shape " + str(vals_arr.shape))
     return psb.glm_vec2(vals_arr[0], vals_arr[1])
 
 
 def glm2i(vals: ArrayLike) -> psb.glm_ivec2:
-    vals_arr = np.asarray(vals, dtype=np.int32)
+    vals_arr = as_numpy_array(vals, dtype=np.int32)
     if vals_arr.shape != (2,):
         raise ValueError("vals should be length-2 int array/tuple/etc. Got shape " + str(vals_arr.shape))
     return psb.glm_ivec2(vals_arr[0], vals_arr[1])
 
 
 def glm3u(vals: ArrayLike) -> psb.glm_uvec3:
-    vals_arr = np.asarray(vals, dtype=np.uint32)
+    vals_arr = as_numpy_array(vals, dtype=np.uint32)
     if vals_arr.shape != (3,):
         raise ValueError("vals should be length-3 int array/tuple/etc. Got shape " + str(vals_arr.shape))
     return psb.glm_uvec3(vals_arr[0], vals_arr[1], vals_arr[2])
 
 
 def glm3(vals: ArrayLike) -> psb.glm_vec3:
-    vals_arr = np.asarray(vals, dtype=np.float32)
+    vals_arr = as_numpy_array(vals, dtype=np.float32)
     if vals_arr.shape != (3,):
         raise ValueError("vals should be length-3 float array/tuple/etc. Got shape " + str(vals_arr.shape))
     return psb.glm_vec3(vals_arr[0], vals_arr[1], vals_arr[2])
 
 
 def glm4(vals: ArrayLike) -> psb.glm_vec4:
-    vals_arr = np.asarray(vals, dtype=np.float32)
+    vals_arr = as_numpy_array(vals, dtype=np.float32)
     if vals_arr.shape != (4,):
         raise ValueError("vals should be length-4 float array/tuple/etc. Got shape " + str(vals_arr.shape))
     return psb.glm_vec4(vals_arr[0], vals_arr[1], vals_arr[2], vals_arr[3])
@@ -1237,7 +1239,7 @@ def glm4(vals: ArrayLike) -> psb.glm_vec4:
 
 def glm4_rgba(vals: ArrayLike) -> psb.glm_vec4:
     # accept RGB or RGBA, with an RGB color getting alpha 1
-    vals_arr = np.asarray(vals, dtype=np.float32)
+    vals_arr = as_numpy_array(vals, dtype=np.float32)
     if vals_arr.shape == (3,):
         vals_arr = np.append(vals_arr, np.float32(1.0))
     return glm4(vals_arr)

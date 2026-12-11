@@ -7,6 +7,7 @@ from polyscope.core import glm3, glm4_rgba
 from polyscope.enums import to_enum
 from polyscope.quantity import Quantity, ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.common import (
+    as_numpy_array,
     check_is_scalar_image,
     check_is_image3,
     check_is_image4,
@@ -214,7 +215,7 @@ def add_scalar_image_quantity(
 ) -> ScalarImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    values_arr = np.asarray(values)
+    values_arr = as_numpy_array(values)
     check_is_scalar_image(values_arr)
     dimY = values_arr.shape[0]
     dimX = values_arr.shape[1]
@@ -244,7 +245,7 @@ def add_color_image_quantity(
 ) -> ColorImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    values_arr = np.asarray(values)
+    values_arr = as_numpy_array(values)
     check_is_image3(values_arr)
     dimY = values_arr.shape[0]
     dimX = values_arr.shape[1]
@@ -274,7 +275,7 @@ def add_color_alpha_image_quantity(
 ) -> ColorImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    values_arr = np.asarray(values)
+    values_arr = as_numpy_array(values)
     check_is_image4(values_arr)
     dimY = values_arr.shape[0]
     dimX = values_arr.shape[1]
@@ -306,12 +307,12 @@ def add_depth_render_image_quantity(
 ) -> DepthRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = np.asarray(depth_values)
+    depth_values_arr = as_numpy_array(depth_values)
     check_is_scalar_image(depth_values_arr)
     if normal_values is None:
         normal_values_arr = np.zeros((0, 0, 3))
     else:
-        normal_values_arr = np.asarray(normal_values)
+        normal_values_arr = as_numpy_array(normal_values)
         check_is_image3(normal_values_arr)
         check_image_dims_compatible([depth_values_arr, normal_values_arr])
     dimY = depth_values_arr.shape[0]
@@ -347,15 +348,15 @@ def add_color_render_image_quantity(
 ) -> ColorRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = np.asarray(depth_values)
-    color_values_arr = np.asarray(color_values)
+    depth_values_arr = as_numpy_array(depth_values)
+    color_values_arr = as_numpy_array(color_values)
     check_is_scalar_image(depth_values_arr)
     check_is_image3(color_values_arr)
     if normal_values is None:
         normal_values_arr = np.zeros((0, 0, 3))
         check_image_dims_compatible([depth_values_arr, color_values_arr])
     else:
-        normal_values_arr = np.asarray(normal_values)
+        normal_values_arr = as_numpy_array(normal_values)
         check_is_image3(normal_values_arr)
         check_image_dims_compatible([depth_values_arr, normal_values_arr, color_values_arr])
     dimY = depth_values_arr.shape[0]
@@ -396,15 +397,15 @@ def add_scalar_render_image_quantity(
 ) -> ScalarRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = np.asarray(depth_values)
-    scalar_values_arr = np.asarray(scalar_values)
+    depth_values_arr = as_numpy_array(depth_values)
+    scalar_values_arr = as_numpy_array(scalar_values)
     check_is_scalar_image(depth_values_arr)
     check_is_scalar_image(scalar_values_arr)
     if normal_values is None:
         normal_values_arr = np.zeros((0, 0, 3))
         check_image_dims_compatible([depth_values_arr, scalar_values_arr])
     else:
-        normal_values_arr = np.asarray(normal_values)
+        normal_values_arr = as_numpy_array(normal_values)
         check_is_image3(normal_values_arr)
         check_image_dims_compatible([depth_values_arr, normal_values_arr, scalar_values_arr])
     dimY = depth_values_arr.shape[0]
@@ -444,8 +445,8 @@ def add_raw_color_render_image_quantity(
 ) -> RawColorRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = np.asarray(depth_values)
-    color_values_arr = np.asarray(color_values)
+    depth_values_arr = as_numpy_array(depth_values)
+    color_values_arr = as_numpy_array(color_values)
     check_is_scalar_image(depth_values_arr)
     check_is_image3(color_values_arr)
     check_image_dims_compatible([depth_values_arr, color_values_arr])
@@ -479,8 +480,8 @@ def add_raw_color_alpha_render_image_quantity(
 ) -> RawColorAlphaRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = np.asarray(depth_values)
-    color_values_arr = np.asarray(color_values)
+    depth_values_arr = as_numpy_array(depth_values)
+    color_values_arr = as_numpy_array(color_values)
     check_is_scalar_image(depth_values_arr)
     check_is_image4(color_values_arr)
     check_image_dims_compatible([depth_values_arr, color_values_arr])
@@ -518,8 +519,8 @@ def add_integer_label_quantity(
     """
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    positions_arr = np.asarray(positions, dtype=np.float32)
-    values_arr = np.asarray(values)
+    positions_arr = as_numpy_array(positions, dtype=np.float32)
+    values_arr = as_numpy_array(values)
     if positions_arr.ndim != 2 or positions_arr.shape[1] != 3:
         raise ValueError("positions should be an [N,3] array. Got shape " + str(positions_arr.shape))
     if values_arr.shape != (positions_arr.shape[0],):

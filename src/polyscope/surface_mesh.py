@@ -16,6 +16,7 @@ from polyscope.quantity import (
 )
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
+    as_numpy_array,
     QuantityArgsBase,
     process_quantity_args,
     ScalarQuantityArgs,
@@ -75,7 +76,7 @@ class SurfaceMeshTextureColorQuantity(SurfaceMeshColorQuantity):
 
 class SurfaceMeshParameterizationQuantity(ParameterizationQuantity):
     def set_island_labels(self, labels: ArrayLike) -> None:
-        labels_arr = np.asarray(labels, dtype=np.float32)
+        labels_arr = as_numpy_array(labels, dtype=np.float32)
         if labels_arr.ndim != 1:
             raise ValueError("'labels' should be an (N_faces,) array")
         self.bound_instance.set_island_labels(labels_arr)
@@ -136,13 +137,13 @@ class SurfaceMesh(Structure):
             assert vertices is not None
             assert faces is not None
 
-            vertices_arr = np.asarray(vertices)
+            vertices_arr = as_numpy_array(vertices)
             self.check_shape(vertices_arr)
 
             # Check if the faces list is a rectangular array or
             # a ragged array
             try:
-                faces_arr = np.asarray(faces, dtype=np.int32)
+                faces_arr = as_numpy_array(faces, dtype=np.int32)
                 is_rectangular_arr = True
             except ValueError:
                 # ValueError raised here by asarray() if ragged
@@ -196,7 +197,7 @@ class SurfaceMesh(Structure):
 
     # Update
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
-        vertices_arr = np.asarray(vertices)
+        vertices_arr = as_numpy_array(vertices)
         self.check_shape(vertices_arr)
 
         if vertices_arr.shape[1] == 3:
@@ -313,7 +314,7 @@ class SurfaceMesh(Structure):
     ## Permutations and bases
 
     def set_edge_permutation(self, perm: ArrayLike, expected_size: int | None = None) -> None:
-        perm_arr = np.asarray(perm)
+        perm_arr = as_numpy_array(perm)
         if len(perm_arr.shape) != 1 or perm_arr.shape[0] != self.n_edges():
             raise ValueError("'perm' should be an array with one entry per edge")
         if expected_size is None:
@@ -321,7 +322,7 @@ class SurfaceMesh(Structure):
         self.bound_instance.set_edge_permutation(perm_arr, expected_size)
 
     def set_corner_permutation(self, perm: ArrayLike, expected_size: int | None = None) -> None:
-        perm_arr = np.asarray(perm)
+        perm_arr = as_numpy_array(perm)
         if len(perm_arr.shape) != 1 or perm_arr.shape[0] != self.n_corners():
             raise ValueError("'perm' should be an array with one entry per corner")
         if expected_size is None:
@@ -329,7 +330,7 @@ class SurfaceMesh(Structure):
         self.bound_instance.set_corner_permutation(perm_arr, expected_size)
 
     def set_halfedge_permutation(self, perm: ArrayLike, expected_size: int | None = None) -> None:
-        perm_arr = np.asarray(perm)
+        perm_arr = as_numpy_array(perm)
         if len(perm_arr.shape) != 1 or perm_arr.shape[0] != self.n_halfedges():
             raise ValueError("'perm' should be an array with one entry per halfedge")
         if expected_size is None:
@@ -393,7 +394,7 @@ class SurfaceMesh(Structure):
         image_origin: Literal["lower_left", "upper_left"] | str = "upper_left",
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> SurfaceMeshScalarQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if defined_on != "texture" and len(values_arr.shape) != 1:
             raise ValueError("'values' should be a length-N array")
 
@@ -493,7 +494,7 @@ class SurfaceMesh(Structure):
         image_origin: Literal["lower_left", "upper_left"] | str = "upper_left",
         **color_args: Unpack[ColorQuantityArgs],
     ) -> SurfaceMeshColorQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if defined_on != "texture" and (len(values_arr.shape) != 2 or values_arr.shape[1] != 3):
             raise ValueError("'values' should be an Nx3 array")
 
@@ -551,7 +552,7 @@ class SurfaceMesh(Structure):
         stripe_size_relative: bool = True,
         cmap: Any = None,
     ) -> SurfaceMeshScalarQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 1:
             raise ValueError("'values' should be a length-N array")
 
@@ -588,7 +589,7 @@ class SurfaceMesh(Structure):
         coords_type: Literal["unit", "world"] | str = "unit",
         **parameterization_args: Unpack[ParameterizationQuantityArgs],
     ) -> SurfaceMeshParameterizationQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 2 or values_arr.shape[1] != 2:
             raise ValueError("'values' should be an (Nx2) array")
 
@@ -624,7 +625,7 @@ class SurfaceMesh(Structure):
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
     ) -> SurfaceMeshVectorQuantity:
-        values_arr = np.asarray(values)
+        values_arr = as_numpy_array(values)
         if len(values_arr.shape) != 2 or values_arr.shape[1] not in [2, 3]:
             raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
@@ -681,9 +682,9 @@ class SurfaceMesh(Structure):
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
     ) -> SurfaceMeshVectorQuantity:
-        values_arr = np.asarray(values)
-        basisX_arr = np.asarray(basisX)
-        basisY_arr = np.asarray(basisY)
+        values_arr = as_numpy_array(values)
+        basisX_arr = as_numpy_array(basisX)
+        basisY_arr = as_numpy_array(basisY)
         if len(values_arr.shape) != 2 or values_arr.shape[1] != 2:
             raise ValueError("'values' should be an Nx2 array")
         if len(basisX_arr.shape) != 2 or basisX_arr.shape[1] != 3:
@@ -730,8 +731,8 @@ class SurfaceMesh(Structure):
     def add_one_form_vector_quantity(
         self, name: str, values: ArrayLike, orientations: ArrayLike, **vector_args: Any
     ) -> SurfaceMeshVectorQuantity:
-        values_arr = np.asarray(values)
-        orientations_arr = np.asarray(orientations)
+        values_arr = as_numpy_array(values)
+        orientations_arr = as_numpy_array(orientations)
         if len(values_arr.shape) != 1 or values_arr.shape[0] != self.n_edges():
             raise ValueError("'values' should be length n_edges array")
         if len(orientations_arr.shape) != 1 or orientations_arr.shape[0] != self.n_edges():
