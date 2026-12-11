@@ -1,8 +1,3 @@
-import polyscope_bindings as psb
-
-from polyscope.core import glm2, glm3, glm4_rgba
-from polyscope.enums import to_enum
-
 from typing import TypedDict, Any, TYPE_CHECKING, cast
 
 from numpy.typing import ArrayLike
@@ -128,7 +123,7 @@ def process_scalar_args(structure, quantity, scalar_args: ScalarArgsBase):
 
     val = check_and_pop_arg(scalar_args, "onscreen_colorbar_location")
     if val is not None:
-        quantity.set_onscreen_colorbar_location(glm2(val))
+        quantity.set_onscreen_colorbar_location(val)
 
     val = check_and_pop_arg(scalar_args, "isolines_enabled")
     if val is not None:
@@ -136,7 +131,7 @@ def process_scalar_args(structure, quantity, scalar_args: ScalarArgsBase):
 
     val = check_and_pop_arg(scalar_args, "isoline_style")
     if val is not None:
-        quantity.set_isoline_style(to_enum(psb.IsolineStyle, val))
+        quantity.set_isoline_style(val)
 
     val = check_and_pop_arg(scalar_args, "isoline_period")
     val_relative = check_and_pop_arg(scalar_args, "isoline_period_relative")
@@ -190,7 +185,7 @@ def process_vector_args(structure, quantity, vector_args: VectorArgsBase):
 
     val = check_and_pop_arg(vector_args, "color")
     if val is not None:
-        quantity.set_color(glm3(val))
+        quantity.set_color(val)
 
     val = check_and_pop_arg(vector_args, "material")
     if val is not None:
@@ -222,11 +217,11 @@ def process_parameterization_args(
 ):
     val = check_and_pop_arg(parameterization_args, "grid_colors")
     if val is not None:
-        quantity.set_grid_colors((glm3(val[0]), glm3(val[1])))
+        quantity.set_grid_colors(val)
 
     val = check_and_pop_arg(parameterization_args, "checker_colors")
     if val is not None:
-        quantity.set_checker_colors((glm3(val[0]), glm3(val[1])))
+        quantity.set_checker_colors(val)
 
     val = check_and_pop_arg(parameterization_args, "checker_size")
     if val is not None:
@@ -239,8 +234,6 @@ def process_parameterization_args(
     if is_surface:
         val = check_and_pop_arg(parameterization_args, "island_labels")
         if val is not None:
-            if len(val.shape) != 1:
-                raise ValueError("'island_labels' should be an (N_faces,) numpy array")
             quantity.set_island_labels(val)
 
         val = check_and_pop_arg(parameterization_args, "create_curve_network_from_seams")
@@ -250,15 +243,14 @@ def process_parameterization_args(
     # this has to come after island_labels above
     val = check_and_pop_arg(parameterization_args, "viz_style")
     if val is not None:
-        viz_style_enum = to_enum(psb.ParamVizStyle, val)
-        quantity.set_style(viz_style_enum)
+        quantity.set_style(val)
 
 
 # Process args, removing them from the dict if they are present
 def process_texture_map_args(structure, quantity, texture_map_args):
     val = check_and_pop_arg(texture_map_args, "filter_mode")
     if val is not None:
-        quantity.set_filter_mode(to_enum(psb.FilterMode, val))
+        quantity.set_filter_mode(val)
 
 
 # ==========================================================================
@@ -296,7 +288,7 @@ def process_volume_grid_scalar_args(
 
         val = check_and_pop_arg(volume_grid_args, "isosurface_color")
         if val is not None:
-            quantity.set_isosurface_color(glm3(val))
+            quantity.set_isosurface_color(val)
 
         val = check_and_pop_arg(volume_grid_args, "slice_planes_affect_isosurface")
         if val is not None:
@@ -304,7 +296,7 @@ def process_volume_grid_scalar_args(
 
         val = check_and_pop_arg(volume_grid_args, "register_isosurface_as_mesh_with_name")
         if val is not None:
-            quantity.register_isosurface_as_mesh_with_name(val)
+            quantity.register_isosurface_as_mesh(val)
 
 
 # ==========================================================================
@@ -465,11 +457,11 @@ def process_integer_label_args(structure: Any, quantity: Any, option_args: Any) 
 
     val = check_and_pop_arg(option_args, "color")
     if val is not None:
-        quantity.set_color(glm3(val))
+        quantity.set_color(val)
 
     val = check_and_pop_arg(option_args, "background_color")
     if val is not None:
-        quantity.set_background_color(glm4_rgba(val))
+        quantity.set_background_color(val)
 
     val = check_and_pop_arg(option_args, "size")
     if val is not None:

@@ -297,7 +297,7 @@ NB_MODULE(polyscope_bindings, m) {
   nb::class_<ps::PickResult>(m, "PickResult")
    .def(nb::init<>())
    .def_ro("is_hit", &ps::PickResult::isHit)
-  //  .def_ro("structure", &ps::PickResult::structure)
+   .def("get_structure", [](const ps::PickResult& r) -> ps::Structure* { return r.structure; }, nb::rv_policy::reference)
    .def_ro("structure_handle", &ps::PickResult::structureHandle)
    .def_ro("structure_type", &ps::PickResult::structureType)
    .def_ro("structure_name", &ps::PickResult::structureName)
@@ -353,10 +353,24 @@ NB_MODULE(polyscope_bindings, m) {
   m.def("set_SSAA_factor", [](int n) { ps::options::ssaaFactor = n; });
   
 
+  // === Quantity base class (subtypes get bound in their respective files via bindQuantity)
+  {
+    nb::class_<ps::Quantity>(m, "Quantity")
+        .def_ro("name", &ps::Quantity::name)
+        .def("get_name", [](const ps::Quantity& q) { return q.name; }, "Get the name")
+        .def("set_enabled", &ps::Quantity::setEnabled, nb::arg("val") = true, "Set enabled")
+        .def("is_enabled", &ps::Quantity::isEnabled, "Check if enabled");
+  }
+
   // === Structure
 
   // Structure management
   m.def("remove_all_structures", &ps::removeAllStructures, "Remove all structures from polyscope");
+  m.def("has_structure", &ps::hasStructure, nb::arg("type"), nb::arg("name"),
+        "Check if a structure with the given type and name exists");
+  m.def("get_structure", &ps::getStructure, nb::arg("type"), nb::arg("name"),
+        "Get a structure by type name and name (downcast to its concrete bound subtype via RTTI)",
+        nb::rv_policy::reference);
  
   // Main structure class
   { // (this is the generic structure class, subtypes get bound in their respective files)
@@ -372,6 +386,22 @@ NB_MODULE(polyscope_bindings, m) {
     s.def("is_enabled", &ps::Structure::isEnabled, "Check if the structure is enabled");
     s.def("set_transparency", &ps::Structure::setTransparency, "Set transparency alpha");
     s.def("get_transparency", &ps::Structure::getTransparency, "Get transparency alpha");
+
+    // Quantity lookup (nanobind downcasts ps::Quantity* to the concrete bound subtype via RTTI)
+    s.def("has_quantity",
+          [](ps::Structure& st, std::string name) {
+            return st.getQuantity(name) != nullptr || st.getFloatingQuantity(name) != nullptr;
+          },
+          nb::arg("name"), "Check if the structure has a quantity with the given name");
+    s.def(
+        "get_quantity",
+        [](ps::Structure& st, std::string name) -> ps::Quantity* {
+          if (ps::Quantity* q = st.getQuantity(name)) return q;
+          if (ps::FloatingQuantity* fq = st.getFloatingQuantity(name)) return fq;
+          ps::exception("structure " + st.name + " has no quantity named " + name);
+          return nullptr;
+        },
+        nb::arg("name"), "Get a quantity by name", nb::rv_policy::reference);
 
     // group things
     s.def("add_to_group", nb::overload_cast<std::string>(&ps::Structure::addToGroup), "Add to group");
@@ -460,6 +490,15 @@ NB_MODULE(polyscope_bindings, m) {
         }
         return names;
     })
+   .def("get_child_structures", [](ps::Group& g) {
+        std::vector<ps::Structure*> structs;
+        for(ps::WeakHandle<ps::Structure>& wh : g.childrenStructures) {
+            if(wh.isValid()) {
+              structs.push_back(&wh.get());
+            }
+        }
+        return structs;
+    }, nb::rv_policy::reference)
    .def("get_child_structure_types_and_names", [](ps::Group& g) { 
         std::vector<std::pair<std::string, std::string>> typesAndNames;
         for(ps::WeakHandle<ps::Structure>& wh : g.childrenStructures) {

@@ -5,7 +5,9 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3, glm3u
 from polyscope.enums import to_enum, from_enum
+from polyscope.quantity import ScalarQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
+from polyscope.surface_mesh import SurfaceMesh
 
 from polyscope.common import (
     QuantityArgsBase,
@@ -25,6 +27,47 @@ else:
 
 import numpy as np
 from numpy.typing import NDArray, ArrayLike
+
+
+class VolumeGridScalarQuantity(ScalarQuantity):
+    def set_gridcube_viz_enabled(self, val: bool) -> None:
+        self.bound_instance.set_gridcube_viz_enabled(val)
+
+    def get_gridcube_viz_enabled(self) -> bool:
+        return self.bound_instance.get_gridcube_viz_enabled()
+
+
+class VolumeGridNodeScalarQuantity(VolumeGridScalarQuantity):
+    def set_isosurface_viz_enabled(self, val: bool) -> None:
+        self.bound_instance.set_isosurface_viz_enabled(val)
+
+    def get_isosurface_viz_enabled(self) -> bool:
+        return self.bound_instance.get_isosurface_viz_enabled()
+
+    def set_isosurface_level(self, val: float) -> None:
+        self.bound_instance.set_isosurface_level(val)
+
+    def get_isosurface_level(self) -> float:
+        return self.bound_instance.get_isosurface_level()
+
+    def set_isosurface_color(self, val: ArrayLike) -> None:
+        self.bound_instance.set_isosurface_color(glm3(val))
+
+    def get_isosurface_color(self) -> tuple[float, float, float]:
+        return self.bound_instance.get_isosurface_color().as_tuple()
+
+    def set_slice_planes_affect_isosurface(self, val: bool) -> None:
+        self.bound_instance.set_slice_planes_affect_isosurface(val)
+
+    def get_slice_planes_affect_isosurface(self) -> bool:
+        return self.bound_instance.get_slice_planes_affect_isosurface()
+
+    def register_isosurface_as_mesh(self, name: str = "") -> SurfaceMesh:
+        return SurfaceMesh(instance=self.bound_instance.register_isosurface_as_mesh_with_name(name))
+
+
+_register_quantity_type(psb.VolumeGridNodeScalarQuantity, VolumeGridNodeScalarQuantity)
+_register_quantity_type(psb.VolumeGridCellScalarQuantity, VolumeGridScalarQuantity)
 
 
 class VolumeGrid(Structure):
@@ -140,6 +183,26 @@ class VolumeGrid(Structure):
 
     # Scalar
 
+    @overload
+    def add_scalar_quantity(
+        self,
+        name: str,
+        values: ArrayLike,
+        defined_on: Literal["nodes"] = "nodes",
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        **scalar_args: Unpack[VolumeGridScalarQuantityArgs],
+    ) -> VolumeGridNodeScalarQuantity: ...
+
+    @overload
+    def add_scalar_quantity(
+        self,
+        name: str,
+        values: ArrayLike,
+        defined_on: Literal["cells"] | str,
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        **scalar_args: Unpack[VolumeGridScalarQuantityArgs],
+    ) -> VolumeGridScalarQuantity: ...
+
     def add_scalar_quantity(
         self,
         name: str,
@@ -147,7 +210,7 @@ class VolumeGrid(Structure):
         defined_on: Literal["nodes", "cells"] | str = "nodes",
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[VolumeGridScalarQuantityArgs],
-    ) -> None:
+    ) -> VolumeGridScalarQuantity:
         # NOTE: notice the .flatten('F') below to flatten in Fortran order. This assumes the input data is indexed like array[xInd,yInd,zInd],
         # and converts to the internal x-changes-fastest data layout that the volume grid uses.
 
@@ -157,17 +220,19 @@ class VolumeGrid(Structure):
             if values_arr.shape != tuple(self.get_grid_node_dim()):
                 raise ValueError(f"'values' should be a {self.get_grid_node_dim()} array")
 
-            q = self.bound_instance.add_node_scalar_quantity(
+            raw_q = self.bound_instance.add_node_scalar_quantity(
                 name, values_arr.flatten("F"), to_enum(psb.DataType, datatype)
             )
+            q: VolumeGridScalarQuantity = VolumeGridNodeScalarQuantity(raw_q, self)
 
         elif defined_on == "cells":
             if values_arr.shape != tuple(self.get_grid_cell_dim()):
                 raise ValueError(f"'values' should be a {self.get_grid_cell_dim()} array")
 
-            q = self.bound_instance.add_cell_scalar_quantity(
+            raw_q = self.bound_instance.add_cell_scalar_quantity(
                 name, values_arr.flatten("F"), to_enum(psb.DataType, datatype)
             )
+            q = VolumeGridScalarQuantity(raw_q, self)
 
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'cells']".format(defined_on))
@@ -178,6 +243,27 @@ class VolumeGrid(Structure):
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
         process_scalar_args(self, q, cast(ScalarArgsBase, scalar_args))
         check_all_args_processed(self, q, scalar_args)
+        return q
+
+    @overload
+    def add_scalar_quantity_from_callable(
+        self,
+        name: str,
+        func: Callable,
+        defined_on: Literal["nodes"] = "nodes",
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        **scalar_args: Unpack[VolumeGridScalarQuantityArgs],
+    ) -> VolumeGridNodeScalarQuantity: ...
+
+    @overload
+    def add_scalar_quantity_from_callable(
+        self,
+        name: str,
+        func: Callable,
+        defined_on: Literal["cells"] | str,
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        **scalar_args: Unpack[VolumeGridScalarQuantityArgs],
+    ) -> VolumeGridScalarQuantity: ...
 
     def add_scalar_quantity_from_callable(
         self,
@@ -186,12 +272,18 @@ class VolumeGrid(Structure):
         defined_on: Literal["nodes", "cells"] | str = "nodes",
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[VolumeGridScalarQuantityArgs],
-    ) -> None:
+    ) -> VolumeGridScalarQuantity:
         if defined_on == "nodes":
-            q = self.bound_instance.add_node_scalar_quantity_from_callable(name, func, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_node_scalar_quantity_from_callable(
+                name, func, to_enum(psb.DataType, datatype)
+            )
+            q: VolumeGridScalarQuantity = VolumeGridNodeScalarQuantity(raw_q, self)
 
         elif defined_on == "cells":
-            q = self.bound_instance.add_cell_scalar_quantity_from_callable(name, func, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_cell_scalar_quantity_from_callable(
+                name, func, to_enum(psb.DataType, datatype)
+            )
+            q = VolumeGridScalarQuantity(raw_q, self)
 
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'cells']".format(defined_on))
@@ -202,6 +294,7 @@ class VolumeGrid(Structure):
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
         process_scalar_args(self, q, cast(ScalarArgsBase, scalar_args))
         check_all_args_processed(self, q, scalar_args)
+        return q
 
 
 def register_volume_grid(
@@ -264,4 +357,4 @@ def has_volume_grid(name: str) -> bool:
     return psb.has_volume_grid(name)
 
 
-_register_structure_type("Volume Grid", get_volume_grid)
+_register_structure_type(psb.VolumeGrid, "Volume Grid", lambda inst: VolumeGrid(instance=inst))

@@ -5,6 +5,14 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3
 from polyscope.enums import to_enum, from_enum
+from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.quantity import (
+    ScalarQuantity,
+    ColorQuantity,
+    VectorQuantity,
+    ParameterizationQuantity,
+    _register_quantity_type,
+)
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
     QuantityArgsBase,
@@ -32,6 +40,28 @@ if sys.version_info >= (3, 11):
     from typing import Unpack
 else:
     from typing_extensions import Unpack
+
+
+class PointCloudScalarQuantity(ScalarQuantity):
+    pass
+
+
+class PointCloudColorQuantity(ColorQuantity):
+    pass
+
+
+class PointCloudVectorQuantity(VectorQuantity):
+    pass
+
+
+class PointCloudParameterizationQuantity(ParameterizationQuantity):
+    pass
+
+
+_register_quantity_type(psb.PointCloudScalarQuantity, PointCloudScalarQuantity)
+_register_quantity_type(psb.PointCloudColorQuantity, PointCloudColorQuantity)
+_register_quantity_type(psb.PointCloudVectorQuantity, PointCloudVectorQuantity)
+_register_quantity_type(psb.PointCloudParameterizationQuantity, PointCloudParameterizationQuantity)
 
 
 class PointCloud(Structure):
@@ -143,10 +173,11 @@ class PointCloud(Structure):
 
     ## Index labels
 
-    def add_index_labels(self, name: str = "index labels", **option_args: Any) -> None:
+    def add_index_labels(self, name: str | None = None, **option_args: Any) -> IntegerLabelQuantity:
         """Label every point with its index, as an integer label quantity attached to this point cloud."""
-        q = self.bound_instance.add_index_labels(name)
+        q = IntegerLabelQuantity(self.bound_instance.add_index_labels(name), self)
         process_integer_label_args(self, q, option_args)
+        return q
 
     ## Quantities
 
@@ -157,32 +188,38 @@ class PointCloud(Structure):
         values: ArrayLike,
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
-    ) -> None:
+    ) -> PointCloudScalarQuantity:
         values_arr = np.asarray(values)
         if len(values_arr.shape) != 1 or values_arr.shape[0] != self.n_points():
             raise ValueError("'values' should be a length-N array")
 
-        q = self.bound_instance.add_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+        q = PointCloudScalarQuantity(
+            self.bound_instance.add_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype)), self
+        )
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
         process_scalar_args(self, q, cast(ScalarArgsBase, scalar_args))
         check_all_args_processed(self, q, scalar_args)
+        return q
 
     # Color
-    def add_color_quantity(self, name: str, values: ArrayLike, **color_args: Unpack[ColorQuantityArgs]) -> None:
+    def add_color_quantity(
+        self, name: str, values: ArrayLike, **color_args: Unpack[ColorQuantityArgs]
+    ) -> PointCloudColorQuantity:
         values_arr = np.asarray(values)
         if len(values_arr.shape) != 2 or values_arr.shape[0] != self.n_points() or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
 
-        q = self.bound_instance.add_color_quantity(name, values_arr)
+        q = PointCloudColorQuantity(self.bound_instance.add_color_quantity(name, values_arr), self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, color_args))
         process_color_args(self, q, cast(ColorArgsBase, color_args))
         check_all_args_processed(self, q, color_args)
+        return q
 
     # Vector
     def add_vector_quantity(
@@ -191,21 +228,26 @@ class PointCloud(Structure):
         values: ArrayLike,
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
-    ) -> None:
+    ) -> PointCloudVectorQuantity:
         values_arr = np.asarray(values)
         if len(values_arr.shape) != 2 or values_arr.shape[0] != self.n_points() or values_arr.shape[1] not in [2, 3]:
             raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
         if values_arr.shape[1] == 2:
-            q = self.bound_instance.add_vector_quantity2D(name, values_arr, to_enum(psb.VectorType, vectortype))
+            raw_q = self.bound_instance.add_vector_quantity2D(name, values_arr, to_enum(psb.VectorType, vectortype))
         elif values_arr.shape[1] == 3:
-            q = self.bound_instance.add_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
+            raw_q = self.bound_instance.add_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
+        else:
+            raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
+
+        q = PointCloudVectorQuantity(raw_q, self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, vector_args))
         process_vector_args(self, q, cast(VectorArgsBase, vector_args))
         check_all_args_processed(self, q, vector_args)
+        return q
 
     # Parameterization
     def add_parameterization_quantity(
@@ -214,7 +256,7 @@ class PointCloud(Structure):
         values: ArrayLike,
         coords_type: Literal["unit", "world"] | str = "unit",
         **parameterization_args: Unpack[ParameterizationQuantityArgs],
-    ) -> None:
+    ) -> PointCloudParameterizationQuantity:
         values_arr = np.asarray(values)
         if len(values_arr.shape) != 2 or values_arr.shape[0] != self.n_points() or values_arr.shape[1] != 2:
             raise ValueError("'values' should be an Nx2 array")
@@ -222,13 +264,16 @@ class PointCloud(Structure):
         # parse the coords type in to an enum
         coords_type_enum = to_enum(psb.ParamCoordsType, coords_type)
 
-        q = self.bound_instance.add_parameterization_quantity(name, values_arr, coords_type_enum)
+        q = PointCloudParameterizationQuantity(
+            self.bound_instance.add_parameterization_quantity(name, values_arr, coords_type_enum), self
+        )
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, parameterization_args))
         process_parameterization_args(self, q, cast(ParameterizationArgsBase, parameterization_args), is_surface=False)
         check_all_args_processed(self, q, parameterization_args)
+        return q
 
 
 def register_point_cloud(
@@ -285,4 +330,4 @@ def has_point_cloud(name: str) -> bool:
     return psb.has_point_cloud(name)
 
 
-_register_structure_type("Point Cloud", get_point_cloud)
+_register_structure_type(psb.PointCloud, "Point Cloud", lambda inst: PointCloud(instance=inst))

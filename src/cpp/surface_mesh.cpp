@@ -24,37 +24,25 @@ void bind_surface_mesh(nb::module_& m) {
   bindScalarQuantity<ps::SurfaceEdgeScalarQuantity>(m, "SurfaceEdgeScalarQuantity");
   bindScalarQuantity<ps::SurfaceHalfedgeScalarQuantity>(m, "SurfaceHalfedgeScalarQuantity");
   bindScalarQuantity<ps::SurfaceCornerScalarQuantity>(m, "SurfaceCornerScalarQuantity");
-  nb::class_<ps::SurfaceTextureScalarQuantity> boundScalarQ = 
-     bindScalarQuantity<ps::SurfaceTextureScalarQuantity>(m, "SurfaceTextureScalarQuantity");
+  auto boundScalarQ = bindScalarQuantity<ps::SurfaceTextureScalarQuantity>(m, "SurfaceTextureScalarQuantity");
   addTextureMapQuantityBindings<ps::SurfaceTextureScalarQuantity>(boundScalarQ);
 
   // Color quantities
   bindColorQuantity<ps::SurfaceVertexColorQuantity>(m, "SurfaceVertexColorQuantity");
   bindColorQuantity<ps::SurfaceFaceColorQuantity>(m, "SurfaceFaceColorQuantity");
-  nb::class_<ps::SurfaceTextureColorQuantity> boundColorQ = 
-     bindColorQuantity<ps::SurfaceTextureColorQuantity>(m, "SurfaceTextureColorQuantity");
+  auto boundColorQ = bindColorQuantity<ps::SurfaceTextureColorQuantity>(m, "SurfaceTextureColorQuantity");
   addTextureMapQuantityBindings<ps::SurfaceTextureColorQuantity>(boundColorQ);
 
 
   // Parameterization quantities
-  nb::class_<ps::SurfaceCornerParameterizationQuantity>(m, "SurfaceCornerParameterizationQuantity")
-      .def("set_enabled", &ps::SurfaceCornerParameterizationQuantity::setEnabled, "Set enabled")
-      .def("set_style", &ps::SurfaceCornerParameterizationQuantity::setStyle, "Set style")
-      .def("set_grid_colors", &ps::SurfaceCornerParameterizationQuantity::setGridColors, "Set grid colors")
-      .def("set_checker_colors", &ps::SurfaceCornerParameterizationQuantity::setCheckerColors, "Set checker colors")
-      .def("set_checker_size", &ps::SurfaceCornerParameterizationQuantity::setCheckerSize, "Set checker size")
-      .def("set_color_map", &ps::SurfaceCornerParameterizationQuantity::setColorMap, "Set color map")
+  bindParameterizationQuantity<ps::SurfaceCornerParameterizationQuantity>(m, "SurfaceCornerParameterizationQuantity")
       .def("set_island_labels", &ps::SurfaceCornerParameterizationQuantity::setIslandLabels<Eigen::VectorXf>)
-      .def("create_curve_network_from_seams", &ps::SurfaceCornerParameterizationQuantity::createCurveNetworkFromSeams, nb::rv_policy::reference);
-  nb::class_<ps::SurfaceVertexParameterizationQuantity>(m, "SurfaceVertexParameterizationQuantity")
-      .def("set_enabled", &ps::SurfaceVertexParameterizationQuantity::setEnabled, "Set enabled")
-      .def("set_style", &ps::SurfaceVertexParameterizationQuantity::setStyle, "Set style")
-      .def("set_grid_colors", &ps::SurfaceVertexParameterizationQuantity::setGridColors, "Set grid colors")
-      .def("set_checker_colors", &ps::SurfaceVertexParameterizationQuantity::setCheckerColors, "Set checker colors")
-      .def("set_checker_size", &ps::SurfaceVertexParameterizationQuantity::setCheckerSize, "Set checker size")
-      .def("set_color_map", &ps::SurfaceVertexParameterizationQuantity::setColorMap, "Set color map")
+      .def("create_curve_network_from_seams", &ps::SurfaceCornerParameterizationQuantity::createCurveNetworkFromSeams,
+           nb::rv_policy::reference);
+  bindParameterizationQuantity<ps::SurfaceVertexParameterizationQuantity>(m, "SurfaceVertexParameterizationQuantity")
       .def("set_island_labels", &ps::SurfaceVertexParameterizationQuantity::setIslandLabels<Eigen::VectorXf>)
-      .def("create_curve_network_from_seams", &ps::SurfaceVertexParameterizationQuantity::createCurveNetworkFromSeams, nb::rv_policy::reference);
+      .def("create_curve_network_from_seams", &ps::SurfaceVertexParameterizationQuantity::createCurveNetworkFromSeams,
+           nb::rv_policy::reference);
 
   // Vector quantities
   bindVectorQuantity<ps::SurfaceVertexVectorQuantity>(m, "SurfaceVertexVectorQuantity");
@@ -84,8 +72,8 @@ void bind_surface_mesh(nb::module_& m) {
       .def("set_edge_color", &ps::SurfaceMesh::setEdgeColor, "Set edge color")
       .def("get_edge_color", &ps::SurfaceMesh::getEdgeColor, "Get edge color")
       .def("set_edge_width", &ps::SurfaceMesh::setEdgeWidth, "Set edge width")
-      .def("add_vertex_index_labels", &ps::SurfaceMesh::addVertexIndexLabels, nb::arg("name") = "vertex index labels", nb::rv_policy::reference)
-      .def("add_face_index_labels", &ps::SurfaceMesh::addFaceIndexLabels, nb::arg("name") = "face index labels", nb::rv_policy::reference)
+      .def("add_vertex_index_labels", [](ps::SurfaceMesh& s, std::optional<std::string> name) { return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
+      .def("add_face_index_labels", [](ps::SurfaceMesh& s, std::optional<std::string> name) { return name ? s.addFaceIndexLabels(*name) : s.addFaceIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
       .def("get_edge_width", &ps::SurfaceMesh::getEdgeWidth, "Get edge width")
       .def("set_smooth_shade", &ps::SurfaceMesh::setSmoothShade, "Set smooth shading")
       .def("get_smooth_shade", &ps::SurfaceMesh::isSmoothShade, "Get if smooth shading is enabled")

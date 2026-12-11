@@ -1,6 +1,7 @@
 #pragma once
 
 #include <nanobind/nanobind.h>
+#include <nanobind/stl/optional.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/tuple.h>
 #include <nanobind/stl/pair.h>
@@ -159,76 +160,107 @@ nb::class_<StructureT, ps::Structure> bindStructure(nb::module_& m, std::string 
 }
 
 // Common bindings for quantities that do not fall in to a more specific quantity below
-template <typename Q>
-nb::class_<Q> bindQuantity(nb::module_& m, std::string name) {
-  return nb::class_<Q>(m, name.c_str()).def("set_enabled", &Q::setEnabled, "Set enabled");
+template <typename Q, typename BaseT = ps::Quantity>
+nb::class_<Q, BaseT> bindQuantity(nb::module_& m, std::string name) {
+  return nb::class_<Q, BaseT>(m, name.c_str())
+      .def("set_enabled", &Q::setEnabled, nb::arg("val") = true, "Set enabled");
 }
 
 
 // Add common bindings for all scalar quantities
-template <typename ScalarQ>
-nb::class_<ScalarQ> bindScalarQuantity(nb::module_& m, std::string name) {
-  return bindQuantity<ScalarQ>(m, name.c_str())
+template <typename ScalarQ, typename BaseT = ps::Quantity>
+nb::class_<ScalarQ, BaseT> bindScalarQuantity(nb::module_& m, std::string name) {
+  return bindQuantity<ScalarQ, BaseT>(m, name.c_str())
       .def("set_color_map", &ScalarQ::setColorMap, "Set color map")
-      .def("set_map_range", [] (ScalarQ& self, std::tuple<float,float> vals) { self.setMapRange({std::get<0>(vals), std::get<1>(vals)}); }, "Set map range")
+      .def("get_color_map", &ScalarQ::getColorMap, "Get color map")
+      .def(
+          "set_map_range",
+          [](ScalarQ& self, std::tuple<float, float> vals) { self.setMapRange({std::get<0>(vals), std::get<1>(vals)}); },
+          "Set map range")
+      .def("get_map_range", &ScalarQ::getMapRange, "Get map range")
+      .def("reset_map_range", &ScalarQ::resetMapRange, "Reset map range to data range")
+      .def("get_data_range", &ScalarQ::getDataRange, "Get data range")
       .def("set_onscreen_colorbar_enabled", &ScalarQ::setOnscreenColorbarEnabled, "Set onscreen color bar enabled")
+      .def("get_onscreen_colorbar_enabled", &ScalarQ::getOnscreenColorbarEnabled, "Get onscreen color bar enabled")
       .def("set_onscreen_colorbar_location", &ScalarQ::setOnscreenColorbarLocation, "Set onscreen color bar location")
-      // TODO add exportColorMapToSVG()
-      .def("set_isolines_enabled", &ScalarQ::setIsolinesEnabled)
-      .def("set_isoline_style", &ScalarQ::setIsolineStyle)
-      .def("set_isoline_period", &ScalarQ::setIsolinePeriod, "Set isoline period")
-      .def("set_isoline_width", &ScalarQ::setIsolineWidth, "Set isoline width") // deprecated
-      .def("set_isoline_darkness", &ScalarQ::setIsolineDarkness)
-      .def("set_isoline_contour_thickness", &ScalarQ::setIsolineContourThickness);
+      .def("get_onscreen_colorbar_location", &ScalarQ::getOnscreenColorbarLocation, "Get onscreen color bar location")
+      .def("export_colorbar_to_svg", &ScalarQ::exportColorbarToSVG, "Export colorbar to SVG")
+      .def("set_isolines_enabled", &ScalarQ::setIsolinesEnabled, "Set isolines enabled")
+      .def("get_isolines_enabled", &ScalarQ::getIsolinesEnabled, "Get isolines enabled")
+      .def("set_isoline_style", &ScalarQ::setIsolineStyle, "Set isoline style")
+      .def("get_isoline_style", &ScalarQ::getIsolineStyle, "Get isoline style")
+      .def("set_isoline_period", &ScalarQ::setIsolinePeriod, nb::arg("size"), nb::arg("is_relative") = false, "Set isoline period")
+      .def("get_isoline_period", &ScalarQ::getIsolinePeriod, "Get isoline period")
+      .def("set_isoline_width", &ScalarQ::setIsolineWidth, nb::arg("size"), nb::arg("is_relative") = false, "Set isoline width") // deprecated
+      .def("get_isoline_width", &ScalarQ::getIsolineWidth, "Get isoline width") // deprecated
+      .def("set_isoline_darkness", &ScalarQ::setIsolineDarkness, "Set isoline darkness")
+      .def("get_isoline_darkness", &ScalarQ::getIsolineDarkness, "Get isoline darkness")
+      .def("set_isoline_contour_thickness", &ScalarQ::setIsolineContourThickness, "Set isoline contour thickness")
+      .def("get_isoline_contour_thickness", &ScalarQ::getIsolineContourThickness, "Get isoline contour thickness")
+      .def("get_values_buffer", [](ScalarQ& q) -> ps::render::ManagedBuffer<float>& { return q.values; }, "Get underlying values ManagedBuffer", nb::rv_policy::reference);
 }
 
 template <typename VolumeMeshVertexScalarQuantity>
-nb::class_<VolumeMeshVertexScalarQuantity> bindVMVScalarQuantity(nb::module_& m, std::string name) {
+nb::class_<VolumeMeshVertexScalarQuantity, ps::Quantity> bindVMVScalarQuantity(nb::module_& m, std::string name) {
   return bindScalarQuantity<VolumeMeshVertexScalarQuantity>(m, name.c_str())
-      .def("set_level_set_enable", &VolumeMeshVertexScalarQuantity::setEnabledLevelSet,
+      .def("set_level_set_enabled", &VolumeMeshVertexScalarQuantity::setEnabledLevelSet,
            "Set level set rendering enabled")
+      .def("get_level_set_enabled", [](const VolumeMeshVertexScalarQuantity& q) { return q.isDrawingLevelSet; },
+           "Get level set rendering enabled")
       .def("set_level_set_value", &VolumeMeshVertexScalarQuantity::setLevelSetValue, "Set level set value")
+      .def("get_level_set_value", [](const VolumeMeshVertexScalarQuantity& q) { return q.levelSetValue; },
+           "Get level set value")
       .def("set_level_set_visible_quantity", &VolumeMeshVertexScalarQuantity::setLevelSetVisibleQuantity,
            "Set quantity to show on level set");
 }
 
 // Add common bindings for all color quantities
-template <typename ColorQ>
-nb::class_<ColorQ> bindColorQuantity(nb::module_& m, std::string name) {
-  return bindQuantity<ColorQ>(m, name.c_str());
+template <typename ColorQ, typename BaseT = ps::Quantity>
+nb::class_<ColorQ, BaseT> bindColorQuantity(nb::module_& m, std::string name) {
+  return bindQuantity<ColorQ, BaseT>(m, name.c_str())
+      .def(
+          "get_colors_buffer", [](ColorQ& q) -> auto& { return q.colors; }, "Get underlying colors ManagedBuffer",
+          nb::rv_policy::reference);
 }
 
 // Add common bindings for all vector quantities
 template <typename VectorQ>
-nb::class_<VectorQ> bindVectorQuantity(nb::module_& m, std::string name) {
+nb::class_<VectorQ, ps::Quantity> bindVectorQuantity(nb::module_& m, std::string name) {
   return bindQuantity<VectorQ>(m, name.c_str())
-      .def("set_length", &VectorQ::setVectorLengthScale, "Set length")
-      .def("set_radius", &VectorQ::setVectorRadius, "Set radius")
+      .def("set_length", &VectorQ::setVectorLengthScale, nb::arg("new_length"), nb::arg("is_relative") = true,
+           "Set length")
+      .def("get_length", &VectorQ::getVectorLengthScale, "Get length")
+      .def("set_length_range", &VectorQ::setVectorLengthRange, "Set length range")
+      .def("get_length_range", &VectorQ::getVectorLengthRange, "Get length range")
+      .def("set_radius", &VectorQ::setVectorRadius, nb::arg("val"), nb::arg("is_relative") = true, "Set radius")
+      .def("get_radius", &VectorQ::getVectorRadius, "Get radius")
       .def("set_color", &VectorQ::setVectorColor, "Set color")
-      .def("set_material", &VectorQ::setMaterial, "Set material");
+      .def("get_color", &VectorQ::getVectorColor, "Get color")
+      .def("set_material", &VectorQ::setMaterial, "Set material")
+      .def("get_material", &VectorQ::getMaterial, "Get material");
+}
+
+// Add common bindings for all parameterization quantities
+template <typename ParamQ>
+nb::class_<ParamQ, ps::Quantity> bindParameterizationQuantity(nb::module_& m, std::string name) {
+  return bindQuantity<ParamQ>(m, name.c_str())
+      .def("set_style", &ParamQ::setStyle, "Set style")
+      .def("get_style", &ParamQ::getStyle, "Get style")
+      .def("set_grid_colors", &ParamQ::setGridColors, "Set grid colors")
+      .def("get_grid_colors", &ParamQ::getGridColors, "Get grid colors")
+      .def("set_checker_colors", &ParamQ::setCheckerColors, "Set checker colors")
+      .def("get_checker_colors", &ParamQ::getCheckerColors, "Get checker colors")
+      .def("set_checker_size", &ParamQ::setCheckerSize, "Set checker size")
+      .def("get_checker_size", &ParamQ::getCheckerSize, "Get checker size")
+      .def("set_color_map", &ParamQ::setColorMap, "Set color map")
+      .def("get_color_map", &ParamQ::getColorMap, "Get color map");
 }
 
 // Add common bindings for all texture map quantities
 // (this one is 'additive', )
-template <typename TextureQ>
-void addTextureMapQuantityBindings(nb::class_<TextureQ>& boundTextureQ) {
-  boundTextureQ.def("set_filter_mode", &TextureQ::setFilterMode, "Set filter mode");
-}
-
-// Add common image options
-// Note: unlike the others above, this adds methods to an existing quantity rather than binding a new one.
-template <typename ImageQ>
-void addImageQuantityBindings(nb::class_<ImageQ>& imageQ) {
-
-  imageQ.def("set_show_fullscreen", &ImageQ::setShowFullscreen);
-  imageQ.def("get_show_fullscreen", &ImageQ::getShowFullscreen);
-
-  imageQ.def("set_show_in_imgui_window", &ImageQ::setShowInImGuiWindow);
-  imageQ.def("get_show_in_imgui_window", &ImageQ::getShowInImGuiWindow);
-
-  imageQ.def("set_show_in_camera_billboard", &ImageQ::setShowInCameraBillboard);
-  imageQ.def("get_show_in_camera_billboard", &ImageQ::getShowInCameraBillboard);
-
-  imageQ.def("set_transparency", &ImageQ::setTransparency);
-  imageQ.def("get_transparency", &ImageQ::getTransparency);
+template <typename TextureQ, typename ClassT>
+void addTextureMapQuantityBindings(ClassT& boundTextureQ) {
+  boundTextureQ
+      .def("set_filter_mode", &TextureQ::setFilterMode, "Set filter mode")
+      .def("get_filter_mode", &TextureQ::getFilterMode, "Get filter mode");
 }

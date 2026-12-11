@@ -14,6 +14,7 @@ from polyscope.floating_quantities import (
     add_raw_color_alpha_render_image_quantity,
 )
 from polyscope.managed_buffer import ManagedBuffer
+from polyscope.quantity import Quantity, _wrap_quantity
 from polyscope.core import TransformationGizmo
 
 import numpy as np
@@ -44,6 +45,14 @@ class Structure:
     def remove_quantity(self, name: str, error_if_absent: bool = False) -> None:
         """Remove a single quantity on the structure"""
         self.bound_instance.remove_quantity(name, error_if_absent)  # type: ignore
+
+    def has_quantity(self, name: str) -> bool:
+        """Check if the structure has a quantity with the given name"""
+        return self.bound_instance.has_quantity(name)
+
+    def get_quantity(self, name: str) -> Quantity:
+        """Get a quantity on the structure by name"""
+        return _wrap_quantity(self.bound_instance.get_quantity(name), self)
 
     ## Picking
 
@@ -418,20 +427,43 @@ class Structure:
 
 ### Structure type registry
 
-# Maps a structure type name like "Surface Mesh" (matching the names used in C++) to the function which gets a
-# structure of that type by name. Each structure module adds its own entry.
-_structure_type_getters: dict[str, Callable[[str], Structure]] = {}
+# Maps a concrete bound C++ structure class (e.g. psb.SurfaceMesh) to a wrapper callable(bound_s) -> Structure.
+# Each structure module registers its own entry so get_structure(), Group.get_child_structures(), and PickResult
+# all wrap RTTI-downcast C++ Structure* pointers into the right concrete Python subclass automatically.
+_structure_wrapper_registry: dict[type, Callable[[Any], Structure]] = {}
+_known_structure_type_names: set[str] = set()
 
 
-def _register_structure_type(type_name: str, getter: Callable[[str], Structure]) -> None:
-    _structure_type_getters[type_name] = getter
+def _register_structure_type(bound_cls: type, type_name: str, wrapper: Callable[[Any], Structure]) -> None:
+    _structure_wrapper_registry[bound_cls] = wrapper
+    _known_structure_type_names.add(type_name)
+
+
+def _wrap_structure(bound_s: Any) -> Structure:
+    wrapper = _structure_wrapper_registry.get(type(bound_s))
+    if wrapper is None:
+        s = Structure()
+        s.bound_instance = bound_s
+        return s
+    return wrapper(bound_s)
+
+
+def has_structure(structure_type: str, name: str) -> bool:
+    """Check if a structure with the given type name and name exists"""
+    if structure_type not in _known_structure_type_names:
+        return False
+    return psb.has_structure(structure_type, name)
 
 
 def get_structure(structure_type: str, name: str) -> Structure:
     """Get a structure by its type name (such as "Surface Mesh" or "Point Cloud") and its name"""
-    if structure_type not in _structure_type_getters:
+    if structure_type not in _known_structure_type_names:
         raise ValueError(
-            "unknown structure type {}, should be one of {}".format(structure_type, list(_structure_type_getters))
+            "unknown structure type {}, should be one of {}".format(
+                structure_type, sorted(_known_structure_type_names)
+            )
         )
+    if not psb.has_structure(structure_type, name):
+        raise ValueError("no {} with name {}".format(structure_type, name))
 
-    return _structure_type_getters[structure_type](name)
+    return _wrap_structure(psb.get_structure(structure_type, name))

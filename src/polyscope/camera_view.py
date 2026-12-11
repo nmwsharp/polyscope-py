@@ -120,4 +120,4 @@ def has_camera_view(name: str) -> bool:
     return psb.has_camera_view(name)
 
 
-_register_structure_type("Camera View", get_camera_view)
+_register_structure_type(psb.CameraView, "Camera View", lambda inst: CameraView(instance=inst))

@@ -5,6 +5,8 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3
 from polyscope.enums import to_enum, from_enum
+from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.quantity import ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 
 from polyscope.common import (
@@ -27,6 +29,20 @@ else:
 
 import numpy as np
 from numpy.typing import NDArray, ArrayLike
+
+
+class SparseVolumeGridScalarQuantity(ScalarQuantity):
+    pass
+
+
+class SparseVolumeGridColorQuantity(ColorQuantity):
+    pass
+
+
+_register_quantity_type(psb.SparseVolumeGridCellScalarQuantity, SparseVolumeGridScalarQuantity)
+_register_quantity_type(psb.SparseVolumeGridNodeScalarQuantity, SparseVolumeGridScalarQuantity)
+_register_quantity_type(psb.SparseVolumeGridCellColorQuantity, SparseVolumeGridColorQuantity)
+_register_quantity_type(psb.SparseVolumeGridNodeColorQuantity, SparseVolumeGridColorQuantity)
 
 
 class SparseVolumeGrid(Structure):
@@ -159,10 +175,11 @@ class SparseVolumeGrid(Structure):
 
     ## Index labels
 
-    def add_cell_index_labels(self, name: str = "cell index labels", **option_args: Any) -> None:
+    def add_cell_index_labels(self, name: str | None = None, **option_args: Any) -> IntegerLabelQuantity:
         """Label every cell with its index (its position in the list of cells which defines the grid), at the cell centers, as an integer label quantity attached to this grid."""
-        q = self.bound_instance.add_cell_index_labels(name)
+        q = IntegerLabelQuantity(self.bound_instance.add_cell_index_labels(name), self)
         process_integer_label_args(self, q, option_args)
+        return q
 
     ## Quantities
 
@@ -176,7 +193,7 @@ class SparseVolumeGrid(Structure):
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         node_indices: ArrayLike | None = None,
         **scalar_args: Unpack[ScalarQuantityArgs],
-    ) -> None:
+    ) -> SparseVolumeGridScalarQuantity:
 
         values_arr = np.asarray(values, dtype=np.float32)
 
@@ -184,7 +201,7 @@ class SparseVolumeGrid(Structure):
             if values_arr.ndim != 1:
                 raise ValueError("'values' should be a 1D array for cell-defined data")
 
-            q = self.bound_instance.add_cell_scalar_quantity(
+            raw_q = self.bound_instance.add_cell_scalar_quantity(
                 name, values_arr, to_enum(psb.DataType, datatype)
             )
 
@@ -199,17 +216,20 @@ class SparseVolumeGrid(Structure):
             if values_arr.ndim != 1:
                 raise ValueError("'values' should be a 1D array for node-defined data")
 
-            q = self.bound_instance.add_node_scalar_quantity(
+            raw_q = self.bound_instance.add_node_scalar_quantity(
                 name, node_indices_arr, values_arr, to_enum(psb.DataType, datatype)
             )
 
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'cells']".format(defined_on))
 
+        q = SparseVolumeGridScalarQuantity(raw_q, self)
+
         # process and act on additional arguments
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
         process_scalar_args(self, q, cast(ScalarArgsBase, scalar_args))
         check_all_args_processed(self, q, scalar_args)
+        return q
 
     # Color
 
@@ -220,7 +240,7 @@ class SparseVolumeGrid(Structure):
         defined_on: Literal["nodes", "cells"] | str = "cells",
         node_indices: ArrayLike | None = None,
         **color_args: Unpack[ColorQuantityArgs],
-    ) -> None:
+    ) -> SparseVolumeGridColorQuantity:
 
         colors_arr = np.asarray(colors, dtype=np.float32)
 
@@ -228,7 +248,7 @@ class SparseVolumeGrid(Structure):
             if colors_arr.ndim != 2 or colors_arr.shape[1] != 3:
                 raise ValueError("'colors' should be an (N, 3) array for cell-defined data")
 
-            q = self.bound_instance.add_cell_color_quantity(name, colors_arr)
+            raw_q = self.bound_instance.add_cell_color_quantity(name, colors_arr)
 
         elif defined_on == "nodes":
             if node_indices is None:
@@ -241,15 +261,18 @@ class SparseVolumeGrid(Structure):
             if colors_arr.ndim != 2 or colors_arr.shape[1] != 3:
                 raise ValueError("'colors' should be an (N, 3) array for node-defined data")
 
-            q = self.bound_instance.add_node_color_quantity(name, node_indices_arr, colors_arr)
+            raw_q = self.bound_instance.add_node_color_quantity(name, node_indices_arr, colors_arr)
 
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'cells']".format(defined_on))
+
+        q = SparseVolumeGridColorQuantity(raw_q, self)
 
         # process and act on additional arguments
         process_quantity_args(self, q, cast(QuantityArgsBase, color_args))
         process_color_args(self, q, cast(ColorArgsBase, color_args))
         check_all_args_processed(self, q, color_args)
+        return q
 
 
 def register_sparse_volume_grid(
@@ -321,4 +344,6 @@ def has_sparse_volume_grid(name: str) -> bool:
     return psb.has_sparse_volume_grid(name)
 
 
-_register_structure_type("Sparse Volume Grid", get_sparse_volume_grid)
+_register_structure_type(
+    psb.SparseVolumeGrid, "Sparse Volume Grid", lambda inst: SparseVolumeGrid(instance=inst)
+)

@@ -227,4 +227,6 @@ def has_gaussian_particles(name: str) -> bool:  #
     return psb.has_gaussian_particles(name)
 
 
-_register_structure_type("Gaussian Particles", get_gaussian_particles)
+_register_structure_type(
+    psb.GaussianParticles, "Gaussian Particles", lambda inst: get_gaussian_particles(inst.get_name())
+)
