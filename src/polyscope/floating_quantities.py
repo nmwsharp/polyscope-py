@@ -3,8 +3,9 @@ from typing import Any, Literal, cast
 import sys
 import polyscope_bindings as psb
 
-from polyscope.core import glm3
+from polyscope.core import glm3, glm4_rgba
 from polyscope.enums import to_enum
+from polyscope.quantity import Quantity, ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.common import (
     check_is_scalar_image,
     check_is_image3,
@@ -39,6 +40,141 @@ else:
     from typing_extensions import Unpack
 
 
+class ImageQuantity(Quantity):
+    def set_show_fullscreen(self, val: bool) -> None:
+        self.bound_instance.set_show_fullscreen(val)
+
+    def get_show_fullscreen(self) -> bool:
+        return self.bound_instance.get_show_fullscreen()
+
+    def set_show_in_imgui_window(self, val: bool) -> None:
+        self.bound_instance.set_show_in_imgui_window(val)
+
+    def get_show_in_imgui_window(self) -> bool:
+        return self.bound_instance.get_show_in_imgui_window()
+
+    def set_show_in_camera_billboard(self, val: bool) -> None:
+        self.bound_instance.set_show_in_camera_billboard(val)
+
+    def get_show_in_camera_billboard(self) -> bool:
+        return self.bound_instance.get_show_in_camera_billboard()
+
+    def set_transparency(self, val: float) -> None:
+        self.bound_instance.set_transparency(val)
+
+    def get_transparency(self) -> float:
+        return self.bound_instance.get_transparency()
+
+
+class ScalarImageQuantity(ImageQuantity, ScalarQuantity):
+    pass
+
+
+class ColorImageQuantity(ImageQuantity, ColorQuantity):
+    def set_is_premultiplied(self, val: bool) -> None:
+        self.bound_instance.set_is_premultiplied(val)
+
+    def get_is_premultiplied(self) -> bool:
+        return self.bound_instance.get_is_premultiplied()
+
+
+class RenderImageQuantity(Quantity):
+    def set_transparency(self, val: float) -> None:
+        self.bound_instance.set_transparency(val)
+
+    def get_transparency(self) -> float:
+        return self.bound_instance.get_transparency()
+
+    def set_allow_fullscreen_compositing(self, val: bool) -> None:
+        self.bound_instance.set_allow_fullscreen_compositing(val)
+
+    def get_allow_fullscreen_compositing(self) -> bool:
+        return self.bound_instance.get_allow_fullscreen_compositing()
+
+
+class _ShadedRenderImageQuantity(RenderImageQuantity):
+    def set_material(self, mat: str) -> None:
+        self.bound_instance.set_material(mat)
+
+    def get_material(self) -> str:
+        return self.bound_instance.get_material()
+
+
+class DepthRenderImageQuantity(_ShadedRenderImageQuantity):
+    def set_color(self, val: ArrayLike) -> None:
+        self.bound_instance.set_color(glm3(val))
+
+    def get_color(self) -> tuple[float, float, float]:
+        return self.bound_instance.get_color().as_tuple()
+
+
+class ColorRenderImageQuantity(_ShadedRenderImageQuantity, ColorQuantity):
+    pass
+
+
+class ScalarRenderImageQuantity(_ShadedRenderImageQuantity, ScalarQuantity):
+    pass
+
+
+class RawColorRenderImageQuantity(RenderImageQuantity, ColorQuantity):
+    pass
+
+
+class RawColorAlphaRenderImageQuantity(RenderImageQuantity, ColorQuantity):
+    def set_is_premultiplied(self, val: bool) -> None:
+        self.bound_instance.set_is_premultiplied(val)
+
+    def get_is_premultiplied(self) -> bool:
+        return self.bound_instance.get_is_premultiplied()
+
+
+class IntegerLabelQuantity(Quantity):
+    def set_color(self, val: ArrayLike) -> None:
+        self.bound_instance.set_color(glm3(val))
+
+    def get_color(self) -> tuple[float, float, float]:
+        vals = self.bound_instance.get_color().tolist()
+        return (float(vals[0]), float(vals[1]), float(vals[2]))
+
+    def set_background_color(self, val: ArrayLike) -> None:
+        self.bound_instance.set_background_color(glm4_rgba(val))
+
+    def get_background_color(self) -> tuple[float, float, float, float]:
+        vals = self.bound_instance.get_background_color().tolist()
+        return (float(vals[0]), float(vals[1]), float(vals[2]), float(vals[3]))
+
+    def set_size(self, val: float) -> None:
+        self.bound_instance.set_size(val)
+
+    def get_size(self) -> float:
+        return self.bound_instance.get_size()
+
+    def set_depth_offset(self, val: float, relative: bool = True) -> None:
+        self.bound_instance.set_depth_offset(val, relative)
+
+    def set_label_depth_offset(self, val: float) -> None:
+        self.bound_instance.set_label_depth_offset(val)
+
+
+_register_quantity_type(psb.ScalarImageQuantity, ScalarImageQuantity)
+_register_quantity_type(psb.ColorImageQuantity, ColorImageQuantity)
+_register_quantity_type(psb.DepthRenderImageQuantity, DepthRenderImageQuantity)
+_register_quantity_type(psb.ColorRenderImageQuantity, ColorRenderImageQuantity)
+_register_quantity_type(psb.ScalarRenderImageQuantity, ScalarRenderImageQuantity)
+_register_quantity_type(psb.RawColorRenderImageQuantity, RawColorRenderImageQuantity)
+_register_quantity_type(psb.RawColorAlphaRenderImageQuantity, RawColorAlphaRenderImageQuantity)
+_register_quantity_type(psb.IntegerLabelQuantity, IntegerLabelQuantity)
+_register_quantity_type(psb.IndexLabelQuantity, IntegerLabelQuantity)
+
+
+def _resolve_floating_parent(struct_ref: Any) -> Any:
+    if struct_ref is not None:
+        return struct_ref
+    from polyscope.global_floating_quantity_structure import FloatingQuantityStructure
+
+    return FloatingQuantityStructure()
+
+
 def _resolve_floating_struct_instance(struct_ref: Any) -> Any:
     if struct_ref is None:
         return psb.get_global_floating_quantity_structure()
@@ -53,6 +189,16 @@ def get_quantity_buffer(quantity_name: str, buffer_name: str) -> Any:
     return floating_struct.get_quantity_buffer(quantity_name, buffer_name)
 
 
+def has_floating_quantity(name: str) -> bool:
+    """Check if a floating quantity with the given name exists at the root level of the scene"""
+    return _resolve_floating_parent(None).has_quantity(name)
+
+
+def get_floating_quantity(name: str) -> Quantity:
+    """Get a floating quantity by name from the root level of the scene"""
+    return _resolve_floating_parent(None).get_quantity(name)
+
+
 def remove_floating_quantity(name: str, error_if_absent: bool = False) -> None:
     """Remove a floating quantity which was added at the root level of the scene"""
     psb.remove_floating_quantity(name, error_if_absent)
@@ -65,7 +211,7 @@ def add_scalar_image_quantity(
     datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
     struct_ref: Any = None,
     **option_args: Unpack[ScalarImageArgs],
-) -> None:
+) -> ScalarImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     values_arr = np.asarray(values)
@@ -75,9 +221,10 @@ def add_scalar_image_quantity(
 
     values_flat = values_arr.flatten().astype(np.float32)
 
-    q = struct_instance_ref.add_scalar_image_quantity(
+    raw_q = struct_instance_ref.add_scalar_image_quantity(
         name, dimX, dimY, values_flat, to_enum(psb.ImageOrigin, image_origin), to_enum(psb.DataType, datatype)
     )
+    q = ScalarImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
@@ -85,6 +232,7 @@ def add_scalar_image_quantity(
     process_image_args(struct_ref, q, cast(ImageArgsBase, option_args))
     process_scalar_args(struct_ref, q, cast(ScalarArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_color_image_quantity(
@@ -93,7 +241,7 @@ def add_color_image_quantity(
     image_origin: Literal["upper_left", "lower_left"] | str = "upper_left",
     struct_ref: Any = None,
     **option_args: Unpack[ColorImageArgs],
-) -> None:
+) -> ColorImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     values_arr = np.asarray(values)
@@ -103,9 +251,10 @@ def add_color_image_quantity(
 
     values_flat = values_arr.reshape(-1, 3).astype(np.float32)
 
-    q = struct_instance_ref.add_color_image_quantity(
+    raw_q = struct_instance_ref.add_color_image_quantity(
         name, dimX, dimY, values_flat, to_enum(psb.ImageOrigin, image_origin)
     )
+    q = ColorImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
@@ -113,6 +262,7 @@ def add_color_image_quantity(
     process_image_args(struct_ref, q, cast(ImageArgsBase, option_args))
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_color_alpha_image_quantity(
@@ -121,7 +271,7 @@ def add_color_alpha_image_quantity(
     image_origin: Literal["upper_left", "lower_left"] | str = "upper_left",
     struct_ref: Any = None,
     **option_args: Unpack[ColorImageArgs],
-) -> None:
+) -> ColorImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     values_arr = np.asarray(values)
@@ -131,9 +281,10 @@ def add_color_alpha_image_quantity(
 
     values_flat = values_arr.reshape(-1, 4).astype(np.float32)
 
-    q = struct_instance_ref.add_color_alpha_image_quantity(
+    raw_q = struct_instance_ref.add_color_alpha_image_quantity(
         name, dimX, dimY, values_flat, to_enum(psb.ImageOrigin, image_origin)
     )
+    q = ColorImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
@@ -141,6 +292,7 @@ def add_color_alpha_image_quantity(
     process_image_args(struct_ref, q, cast(ImageArgsBase, option_args))
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_depth_render_image_quantity(
@@ -151,7 +303,7 @@ def add_depth_render_image_quantity(
     color: ArrayLike | None = None,
     struct_ref: Any = None,
     **option_args: Unpack[DepthRenderImageArgs],
-) -> None:
+) -> DepthRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     depth_values_arr = np.asarray(depth_values)
@@ -168,18 +320,20 @@ def add_depth_render_image_quantity(
     depth_values_flat = depth_values_arr.flatten().astype(np.float32)
     normal_values_flat = normal_values_arr.reshape(-1, 3).astype(np.float32)
 
-    q = struct_instance_ref.add_depth_render_image_quantity(
+    raw_q = struct_instance_ref.add_depth_render_image_quantity(
         name, dimX, dimY, depth_values_flat, normal_values_flat, to_enum(psb.ImageOrigin, image_origin)
     )
+    q = DepthRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     if color is not None:
-        q.set_color(glm3(color))
+        q.set_color(color)
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
     process_quantity_args(struct_ref, q, cast(QuantityArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_color_render_image_quantity(
@@ -190,7 +344,7 @@ def add_color_render_image_quantity(
     image_origin: Literal["upper_left", "lower_left"] | str = "upper_left",
     struct_ref: Any = None,
     **option_args: Unpack[ColorRenderImageArgs],
-) -> None:
+) -> ColorRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     depth_values_arr = np.asarray(depth_values)
@@ -211,7 +365,7 @@ def add_color_render_image_quantity(
     normal_values_flat = normal_values_arr.reshape(-1, 3)
     color_values_flat = color_values_arr.reshape(-1, 3)
 
-    q = struct_instance_ref.add_color_render_image_quantity(
+    raw_q = struct_instance_ref.add_color_render_image_quantity(
         name,
         dimX,
         dimY,
@@ -220,6 +374,7 @@ def add_color_render_image_quantity(
         color_values_flat,
         to_enum(psb.ImageOrigin, image_origin),
     )
+    q = ColorRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
@@ -227,6 +382,7 @@ def add_color_render_image_quantity(
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_scalar_render_image_quantity(
@@ -237,7 +393,7 @@ def add_scalar_render_image_quantity(
     image_origin: Literal["upper_left", "lower_left"] | str = "upper_left",
     struct_ref: Any = None,
     **option_args: Unpack[ScalarRenderImageArgs],
-) -> None:
+) -> ScalarRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     depth_values_arr = np.asarray(depth_values)
@@ -258,7 +414,7 @@ def add_scalar_render_image_quantity(
     normal_values_flat = normal_values_arr.reshape(-1, 3).astype(np.float32)
     scalar_values_flat = scalar_values_arr.flatten().astype(np.float32)
 
-    q = struct_instance_ref.add_scalar_render_image_quantity(
+    raw_q = struct_instance_ref.add_scalar_render_image_quantity(
         name,
         dimX,
         dimY,
@@ -267,6 +423,7 @@ def add_scalar_render_image_quantity(
         scalar_values_flat,
         to_enum(psb.ImageOrigin, image_origin),
     )
+    q = ScalarRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
@@ -274,6 +431,7 @@ def add_scalar_render_image_quantity(
     process_scalar_args(struct_ref, q, cast(ScalarArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_raw_color_render_image_quantity(
@@ -283,7 +441,7 @@ def add_raw_color_render_image_quantity(
     image_origin: Literal["upper_left", "lower_left"] | str = "upper_left",
     struct_ref: Any = None,
     **option_args: Unpack[ColorRenderImageArgs],
-) -> None:
+) -> RawColorRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     depth_values_arr = np.asarray(depth_values)
@@ -297,9 +455,10 @@ def add_raw_color_render_image_quantity(
     depth_values_flat = depth_values_arr.flatten().astype(np.float32)
     color_values_flat = color_values_arr.reshape(-1, 3).astype(np.float32)
 
-    q = struct_instance_ref.add_raw_color_render_image_quantity(
+    raw_q = struct_instance_ref.add_raw_color_render_image_quantity(
         name, dimX, dimY, depth_values_flat, color_values_flat, to_enum(psb.ImageOrigin, image_origin)
     )
+    q = RawColorRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
@@ -307,6 +466,7 @@ def add_raw_color_render_image_quantity(
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_raw_color_alpha_render_image_quantity(
@@ -316,7 +476,7 @@ def add_raw_color_alpha_render_image_quantity(
     image_origin: Literal["upper_left", "lower_left"] | str = "upper_left",
     struct_ref: Any = None,
     **option_args: Unpack[ColorRenderImageArgs],
-) -> None:
+) -> RawColorAlphaRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     depth_values_arr = np.asarray(depth_values)
@@ -330,9 +490,10 @@ def add_raw_color_alpha_render_image_quantity(
     depth_values_flat = depth_values_arr.flatten().astype(np.float32)
     color_values_flat = color_values_arr.reshape(-1, 4).astype(np.float32)
 
-    q = struct_instance_ref.add_raw_color_alpha_render_image_quantity(
+    raw_q = struct_instance_ref.add_raw_color_alpha_render_image_quantity(
         name, dimX, dimY, depth_values_flat, color_values_flat, to_enum(psb.ImageOrigin, image_origin)
     )
+    q = RawColorAlphaRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
@@ -340,6 +501,7 @@ def add_raw_color_alpha_render_image_quantity(
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def add_integer_label_quantity(
@@ -348,7 +510,7 @@ def add_integer_label_quantity(
     values: ArrayLike,
     struct_ref: Any = None,
     **option_args: Unpack[IntegerLabelArgs],
-) -> None:
+) -> IntegerLabelQuantity:
     """Add integer labels at 3D positions, drawn as the digits of the integers in a fixed-width font.
 
     There must be one integer per position. Options are `enabled`,
@@ -366,6 +528,10 @@ def add_integer_label_quantity(
             + str(values_arr.shape)
         )
 
-    q = struct_instance_ref.add_integer_label_quantity(name, positions_arr, values_arr.astype(np.int32))
+    q = IntegerLabelQuantity(
+        struct_instance_ref.add_integer_label_quantity(name, positions_arr, values_arr.astype(np.int32)),
+        _resolve_floating_parent(struct_ref),
+    )
 
     process_integer_label_args(struct_ref, q, option_args)
+    return q

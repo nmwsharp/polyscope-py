@@ -667,12 +667,12 @@ class PickResult:
 
     def resolve_additional_data(self):
         # let the picked structure add any data specific to its type
-        from polyscope.structure import _structure_type_getters  # local import to avoid circular dependencies
+        from polyscope.structure import _wrap_structure  # local import to avoid circular dependencies
 
-        # (a miss, or a pick of something which is not a structure, has no entry in the registry)
-        getter = _structure_type_getters.get(self.structure_type_name)
-        if getter is not None:
-            getter(self.structure_name).append_pick_data(self)
+        # (a miss, or a pick of something which is not a structure, has bound_s is None)
+        bound_s = self.raw_result.get_structure()
+        if bound_s is not None:
+            _wrap_structure(bound_s).append_pick_data(self)
 
     def __str__(self):
         return f"""
@@ -826,10 +826,9 @@ class Group:
 
     def get_child_structures(self) -> list:
         # Only returns first-level children, does not recurse
-        from polyscope.structure import get_structure  # local import to avoid circular dependencies
+        from polyscope.structure import _wrap_structure  # local import to avoid circular dependencies
 
-        types_and_names = self.bound_group.get_child_structure_types_and_names()
-        return [get_structure(structure_type, name) for structure_type, name in types_and_names]
+        return [_wrap_structure(s) for s in self.bound_group.get_child_structures()]
 
     def get_child_groups(self) -> list["Group"]:
         # Only returns first-level children, does not recurse

@@ -20,13 +20,22 @@ void bind_floating_quantities(nb::module_& m) {
   m.def("remove_all_floating_quantities", &ps::removeAllFloatingQuantities);
 
   // == Image floating quantities
-  
-  auto qScalarImage = bindScalarQuantity<ps::ScalarImageQuantity>(m, "ScalarImageQuantity");
-  addImageQuantityBindings(qScalarImage);
 
-  auto qColorImage = bindColorQuantity<ps::ColorImageQuantity>(m, "ColorImageQuantity");
-  addImageQuantityBindings(qColorImage);
-  qColorImage.def("set_is_premultiplied", &ps::ColorImageQuantity::setIsPremultiplied);
+  bindQuantity<ps::ImageQuantity>(m, "ImageQuantity")
+      .def("set_show_fullscreen", &ps::ImageQuantity::setShowFullscreen)
+      .def("get_show_fullscreen", &ps::ImageQuantity::getShowFullscreen)
+      .def("set_show_in_imgui_window", &ps::ImageQuantity::setShowInImGuiWindow)
+      .def("get_show_in_imgui_window", &ps::ImageQuantity::getShowInImGuiWindow)
+      .def("set_show_in_camera_billboard", &ps::ImageQuantity::setShowInCameraBillboard)
+      .def("get_show_in_camera_billboard", &ps::ImageQuantity::getShowInCameraBillboard)
+      .def("set_transparency", &ps::ImageQuantity::setTransparency)
+      .def("get_transparency", &ps::ImageQuantity::getTransparency);
+
+  bindScalarQuantity<ps::ScalarImageQuantity, ps::ImageQuantity>(m, "ScalarImageQuantity");
+
+  bindColorQuantity<ps::ColorImageQuantity, ps::ImageQuantity>(m, "ColorImageQuantity")
+      .def("set_is_premultiplied", &ps::ColorImageQuantity::setIsPremultiplied)
+      .def("get_is_premultiplied", &ps::ColorImageQuantity::getIsPremultiplied);
 
   // global / free-floating adders
   m.def("add_scalar_image_quantity", &ps::addScalarImageQuantity<Eigen::VectorXf>, 
@@ -55,31 +64,32 @@ void bind_floating_quantities(nb::module_& m) {
   nb::class_<ps::IndexLabelQuantity, ps::IntegerLabelQuantityBase>(m, "IndexLabelQuantity");
 
   // == Render image floating quantities
- 
-  auto qDepthRenderImage = bindQuantity<ps::DepthRenderImageQuantity>(m, "DepthRenderImageQuantity"); 
-  qDepthRenderImage.def("set_material", &ps::DepthRenderImageQuantity::setMaterial, "Set material");
-  qDepthRenderImage.def("set_color", &ps::DepthRenderImageQuantity::setColor, "Set color");
-  qDepthRenderImage.def("set_transparency", &ps::DepthRenderImageQuantity::setTransparency, "Set transparency");
-  qDepthRenderImage.def("set_allow_fullscreen_compositing", &ps::DepthRenderImageQuantity::setAllowFullscreenCompositing);
 
-  auto qColorRenderImage = bindColorQuantity<ps::ColorRenderImageQuantity>(m, "ColorRenderImageQuantity");
-  qColorRenderImage.def("set_material", &ps::ColorRenderImageQuantity::setMaterial, "Set material");
-  qColorRenderImage.def("set_transparency", &ps::ColorRenderImageQuantity::setTransparency, "Set transparency");
-  qColorRenderImage.def("set_allow_fullscreen_compositing", &ps::ColorRenderImageQuantity::setAllowFullscreenCompositing);
+  bindQuantity<ps::RenderImageQuantityBase>(m, "RenderImageQuantityBase")
+      .def("set_transparency", &ps::RenderImageQuantityBase::setTransparency, "Set transparency", nb::rv_policy::reference)
+      .def("get_transparency", &ps::RenderImageQuantityBase::getTransparency, "Get transparency")
+      .def("set_allow_fullscreen_compositing", &ps::RenderImageQuantityBase::setAllowFullscreenCompositing, nb::rv_policy::reference)
+      .def("get_allow_fullscreen_compositing", &ps::RenderImageQuantityBase::getAllowFullscreenCompositing);
 
-  auto qScalarRenderImage = bindScalarQuantity<ps::ScalarRenderImageQuantity>(m, "ScalarRenderImageQuantity");
-  qScalarRenderImage.def("set_material", &ps::ScalarRenderImageQuantity::setMaterial, "Set material");
-  qScalarRenderImage.def("set_transparency", &ps::ScalarRenderImageQuantity::setTransparency, "Set transparency");
-  qScalarRenderImage.def("set_allow_fullscreen_compositing", &ps::ScalarRenderImageQuantity::setAllowFullscreenCompositing);
-  
-  auto qRawColorRenderImage = bindColorQuantity<ps::RawColorRenderImageQuantity>(m, "RawColorRenderImageQuantity");
-  qRawColorRenderImage.def("set_transparency", &ps::RawColorRenderImageQuantity::setTransparency, "Set transparency");
-  qRawColorRenderImage.def("set_allow_fullscreen_compositing", &ps::RawColorRenderImageQuantity::setAllowFullscreenCompositing);
-  
-  auto qRawColorAlphaRenderImage = bindColorQuantity<ps::RawColorAlphaRenderImageQuantity>(m, "RawColorAlphaRenderImageQuantity");
-  qRawColorAlphaRenderImage.def("set_transparency", &ps::RawColorAlphaRenderImageQuantity::setTransparency, "Set transparency");
-  qRawColorAlphaRenderImage.def("set_is_premultiplied", &ps::RawColorAlphaRenderImageQuantity::setIsPremultiplied);
-  qRawColorAlphaRenderImage.def("set_allow_fullscreen_compositing", &ps::RawColorAlphaRenderImageQuantity::setAllowFullscreenCompositing);
+  bindQuantity<ps::DepthRenderImageQuantity, ps::RenderImageQuantityBase>(m, "DepthRenderImageQuantity")
+      .def("set_material", &ps::DepthRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
+      .def("get_material", &ps::DepthRenderImageQuantity::getMaterial, "Get material")
+      .def("set_color", &ps::DepthRenderImageQuantity::setColor, "Set color", nb::rv_policy::reference)
+      .def("get_color", &ps::DepthRenderImageQuantity::getColor, "Get color");
+
+  bindColorQuantity<ps::ColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "ColorRenderImageQuantity")
+      .def("set_material", &ps::ColorRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
+      .def("get_material", &ps::ColorRenderImageQuantity::getMaterial, "Get material");
+
+  bindScalarQuantity<ps::ScalarRenderImageQuantity, ps::RenderImageQuantityBase>(m, "ScalarRenderImageQuantity")
+      .def("set_material", &ps::ScalarRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
+      .def("get_material", &ps::ScalarRenderImageQuantity::getMaterial, "Get material");
+
+  bindColorQuantity<ps::RawColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorRenderImageQuantity");
+
+  bindColorQuantity<ps::RawColorAlphaRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorAlphaRenderImageQuantity")
+      .def("set_is_premultiplied", &ps::RawColorAlphaRenderImageQuantity::setIsPremultiplied)
+      .def("get_is_premultiplied", &ps::RawColorAlphaRenderImageQuantity::getIsPremultiplied);
   
   // global / free-floating adders
   m.def("add_depth_render_image_quantity", &ps::addDepthRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf>, 

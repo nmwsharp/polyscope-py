@@ -5,6 +5,8 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3
 from polyscope.enums import to_enum, from_enum
+from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
     QuantityArgsBase,
@@ -29,6 +31,43 @@ if sys.version_info >= (3, 11):
     from typing import Unpack
 else:
     from typing_extensions import Unpack
+
+
+class VolumeMeshScalarQuantity(ScalarQuantity):
+    pass
+
+
+class VolumeMeshVertexScalarQuantity(VolumeMeshScalarQuantity):
+    def set_level_set_enabled(self, val: bool) -> None:
+        self.bound_instance.set_level_set_enabled(val)
+
+    def get_level_set_enabled(self) -> bool:
+        return self.bound_instance.get_level_set_enabled()
+
+    def set_level_set_value(self, val: float) -> None:
+        self.bound_instance.set_level_set_value(val)
+
+    def get_level_set_value(self) -> float:
+        return self.bound_instance.get_level_set_value()
+
+    def set_level_set_visible_quantity(self, name: str) -> None:
+        self.bound_instance.set_level_set_visible_quantity(name)
+
+
+class VolumeMeshColorQuantity(ColorQuantity):
+    pass
+
+
+class VolumeMeshVectorQuantity(VectorQuantity):
+    pass
+
+
+_register_quantity_type(psb.VolumeMeshVertexScalarQuantity, VolumeMeshVertexScalarQuantity)
+_register_quantity_type(psb.VolumeMeshCellScalarQuantity, VolumeMeshScalarQuantity)
+_register_quantity_type(psb.VolumeMeshVertexColorQuantity, VolumeMeshColorQuantity)
+_register_quantity_type(psb.VolumeMeshCellColorQuantity, VolumeMeshColorQuantity)
+_register_quantity_type(psb.VolumeMeshVertexVectorQuantity, VolumeMeshVectorQuantity)
+_register_quantity_type(psb.VolumeMeshCellVectorQuantity, VolumeMeshVectorQuantity)
 
 
 class VolumeMesh(Structure):
@@ -184,19 +223,41 @@ class VolumeMesh(Structure):
 
     ## Index labels
 
-    def add_vertex_index_labels(self, name: str = "vertex index labels", **option_args: Any) -> None:
+    def add_vertex_index_labels(self, name: str | None = None, **option_args: Any) -> IntegerLabelQuantity:
         """Label every vertex with its index, as an integer label quantity attached to this mesh."""
-        q = self.bound_instance.add_vertex_index_labels(name)
+        q = IntegerLabelQuantity(self.bound_instance.add_vertex_index_labels(name), self)
         process_integer_label_args(self, q, option_args)
+        return q
 
-    def add_cell_index_labels(self, name: str = "cell index labels", **option_args: Any) -> None:
+    def add_cell_index_labels(self, name: str | None = None, **option_args: Any) -> IntegerLabelQuantity:
         """Label every cell with its index, at the cell centers, as an integer label quantity attached to this mesh."""
-        q = self.bound_instance.add_cell_index_labels(name)
+        q = IntegerLabelQuantity(self.bound_instance.add_cell_index_labels(name), self)
         process_integer_label_args(self, q, option_args)
+        return q
 
     ## Quantities
 
     # Scalar
+    @overload
+    def add_scalar_quantity(
+        self,
+        name: str,
+        values: ArrayLike,
+        defined_on: Literal["vertices"] = "vertices",
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        **scalar_args: Unpack[ScalarQuantityArgs],
+    ) -> VolumeMeshVertexScalarQuantity: ...
+
+    @overload
+    def add_scalar_quantity(
+        self,
+        name: str,
+        values: ArrayLike,
+        defined_on: Literal["cells"] | str,
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        **scalar_args: Unpack[ScalarQuantityArgs],
+    ) -> VolumeMeshScalarQuantity: ...
+
     def add_scalar_quantity(
         self,
         name: str,
@@ -204,7 +265,7 @@ class VolumeMesh(Structure):
         defined_on: Literal["vertices", "cells"] | str = "vertices",
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
-    ) -> None:
+    ) -> VolumeMeshScalarQuantity:
         values_arr = np.asarray(values)
         if len(values_arr.shape) != 1:
             raise ValueError("'values' should be a length-N array")
@@ -212,11 +273,13 @@ class VolumeMesh(Structure):
         if defined_on == "vertices":
             if values_arr.shape[0] != self.n_vertices():
                 raise ValueError("'values' should be a length n_vertices array")
-            q = self.bound_instance.add_vertex_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_vertex_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+            q: VolumeMeshScalarQuantity = VolumeMeshVertexScalarQuantity(raw_q, self)
         elif defined_on == "cells":
             if values_arr.shape[0] != self.n_cells():
                 raise ValueError("'values' should be a length n_cells array")
-            q = self.bound_instance.add_cell_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_cell_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+            q = VolumeMeshScalarQuantity(raw_q, self)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'cells']".format(defined_on))
 
@@ -225,6 +288,7 @@ class VolumeMesh(Structure):
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
         process_scalar_args(self, q, cast(ScalarArgsBase, scalar_args))
         check_all_args_processed(self, q, scalar_args)
+        return q
 
     # Color
     def add_color_quantity(
@@ -233,7 +297,7 @@ class VolumeMesh(Structure):
         values: ArrayLike,
         defined_on: Literal["vertices", "cells"] | str = "vertices",
         **color_args: Unpack[ColorQuantityArgs],
-    ) -> None:
+    ) -> VolumeMeshColorQuantity:
         values_arr = np.asarray(values)
         if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
@@ -241,19 +305,22 @@ class VolumeMesh(Structure):
         if defined_on == "vertices":
             if values_arr.shape[0] != self.n_vertices():
                 raise ValueError("'values' should be a length n_vertices array")
-            q = self.bound_instance.add_vertex_color_quantity(name, values_arr)
+            raw_q = self.bound_instance.add_vertex_color_quantity(name, values_arr)
         elif defined_on == "cells":
             if values_arr.shape[0] != self.n_cells():
                 raise ValueError("'values' should be a length n_cells array")
-            q = self.bound_instance.add_cell_color_quantity(name, values_arr)
+            raw_q = self.bound_instance.add_cell_color_quantity(name, values_arr)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'cells']".format(defined_on))
+
+        q = VolumeMeshColorQuantity(raw_q, self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, color_args))
         process_color_args(self, q, cast(ColorArgsBase, color_args))
         check_all_args_processed(self, q, color_args)
+        return q
 
     # Vector
     def add_vector_quantity(
@@ -263,7 +330,7 @@ class VolumeMesh(Structure):
         defined_on: Literal["vertices", "cells"] | str = "vertices",
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
-    ) -> None:
+    ) -> VolumeMeshVectorQuantity:
         values_arr = np.asarray(values)
         if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
@@ -271,19 +338,22 @@ class VolumeMesh(Structure):
         if defined_on == "vertices":
             if values_arr.shape[0] != self.n_vertices():
                 raise ValueError("'values' should be a length n_vertices array")
-            q = self.bound_instance.add_vertex_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
+            raw_q = self.bound_instance.add_vertex_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
         elif defined_on == "cells":
             if values_arr.shape[0] != self.n_cells():
                 raise ValueError("'values' should be a length n_cells array")
-            q = self.bound_instance.add_cell_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
+            raw_q = self.bound_instance.add_cell_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'cells']".format(defined_on))
+
+        q = VolumeMeshVectorQuantity(raw_q, self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, vector_args))
         process_vector_args(self, q, cast(VectorArgsBase, vector_args))
         check_all_args_processed(self, q, vector_args)
+        return q
 
 
 def register_volume_mesh(
@@ -359,4 +429,4 @@ def has_volume_mesh(name: str) -> bool:
     return psb.has_volume_mesh(name)
 
 
-_register_structure_type("Volume Mesh", get_volume_mesh)
+_register_structure_type(psb.VolumeMesh, "Volume Mesh", lambda inst: VolumeMesh(instance=inst))

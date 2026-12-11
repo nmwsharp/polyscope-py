@@ -4,24 +4,13 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.common import (
-    check_is_scalar_image,
-    check_is_image3,
-    check_is_image4,
-    check_image_dims_compatible,
     QuantityArgsBase,
     process_quantity_args,
     ScalarArgsBase,
     process_scalar_args,
     ColorArgsBase,
     process_color_args,
-    ImageArgsBase,
-    ScalarImageArgs,
-    ColorImageArgs,
     RenderImageArgsBase,
-    ScalarRenderImageArgs,
-    ColorRenderImageArgs,
-    DepthRenderImageArgs,
-    process_image_args,
     process_render_image_args,
     ImplicitDepthRenderArgs,
     ImplicitColorRenderArgs,
@@ -30,8 +19,14 @@ from polyscope.common import (
     check_all_args_processed,
 )
 
-from polyscope.core import glm3
 from polyscope.enums import to_enum
+from polyscope.floating_quantities import (
+    DepthRenderImageQuantity,
+    ColorRenderImageQuantity,
+    ScalarRenderImageQuantity,
+    RawColorRenderImageQuantity,
+    _resolve_floating_parent,
+)
 
 from numpy.typing import ArrayLike
 
@@ -48,7 +43,7 @@ def render_implicit_surface(
     camera_view: Any = None,
     color: ArrayLike | None = None,
     **option_args: Unpack[ImplicitDepthRenderArgs],
-) -> None:
+) -> DepthRenderImageQuantity:
     # prep args
     mode_str = to_enum(psb.ImplicitRenderMode, mode)
     opts = psb.ImplicitRenderOpts()
@@ -61,14 +56,16 @@ def render_implicit_surface(
         struct_ref = camera_view
         cam = camera_view.bound_instance
 
-    q = psb.render_implicit_surface_batch(name, func, mode_str, opts, cam)
+    raw_q = psb.render_implicit_surface_batch(name, func, mode_str, opts, cam)
+    q = DepthRenderImageQuantity(raw_q, _resolve_floating_parent(camera_view))
 
     if color is not None:
-        q.set_color(glm3(color))
+        q.set_color(color)
 
     process_quantity_args(struct_ref, q, cast(QuantityArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def render_implicit_surface_color(
@@ -78,7 +75,7 @@ def render_implicit_surface_color(
     mode: Literal["fixed_step", "sphere_march"] | str,
     camera_view: Any = None,
     **option_args: Unpack[ImplicitColorRenderArgs],
-) -> None:
+) -> ColorRenderImageQuantity:
     # prep args
     mode_str = to_enum(psb.ImplicitRenderMode, mode)
     opts = psb.ImplicitRenderOpts()
@@ -91,12 +88,14 @@ def render_implicit_surface_color(
         struct_ref = camera_view
         cam = camera_view.bound_instance
 
-    q = psb.render_implicit_surface_color_batch(name, func, func_color, mode_str, opts, cam)
+    raw_q = psb.render_implicit_surface_color_batch(name, func, func_color, mode_str, opts, cam)
+    q = ColorRenderImageQuantity(raw_q, _resolve_floating_parent(camera_view))
 
     process_quantity_args(struct_ref, q, cast(QuantityArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def render_implicit_surface_scalar(
@@ -106,7 +105,7 @@ def render_implicit_surface_scalar(
     mode: Literal["fixed_step", "sphere_march"] | str,
     camera_view: Any = None,
     **option_args: Unpack[ImplicitScalarRenderArgs],
-) -> None:
+) -> ScalarRenderImageQuantity:
     # prep args
     mode_str = to_enum(psb.ImplicitRenderMode, mode)
     opts = psb.ImplicitRenderOpts()
@@ -119,12 +118,14 @@ def render_implicit_surface_scalar(
         struct_ref = camera_view
         cam = camera_view.bound_instance
 
-    q = psb.render_implicit_surface_scalar_batch(name, func, func_scalar, mode_str, opts, cam)
+    raw_q = psb.render_implicit_surface_scalar_batch(name, func, func_scalar, mode_str, opts, cam)
+    q = ScalarRenderImageQuantity(raw_q, _resolve_floating_parent(camera_view))
 
     process_quantity_args(struct_ref, q, cast(QuantityArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     process_scalar_args(struct_ref, q, cast(ScalarArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q
 
 
 def render_implicit_surface_raw_color(
@@ -134,7 +135,7 @@ def render_implicit_surface_raw_color(
     mode: Literal["fixed_step", "sphere_march"] | str,
     camera_view: Any = None,
     **option_args: Unpack[ImplicitColorRenderArgs],
-) -> None:
+) -> RawColorRenderImageQuantity:
     # prep args
     mode_str = to_enum(psb.ImplicitRenderMode, mode)
     opts = psb.ImplicitRenderOpts()
@@ -147,9 +148,11 @@ def render_implicit_surface_raw_color(
         struct_ref = camera_view
         cam = camera_view.bound_instance
 
-    q = psb.render_implicit_surface_raw_color_batch(name, func, func_color, mode_str, opts, cam)
+    raw_q = psb.render_implicit_surface_raw_color_batch(name, func, func_color, mode_str, opts, cam)
+    q = RawColorRenderImageQuantity(raw_q, _resolve_floating_parent(camera_view))
 
     process_quantity_args(struct_ref, q, cast(QuantityArgsBase, option_args))
     process_render_image_args(struct_ref, q, cast(RenderImageArgsBase, option_args))
     process_color_args(struct_ref, q, cast(ColorArgsBase, option_args))
     check_all_args_processed(struct_ref, q, option_args)
+    return q

@@ -5,6 +5,8 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3
 from polyscope.enums import to_enum, from_enum
+from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
     QuantityArgsBase,
@@ -29,6 +31,26 @@ if sys.version_info >= (3, 11):
     from typing import Unpack
 else:
     from typing_extensions import Unpack
+
+
+class CurveNetworkScalarQuantity(ScalarQuantity):
+    pass
+
+
+class CurveNetworkColorQuantity(ColorQuantity):
+    pass
+
+
+class CurveNetworkVectorQuantity(VectorQuantity):
+    pass
+
+
+_register_quantity_type(psb.CurveNetworkNodeScalarQuantity, CurveNetworkScalarQuantity)
+_register_quantity_type(psb.CurveNetworkEdgeScalarQuantity, CurveNetworkScalarQuantity)
+_register_quantity_type(psb.CurveNetworkNodeColorQuantity, CurveNetworkColorQuantity)
+_register_quantity_type(psb.CurveNetworkEdgeColorQuantity, CurveNetworkColorQuantity)
+_register_quantity_type(psb.CurveNetworkNodeVectorQuantity, CurveNetworkVectorQuantity)
+_register_quantity_type(psb.CurveNetworkEdgeVectorQuantity, CurveNetworkVectorQuantity)
 
 
 class CurveNetwork(Structure):
@@ -174,15 +196,17 @@ class CurveNetwork(Structure):
 
     ## Index labels
 
-    def add_node_index_labels(self, name: str = "node index labels", **option_args: Any) -> None:
+    def add_node_index_labels(self, name: str | None = None, **option_args: Any) -> IntegerLabelQuantity:
         """Label every node with its index, as an integer label quantity attached to this curve network."""
-        q = self.bound_instance.add_node_index_labels(name)
+        q = IntegerLabelQuantity(self.bound_instance.add_node_index_labels(name), self)
         process_integer_label_args(self, q, option_args)
+        return q
 
-    def add_edge_index_labels(self, name: str = "edge index labels", **option_args: Any) -> None:
+    def add_edge_index_labels(self, name: str | None = None, **option_args: Any) -> IntegerLabelQuantity:
         """Label every edge with its index, at the edge centers, as an integer label quantity attached to this curve network."""
-        q = self.bound_instance.add_edge_index_labels(name)
+        q = IntegerLabelQuantity(self.bound_instance.add_edge_index_labels(name), self)
         process_integer_label_args(self, q, option_args)
+        return q
 
     ## Quantities
 
@@ -194,50 +218,60 @@ class CurveNetwork(Structure):
         defined_on: Literal["nodes", "edges"] | str = "nodes",
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
-    ) -> None:
+    ) -> CurveNetworkScalarQuantity:
         if len(values.shape) != 1:
             raise ValueError("'values' should be a length-N array")
 
         if defined_on == "nodes":
             if values.shape[0] != self.n_nodes():
                 raise ValueError("'values' should be a length n_nodes array")
-            q = self.bound_instance.add_node_scalar_quantity(name, values, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_node_scalar_quantity(name, values, to_enum(psb.DataType, datatype))
         elif defined_on == "edges":
             if values.shape[0] != self.n_edges():
                 raise ValueError("'values' should be a length n_edges array")
-            q = self.bound_instance.add_edge_scalar_quantity(name, values, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_edge_scalar_quantity(name, values, to_enum(psb.DataType, datatype))
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
+
+        q = CurveNetworkScalarQuantity(raw_q, self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
         process_scalar_args(self, q, cast(ScalarArgsBase, scalar_args))
         check_all_args_processed(self, q, scalar_args)
+        return q
 
     # Color
     def add_color_quantity(
-        self, name: str, values: NDArray, defined_on: Literal["nodes", "edges"] | str = "nodes", **color_args: Unpack[ColorQuantityArgs]
-    ) -> None:
+        self,
+        name: str,
+        values: NDArray,
+        defined_on: Literal["nodes", "edges"] | str = "nodes",
+        **color_args: Unpack[ColorQuantityArgs],
+    ) -> CurveNetworkColorQuantity:
         if len(values.shape) != 2 or values.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
 
         if defined_on == "nodes":
             if values.shape[0] != self.n_nodes():
                 raise ValueError("'values' should be a length n_nodes array")
-            q = self.bound_instance.add_node_color_quantity(name, values)
+            raw_q = self.bound_instance.add_node_color_quantity(name, values)
         elif defined_on == "edges":
             if values.shape[0] != self.n_edges():
                 raise ValueError("'values' should be a length n_edges array")
-            q = self.bound_instance.add_edge_color_quantity(name, values)
+            raw_q = self.bound_instance.add_edge_color_quantity(name, values)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
+
+        q = CurveNetworkColorQuantity(raw_q, self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, color_args))
         process_color_args(self, q, cast(ColorArgsBase, color_args))
         check_all_args_processed(self, q, color_args)
+        return q
 
     # Vector
     def add_vector_quantity(
@@ -245,8 +279,9 @@ class CurveNetwork(Structure):
         name: str,
         values: NDArray,
         defined_on: Literal["nodes", "edges"] | str = "nodes",
-        vectortype: Literal["standard", "ambient"] | str = "standard", **vector_args: Unpack[VectorQuantityArgs],
-    ):
+        vectortype: Literal["standard", "ambient"] | str = "standard",
+        **vector_args: Unpack[VectorQuantityArgs],
+    ) -> CurveNetworkVectorQuantity:
         if len(values.shape) != 2 or values.shape[1] not in [2, 3]:
             raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
@@ -255,27 +290,34 @@ class CurveNetwork(Structure):
                 raise ValueError("'values' should be a length n_nodes array")
 
             if values.shape[1] == 2:
-                q = self.bound_instance.add_node_vector_quantity2D(name, values, to_enum(psb.VectorType, vectortype))
+                raw_q = self.bound_instance.add_node_vector_quantity2D(name, values, to_enum(psb.VectorType, vectortype))
             elif values.shape[1] == 3:
-                q = self.bound_instance.add_node_vector_quantity(name, values, to_enum(psb.VectorType, vectortype))
+                raw_q = self.bound_instance.add_node_vector_quantity(name, values, to_enum(psb.VectorType, vectortype))
+            else:
+                raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
         elif defined_on == "edges":
             if values.shape[0] != self.n_edges():
                 raise ValueError("'values' should be a length n_edges array")
 
             if values.shape[1] == 2:
-                q = self.bound_instance.add_edge_vector_quantity2D(name, values, to_enum(psb.VectorType, vectortype))
+                raw_q = self.bound_instance.add_edge_vector_quantity2D(name, values, to_enum(psb.VectorType, vectortype))
             elif values.shape[1] == 3:
-                q = self.bound_instance.add_edge_vector_quantity(name, values, to_enum(psb.VectorType, vectortype))
+                raw_q = self.bound_instance.add_edge_vector_quantity(name, values, to_enum(psb.VectorType, vectortype))
+            else:
+                raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
 
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
+
+        q = CurveNetworkVectorQuantity(raw_q, self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
         process_quantity_args(self, q, cast(QuantityArgsBase, vector_args))
         process_vector_args(self, q, cast(VectorArgsBase, vector_args))
         check_all_args_processed(self, q, vector_args)
+        return q
 
 
 def register_curve_network(
@@ -331,4 +373,4 @@ def has_curve_network(name: str) -> bool:
     return psb.has_curve_network(name)
 
 
-_register_structure_type("Curve Network", get_curve_network)
+_register_structure_type(psb.CurveNetwork, "Curve Network", lambda inst: CurveNetwork(instance=inst))

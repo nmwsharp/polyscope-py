@@ -46,6 +46,7 @@ from polyscope.core import *  # noqa F403
 from polyscope.annotation import *  # noqa F403
 
 from polyscope.structure import *  # noqa F403
+from polyscope.quantity import *  # noqa F403
 from polyscope.floating_quantities import *  # noqa F403
 from polyscope.managed_buffer import *  # noqa F403
 from polyscope.implicit_helpers import *  # noqa F403

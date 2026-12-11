@@ -12,18 +12,18 @@ void bind_simple_triangle_mesh(nb::module_& m) {
   // Scalar quantities
   bindScalarQuantity<ps::SimpleTriangleMeshVertexScalarQuantity>(m, "SimpleTriangleMeshVertexScalarQuantity")
       .def("update_data", &ps::SimpleTriangleMeshVertexScalarQuantity::updateData<Eigen::VectorXf>,
-           nb::arg("values"), "Update scalar values (count must match current vertex count)");
+           nb::arg("values"), "Update scalar values (count may change to match updated vertex count)");
   bindScalarQuantity<ps::SimpleTriangleMeshFaceScalarQuantity>(m, "SimpleTriangleMeshFaceScalarQuantity")
       .def("update_data", &ps::SimpleTriangleMeshFaceScalarQuantity::updateData<Eigen::VectorXf>,
-           nb::arg("values"), "Update scalar values (count must match current face count)");
+           nb::arg("values"), "Update scalar values (count may change to match updated face count)");
 
   // Color quantities
   bindColorQuantity<ps::SimpleTriangleMeshVertexColorQuantity>(m, "SimpleTriangleMeshVertexColorQuantity")
       .def("update_data", &ps::SimpleTriangleMeshVertexColorQuantity::updateData<Eigen::MatrixXf>,
-           nb::arg("values"), "Update color values (count must match current vertex count)");
+           nb::arg("values"), "Update color values (count may change to match updated vertex count)");
   bindColorQuantity<ps::SimpleTriangleMeshFaceColorQuantity>(m, "SimpleTriangleMeshFaceColorQuantity")
       .def("update_data", &ps::SimpleTriangleMeshFaceColorQuantity::updateData<Eigen::MatrixXf>,
-           nb::arg("values"), "Update color values (count must match current face count)");
+           nb::arg("values"), "Update color values (count may change to match updated face count)");
 
 
   // == Helper classes
@@ -62,7 +62,7 @@ void bind_simple_triangle_mesh(nb::module_& m) {
       .def("set_back_face_color", &ps::SimpleTriangleMesh::setBackFaceColor, "Set back face color")
       .def("get_back_face_color", &ps::SimpleTriangleMesh::getBackFaceColor, "Get back face color")
       .def("set_material", &ps::SimpleTriangleMesh::setMaterial, "Set material")
-      .def("add_vertex_index_labels", &ps::SimpleTriangleMesh::addVertexIndexLabels, nb::arg("name") = "vertex index labels", nb::rv_policy::reference)
+      .def("add_vertex_index_labels", [](ps::SimpleTriangleMesh& s, std::optional<std::string> name) { return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
       .def("get_material", &ps::SimpleTriangleMesh::getMaterial, "Get material")
       .def("set_selection_mode", &ps::SimpleTriangleMesh::setSelectionMode, "Set selection mode")
       .def("get_selection_mode", &ps::SimpleTriangleMesh::getSelectionMode, "Get selection mode")

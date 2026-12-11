@@ -18,17 +18,23 @@ void bind_volume_grid(nb::module_& m) {
   // Scalar quantities
   bindScalarQuantity<ps::VolumeGridNodeScalarQuantity>(m, "VolumeGridNodeScalarQuantity")
     .def("set_gridcube_viz_enabled", &ps::VolumeGridNodeScalarQuantity::setGridcubeVizEnabled)
+    .def("get_gridcube_viz_enabled", &ps::VolumeGridNodeScalarQuantity::getGridcubeVizEnabled)
     .def("set_isosurface_viz_enabled", &ps::VolumeGridNodeScalarQuantity::setIsosurfaceVizEnabled)
+    .def("get_isosurface_viz_enabled", &ps::VolumeGridNodeScalarQuantity::getIsosurfaceVizEnabled)
     .def("set_isosurface_level", &ps::VolumeGridNodeScalarQuantity::setIsosurfaceLevel)
+    .def("get_isosurface_level", &ps::VolumeGridNodeScalarQuantity::getIsosurfaceLevel)
     .def("set_isosurface_color", &ps::VolumeGridNodeScalarQuantity::setIsosurfaceColor)
+    .def("get_isosurface_color", &ps::VolumeGridNodeScalarQuantity::getIsosurfaceColor)
     .def("set_slice_planes_affect_isosurface", &ps::VolumeGridNodeScalarQuantity::setSlicePlanesAffectIsosurface)
+    .def("get_slice_planes_affect_isosurface", &ps::VolumeGridNodeScalarQuantity::getSlicePlanesAffectIsosurface)
     .def("register_isosurface_as_mesh_with_name", 
         [](ps::VolumeGridNodeScalarQuantity& x, std::string name) { return x.registerIsosurfaceAsMesh(name); }, 
-        nb::rv_policy::reference)
+        nb::arg("name") = "", nb::rv_policy::reference)
     ;
 
   bindScalarQuantity<ps::VolumeGridCellScalarQuantity>(m, "VolumeGridCellScalarQuantity")
     .def("set_gridcube_viz_enabled", &ps::VolumeGridCellScalarQuantity::setGridcubeVizEnabled)
+    .def("get_gridcube_viz_enabled", &ps::VolumeGridCellScalarQuantity::getGridcubeVizEnabled)
     ;
 
   // == Main class

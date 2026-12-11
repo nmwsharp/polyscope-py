@@ -5,6 +5,8 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3
 from polyscope.enums import to_enum, from_enum
+from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.quantity import ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
     QuantityArgsBase,
@@ -20,12 +22,26 @@ from polyscope.common import (
 )
 
 import numpy as np
-from numpy.typing import NDArray, ArrayLike
+from numpy.typing import ArrayLike
 
 if sys.version_info >= (3, 11):
     from typing import Unpack
 else:
     from typing_extensions import Unpack
+
+
+class SimpleTriangleMeshScalarQuantity(ScalarQuantity):
+    pass
+
+
+class SimpleTriangleMeshColorQuantity(ColorQuantity):
+    pass
+
+
+_register_quantity_type(psb.SimpleTriangleMeshVertexScalarQuantity, SimpleTriangleMeshScalarQuantity)
+_register_quantity_type(psb.SimpleTriangleMeshFaceScalarQuantity, SimpleTriangleMeshScalarQuantity)
+_register_quantity_type(psb.SimpleTriangleMeshVertexColorQuantity, SimpleTriangleMeshColorQuantity)
+_register_quantity_type(psb.SimpleTriangleMeshFaceColorQuantity, SimpleTriangleMeshColorQuantity)
 
 
 class SimpleTriangleMesh(Structure):
@@ -140,10 +156,11 @@ class SimpleTriangleMesh(Structure):
 
     ## Index labels
 
-    def add_vertex_index_labels(self, name: str = "vertex index labels", **option_args: Any) -> None:
+    def add_vertex_index_labels(self, name: str | None = None, **option_args: Any) -> IntegerLabelQuantity:
         """Label every vertex with its index, as an integer label quantity attached to this mesh."""
-        q = self.bound_instance.add_vertex_index_labels(name)
+        q = IntegerLabelQuantity(self.bound_instance.add_vertex_index_labels(name), self)
         process_integer_label_args(self, q, option_args)
+        return q
 
     ## Quantities
 
@@ -154,7 +171,7 @@ class SimpleTriangleMesh(Structure):
         defined_on: Literal["vertices", "faces"] | str = "vertices",
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
-    ):
+    ) -> SimpleTriangleMeshScalarQuantity:
         values_arr = np.asarray(values, dtype=np.float32)
         if len(values_arr.shape) != 1:
             raise ValueError("'values' should be a length-N array")
@@ -162,14 +179,15 @@ class SimpleTriangleMesh(Structure):
         if defined_on == "vertices":
             if values_arr.shape[0] != self.n_vertices():
                 raise ValueError("'values' should be a length n_vertices array")
-            q = self.bound_instance.add_vertex_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_vertex_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
         elif defined_on == "faces":
             if values_arr.shape[0] != self.n_faces():
                 raise ValueError("'values' should be a length n_faces array")
-            q = self.bound_instance.add_face_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+            raw_q = self.bound_instance.add_face_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'faces']".format(defined_on))
 
+        q = SimpleTriangleMeshScalarQuantity(raw_q, self)
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
         process_scalar_args(self, q, cast(ScalarArgsBase, scalar_args))
         check_all_args_processed(self, q, scalar_args)
@@ -181,7 +199,7 @@ class SimpleTriangleMesh(Structure):
         values: ArrayLike,
         defined_on: Literal["vertices", "faces"] | str = "vertices",
         **color_args: Unpack[ColorQuantityArgs],
-    ):
+    ) -> SimpleTriangleMeshColorQuantity:
         values_arr = np.asarray(values, dtype=np.float32)
         if values_arr.ndim != 2 or values_arr.shape[1] != 3:
             raise ValueError("'values' should be an Nx3 array")
@@ -189,14 +207,15 @@ class SimpleTriangleMesh(Structure):
         if defined_on == "vertices":
             if values_arr.shape[0] != self.n_vertices():
                 raise ValueError("'values' should be a length n_vertices array")
-            q = self.bound_instance.add_vertex_color_quantity(name, values_arr)
+            raw_q = self.bound_instance.add_vertex_color_quantity(name, values_arr)
         elif defined_on == "faces":
             if values_arr.shape[0] != self.n_faces():
                 raise ValueError("'values' should be a length n_faces array")
-            q = self.bound_instance.add_face_color_quantity(name, values_arr)
+            raw_q = self.bound_instance.add_face_color_quantity(name, values_arr)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'faces']".format(defined_on))
 
+        q = SimpleTriangleMeshColorQuantity(raw_q, self)
         process_quantity_args(self, q, cast(QuantityArgsBase, color_args))
         process_color_args(self, q, cast(ColorArgsBase, color_args))
         check_all_args_processed(self, q, color_args)
@@ -256,4 +275,6 @@ def has_simple_triangle_mesh(name: str = "") -> bool:
     return psb.has_simple_triangle_mesh(name)
 
 
-_register_structure_type("Simple Triangle Mesh", get_simple_triangle_mesh)
+_register_structure_type(
+    psb.SimpleTriangleMesh, "Simple Triangle Mesh", lambda inst: SimpleTriangleMesh(instance=inst)
+)
