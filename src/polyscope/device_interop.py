@@ -180,14 +180,12 @@ _PyCapsule_GetPointer.argtypes = [ctypes.py_object, ctypes.c_char_p]
 
 
 def _is_c_contiguous_strides(shape: tuple[int, ...], strides: tuple[int, ...] | None, itemsize: int) -> bool:
-    if strides is None:
+    if strides is None or 0 in shape:
         return True
     if len(strides) != len(shape):
         return False
     expected = itemsize
     for dim, stride in zip(reversed(shape), reversed(strides)):
-        if dim == 0:
-            return True
         if dim > 1 and stride != expected:
             return False
         expected *= dim

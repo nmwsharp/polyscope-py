@@ -69,7 +69,7 @@ include = ["src", "test"]
 exclude = ["test/scripts/*.py"] # ignore helper scripts for type checking
 
 [tool.ty.analysis]
-allowed-unresolved-imports = ["cupy", "cuda", "cuda.bindings.runtime"] # optional dependencies
+allowed-unresolved-imports = ["torch", "gsplat"] # optional dependencies
 
 [tool.ruff]
 include = ["pyproject.toml", "src/**/*.py", "test/**/*.py"]
