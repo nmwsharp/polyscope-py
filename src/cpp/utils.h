@@ -197,7 +197,8 @@ nb::class_<ScalarQ, BaseT> bindScalarQuantity(nb::module_& m, std::string name) 
       .def("get_isoline_darkness", &ScalarQ::getIsolineDarkness, "Get isoline darkness")
       .def("set_isoline_contour_thickness", &ScalarQ::setIsolineContourThickness, "Set isoline contour thickness")
       .def("get_isoline_contour_thickness", &ScalarQ::getIsolineContourThickness, "Get isoline contour thickness")
-      .def("get_values_buffer", [](ScalarQ& q) -> ps::render::ManagedBuffer<float>& { return q.values; }, "Get underlying values ManagedBuffer", nb::rv_policy::reference);
+      .def("update_data", &ScalarQ::template updateData<Eigen::VectorXf>, nb::arg("values"))
+      .def("reserve_capacity", &ScalarQ::reserveCapacity, nb::arg("new_capacity"));
 }
 
 template <typename VolumeMeshVertexScalarQuantity>
@@ -218,14 +219,13 @@ nb::class_<VolumeMeshVertexScalarQuantity, ps::Quantity> bindVMVScalarQuantity(n
 template <typename ColorQ, typename BaseT = ps::Quantity>
 nb::class_<ColorQ, BaseT> bindColorQuantity(nb::module_& m, std::string name) {
   return bindQuantity<ColorQ, BaseT>(m, name.c_str())
-      .def(
-          "get_colors_buffer", [](ColorQ& q) -> auto& { return q.colors; }, "Get underlying colors ManagedBuffer",
-          nb::rv_policy::reference);
+      .def("update_data", &ColorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"))
+      .def("reserve_capacity", &ColorQ::reserveCapacity, nb::arg("new_capacity"));
 }
 
 // Add common bindings for all vector quantities
 template <typename VectorQ>
-nb::class_<VectorQ, ps::Quantity> bindVectorQuantity(nb::module_& m, std::string name) {
+nb::class_<VectorQ, ps::Quantity> bindVectorQuantityBase(nb::module_& m, std::string name) {
   return bindQuantity<VectorQ>(m, name.c_str())
       .def("set_length", &VectorQ::setVectorLengthScale, nb::arg("new_length"), nb::arg("is_relative") = true,
            "Set length")
@@ -238,6 +238,22 @@ nb::class_<VectorQ, ps::Quantity> bindVectorQuantity(nb::module_& m, std::string
       .def("get_color", &VectorQ::getVectorColor, "Get color")
       .def("set_material", &VectorQ::setMaterial, "Set material")
       .def("get_material", &VectorQ::getMaterial, "Get material");
+}
+
+// Add common bindings for 3D vector quantities
+template <typename VectorQ>
+nb::class_<VectorQ, ps::Quantity> bindVectorQuantity(nb::module_& m, std::string name) {
+  return bindVectorQuantityBase<VectorQ>(m, name.c_str())
+      .def("update_data", &VectorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"))
+      .def("update_data_2d", &VectorQ::template updateData2D<Eigen::MatrixXf>, nb::arg("values"))
+      .def("reserve_capacity", &VectorQ::reserveCapacity, nb::arg("new_capacity"));
+}
+
+// Add common bindings for 2D/tangent vector quantities
+template <typename VectorQ>
+nb::class_<VectorQ, ps::Quantity> bindTangentVectorQuantity(nb::module_& m, std::string name) {
+  return bindVectorQuantityBase<VectorQ>(m, name.c_str())
+      .def("update_data", &VectorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"));
 }
 
 // Add common bindings for all parameterization quantities
