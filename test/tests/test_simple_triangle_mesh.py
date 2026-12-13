@@ -235,9 +235,11 @@ class TestSimpleTriangleMesh(unittest.TestCase):
         p = ps.register_simple_triangle_mesh("stm_wf", verts, faces, edge_width=1.5, edge_color=(0.1, 0.1, 0.1))
         ps.show(3)
 
-        p.add_scalar_quantity("v_scalar", np.random.rand(20).astype(np.float32), enabled=True)
+        v_scalar = p.add_scalar_quantity("v_scalar", np.random.rand(20).astype(np.float32), enabled=True)
         ps.show(3)
-        p.add_scalar_quantity("f_scalar", np.random.rand(30).astype(np.float32), defined_on="faces", enabled=True)
+        f_scalar = p.add_scalar_quantity(
+            "f_scalar", np.random.rand(30).astype(np.float32), defined_on="faces", enabled=True
+        )
         ps.show(3)
         f_color = p.add_color_quantity(
             "f_color", np.random.rand(30, 3).astype(np.float32), defined_on="faces", enabled=True
@@ -246,7 +248,32 @@ class TestSimpleTriangleMesh(unittest.TestCase):
 
         verts2, faces2 = make_simple_triangle_mesh(50, 80, seed=99)
         p.update_mesh(verts2, faces2)
+        v_scalar.update_data(np.random.rand(50).astype(np.float32))
+        f_scalar.update_data(np.random.rand(80).astype(np.float32))
         f_color.update_data(np.random.rand(80, 3).astype(np.float32))
         ps.show(3)
 
+        ps.remove_all_structures()
+
+    def test_empty_mesh_and_stale_quantity_check(self):
+        p = ps.register_simple_triangle_mesh(
+            "stm_empty", np.zeros((0, 3), dtype=np.float32), np.zeros((0, 3), dtype=np.int32), edge_width=1.0
+        )
+        sq = p.add_scalar_quantity("vs", np.zeros(0, dtype=np.float32), enabled=True)
+        ps.show(2)
+
+        # Grow from empty to non-empty, then back to empty
+        verts, faces = make_simple_triangle_mesh(10, 15)
+        p.update_mesh(verts, faces)
+        sq.update_data(np.ones(10, dtype=np.float32))
+        ps.show(2)
+
+        # Even a disabled quantity must match mesh size on draw
+        sq.set_enabled(False)
+        p.update_mesh(np.zeros((0, 3), dtype=np.float32), np.zeros((0, 3), dtype=np.int32))
+        with self.assertRaises(RuntimeError):
+            ps.show(1)
+
+        sq.update_data(np.zeros(0, dtype=np.float32))
+        ps.show(2)
         ps.remove_all_structures()

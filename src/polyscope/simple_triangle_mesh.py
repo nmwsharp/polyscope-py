@@ -4,6 +4,7 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3
+from polyscope.device_interop import use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.quantity import ScalarQuantity, ColorQuantity, _register_quantity_type
@@ -84,18 +85,38 @@ class SimpleTriangleMesh(Structure):
         return self.bound_instance.n_faces()
 
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
-        """Update vertex positions. Vertex count must stay the same."""
-        vertices_arr = as_numpy_array(vertices, dtype=np.float32)
-        self.bound_instance.update_vertex_positions(vertices_arr)
+        """Update vertex positions from a host or GPU device array. Vertex count must stay the same."""
+        if use_device_interop_for(vertices):
+            self.get_buffer("vertices").update_data_from_device(vertices, require_same_size=True)
+        else:
+            vertices_arr = as_numpy_array(vertices, dtype=np.float32)
+            if vertices_arr.ndim != 2 or vertices_arr.shape[1] != 3:
+                raise ValueError(
+                    "simple triangle mesh vertices should have shape (N, 3); got " + str(vertices_arr.shape)
+                )
+            self.bound_instance.update_vertex_positions(vertices_arr)
 
     def update_mesh(self, vertices: ArrayLike, faces: ArrayLike) -> None:
-        """Update vertices and faces; counts may change."""
-        vertices_arr = as_numpy_array(vertices, dtype=np.float32)
-        faces_arr = as_numpy_array(faces, dtype=np.int32)
-        self.bound_instance.update_mesh(vertices_arr, faces_arr)
+        """Update vertices and faces from host or GPU device arrays; counts may change."""
+        if use_device_interop_for(vertices) or use_device_interop_for(faces):
+            self.get_buffer("vertices").update_data(vertices)
+            self.get_buffer("faces").update_data(faces)
+        else:
+            vertices_arr = as_numpy_array(vertices, dtype=np.float32)
+            faces_arr = as_numpy_array(faces, dtype=np.int32)
+            if vertices_arr.ndim != 2 or vertices_arr.shape[1] != 3:
+                raise ValueError(
+                    "simple triangle mesh vertices should have shape (N, 3); got " + str(vertices_arr.shape)
+                )
+            if faces_arr.ndim != 2 or faces_arr.shape[1] != 3:
+                raise ValueError("simple triangle mesh faces should have shape (F, 3); got " + str(faces_arr.shape))
+            self.bound_instance.update_mesh(vertices_arr, faces_arr)
 
     def reserve_mesh_capacity(self, n_verts: int, n_faces: int) -> None:
-        """Pre-allocate capacity to avoid reallocations on future updates."""
+        """
+        Reserve capacity so that future calls to update_mesh() do not reallocate. This does not 
+        change the current mesh size, and is optional (otherwise amortized doubling will be used).
+        """
         self.bound_instance.reserve_mesh_capacity(n_verts, n_faces)
 
     # Picking

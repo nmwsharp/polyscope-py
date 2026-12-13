@@ -46,6 +46,16 @@ def is_device_array(arr: Any) -> bool:
     return False
 
 
+def can_use_device_interop() -> bool:
+    """Return True if direct GPU-to-OpenGL interop is available on the active backend."""
+    return psb.get_render_engine_backend_name() in ("openGL3_glfw", "openGL3_egl")
+
+
+def use_device_interop_for(arr: Any) -> bool:
+    """Return True if arr should be uploaded directly via GPU-to-OpenGL interop."""
+    return is_device_array(arr) and can_use_device_interop()
+
+
 def _unpack_array_ptr_result(
     result: tuple[Any, ...],
 ) -> tuple[Any, tuple[int, ...] | None, np.dtype | None, int | None, Any]:

@@ -39,27 +39,30 @@ class TestCUDADeviceInterop(unittest.TestCase):
 
         # Shrink within capacity
         v2 = torch.linspace(0.0, 1.0, 9, dtype=torch.float32, device="cuda").reshape(3, 3)
-        vbuf.update_data_from_device(v2, allow_resize=True)
+        vbuf.update_data_from_device(v2)
         self.assertEqual(mesh.n_vertices(), 3)
         self.assertTrue(np.allclose(vbuf.get_value(1).as_tuple(), v2[1].cpu().numpy()))
 
         # Grow past capacity (unregisters, reallocates, re-registers)
         v3 = torch.linspace(-1.0, 1.0, 36, dtype=torch.float32, device="cuda").reshape(12, 3)
-        vbuf.update_data_from_device(v3, allow_resize=True)
+        vbuf.update_data_from_device(v3)
         self.assertEqual(mesh.n_vertices(), 12)
         self.assertTrue(np.allclose(vbuf.get_value(11).as_tuple(), v3[11].cpu().numpy()))
 
-        # Empty resize (0 elements) and allow_resize=False error
-        vbuf.update_data_from_device(torch.zeros((0, 3), dtype=torch.float32, device="cuda"), allow_resize=True)
+        # Empty resize (0 elements)
+        vbuf.update_data_from_device(torch.zeros((0, 3), dtype=torch.float32, device="cuda"))
         self.assertEqual(mesh.n_vertices(), 0)
-        with self.assertRaises(ValueError):
-            vbuf.update_data_from_device(v1, allow_resize=False)
 
         # Unsigned index buffer accepts int32 device tensors
         f1 = torch.tensor([[0, 1, 2], [1, 2, 3], [0, 2, 3]], dtype=torch.int32, device="cuda")
-        fbuf.update_data_from_device(f1, allow_resize=True)
+        fbuf.update_data_from_device(f1)
         self.assertEqual(mesh.n_faces(), 3)
         self.assertEqual(fbuf.get_value(1).as_tuple(), (1, 2, 3))
+
+        # Resizing a fixed-size buffer raises ValueError
+        pc = ps.register_point_cloud("cuda_pc_fixed", np.zeros((4, 3), dtype=np.float32))
+        with self.assertRaises(ValueError):
+            pc.get_buffer("points").update_data_from_device(v3)
 
     def test_cuda_texture_2d_update(self):
         assert torch is not None
@@ -84,4 +87,38 @@ class TestCUDADeviceInterop(unittest.TestCase):
         sm = ps.register_surface_mesh("cuda_sm", verts, faces)
         self.assertEqual(sm.n_vertices(), 3)
         self.assertEqual(sm.n_faces(), 1)
+        ps.show(2)
+
+    def test_cuda_simple_triangle_mesh_updates(self):
+        assert torch is not None
+        verts0 = np.zeros((4, 3), dtype=np.float32)
+        faces0 = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
+        mesh = ps.register_simple_triangle_mesh("cuda_stm_api", verts0, faces0, edge_width=1.0)
+        vsq = mesh.add_scalar_quantity("vs", np.zeros(4, dtype=np.float32), enabled=True)
+        fcq = mesh.add_color_quantity("fc", np.zeros((2, 3), dtype=np.float32), defined_on="faces")
+        mesh.reserve_mesh_capacity(16, 16)
+        vsq.reserve_capacity(16)
+        fcq.reserve_capacity(16)
+        ps.show(2)
+
+        # Same-size vertex update from GPU
+        v1 = torch.arange(12, dtype=torch.float32, device="cuda").reshape(4, 3)
+        mesh.update_vertex_positions(v1)
+        self.assertTrue(np.allclose(mesh.get_buffer("vertices").get_value(2).as_tuple(), v1[2].cpu().numpy()))
+
+        # Dynamic resize update (GPU verts + GPU faces + GPU quantities)
+        v2 = torch.randn(10, 3, dtype=torch.float32, device="cuda")
+        f2 = torch.tensor([[0, 1, 2], [1, 2, 3], [2, 3, 4]], dtype=torch.int32, device="cuda")
+        mesh.update_mesh(v2, f2)
+        vsq.update_data(torch.linspace(0.0, 1.0, 10, dtype=torch.float32, device="cuda"))
+        fcq.update_data(torch.rand((3, 3), dtype=torch.float32, device="cuda"))
+        self.assertEqual(mesh.n_vertices(), 10)
+        self.assertEqual(mesh.n_faces(), 3)
+        ps.show(2)
+
+        # Trim capacity after GPU updates (verifies CUDA-GL unregister before glBufferData), then grow again
+        mesh.reserve_mesh_capacity(10, 3)
+        vsq.reserve_capacity(10)
+        fcq.reserve_capacity(3)
+        mesh.update_vertex_positions(torch.randn(10, 3, dtype=torch.float32, device="cuda"))
         ps.show(2)

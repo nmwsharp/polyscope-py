@@ -4,13 +4,13 @@ from typing import Any
 import polyscope_bindings as psb
 
 import numpy as np
-from numpy.typing import ArrayLike
 
 from polyscope.common import as_numpy_array
 from polyscope.device_interop import (
     CUDAOpenGLMappedAttributeBuffer,
     CUDAOpenGLMappedTextureBuffer,
     get_device_array_info,
+    use_device_interop_for,
 )
 
 # Per-type GPU attribute layout: ManagedBufferType -> (allowed_dtypes, trailing_shape, elem_nbytes)
@@ -33,35 +33,46 @@ _ATTRIBUTE_BUFFER_SPECS: dict[Any, tuple[tuple[np.dtype, ...], tuple[int, ...], 
 }
 
 # Cache of CUDA<->OpenGL mapped buffers:
-# maps ManagedBuffer uniqueID -> (mapped_buffer, weak_ref, native_gl_id)
+# maps ManagedBufferBase::uniqueID -> (mapped_buffer, native_gl_id)
+# Entries are automatically unregistered via ManagedBufferBase's invalidation callback
+# right before C++ reallocates, releases, or destroys the underlying GPU buffer.
 _mapped_buffer_cache_CUDAOpenGL: dict[
-    int, tuple[CUDAOpenGLMappedAttributeBuffer | CUDAOpenGLMappedTextureBuffer, Any, int]
+    int, tuple[CUDAOpenGLMappedAttributeBuffer | CUDAOpenGLMappedTextureBuffer, int]
 ] = {}
+_invalidation_callback_id: int | None = None
 
 
-def _prune_expired_mapped_buffers_CUDAOpenGL() -> None:
-    """Release cached CUDA<->OpenGL mappings whose underlying C++ ManagedBuffer has been destroyed."""
-    expired = [uid for uid, (_, weak_ref, _) in _mapped_buffer_cache_CUDAOpenGL.items() if not weak_ref.is_valid()]
-    for uid in expired:
-        mapped_buf, _, _ = _mapped_buffer_cache_CUDAOpenGL.pop(uid)
+def _on_device_buffer_invalidated(unique_id: int) -> None:
+    entry = _mapped_buffer_cache_CUDAOpenGL.pop(unique_id, None)
+    if entry is not None:
+        mapped_buf, _ = entry
         try:
             mapped_buf.cleanup()
         except Exception:
             pass
 
 
-def release_all_mapped_buffers_CUDAOpenGL() -> None:
-    """Release all cached CUDA<->OpenGL mapped buffers (called before shutdown / remove_everything)."""
+def _ensure_invalidation_callback_registered() -> None:
+    global _invalidation_callback_id
+    if _invalidation_callback_id is None:
+        _invalidation_callback_id = psb.add_device_buffer_invalidation_callback(_on_device_buffer_invalidated)
+
+
+def _cleanup_on_exit() -> None:
+    global _invalidation_callback_id
+    if _invalidation_callback_id is not None:
+        psb.remove_device_buffer_invalidation_callback(_invalidation_callback_id)
+        _invalidation_callback_id = None
     items = list(_mapped_buffer_cache_CUDAOpenGL.values())
     _mapped_buffer_cache_CUDAOpenGL.clear()
-    for mapped_buf, _, _ in items:
+    for mapped_buf, _ in items:
         try:
             mapped_buf.cleanup()
         except Exception:
             pass
 
 
-atexit.register(release_all_mapped_buffers_CUDAOpenGL)
+atexit.register(_cleanup_on_exit)
 
 
 class ManagedBuffer:
@@ -80,7 +91,7 @@ class ManagedBuffer:
         self.device_buffer_type = self.bound_buffer.get_device_buffer_type()
 
         self.buffer_weak_ref = self.bound_buffer.get_generic_weak_handle()
-        self.uniqueID = self.buffer_weak_ref.get_unique_ID()
+        self.uniqueID = self.bound_buffer.get_unique_id()
 
     def check_ref_still_valid(self) -> None:
         if not self.buffer_weak_ref.is_valid():
@@ -96,17 +107,15 @@ class ManagedBuffer:
 
     def set_capacity(self, new_capacity: int) -> None:
         self.check_ref_still_valid()
-        if new_capacity != self.bound_buffer.capacity():
-            # Unregister CUDA<->GL mapping before glBufferData reallocates the VBO
-            self.release_mapped_buffer_CUDAOpenGL()
         self.bound_buffer.set_capacity(new_capacity)
 
     def resize(self, new_size: int) -> bool:
         self.check_ref_still_valid()
-        if new_size > self.bound_buffer.capacity():
-            # Unregister CUDA<->GL mapping before glBufferData reallocates the VBO
-            self.release_mapped_buffer_CUDAOpenGL()
         return self.bound_buffer.resize(new_size)
+
+    def get_allow_resize(self) -> bool:
+        self.check_ref_still_valid()
+        return self.bound_buffer.get_allow_resize()
 
     def has_device_buffer(self) -> bool:
         self.check_ref_still_valid()
@@ -138,18 +147,26 @@ class ManagedBuffer:
             return self.bound_buffer.get_value(ind, indY)
         return self.bound_buffer.get_value(ind)
 
-    def update_data(self, new_vals: ArrayLike, allow_resize: bool = False) -> None:
+    def update_data(self, new_vals: Any, *, require_same_size: bool = False) -> None:
+        """Update buffer data from a host (NumPy/array-like) or GPU device array."""
         self.check_ref_still_valid()
-        self.update_data_from_host(new_vals, allow_resize=allow_resize)
+        if use_device_interop_for(new_vals):
+            self.update_data_from_device(new_vals, require_same_size=require_same_size)
+        else:
+            self.update_data_from_host(new_vals, require_same_size=require_same_size)
 
-    def update_data_from_host(self, new_vals: ArrayLike, allow_resize: bool = False) -> None:
+    def update_data_from_host(self, new_vals: Any, *, require_same_size: bool = False) -> None:
         self.check_ref_still_valid()
 
         # NOTE: this method calls mark_host_buffer_updated() internally, so there is no need to call it again
         new_vals_arr = as_numpy_array(new_vals)
-        if allow_resize and new_vals_arr.shape[0] > self.bound_buffer.capacity():
-            self.release_mapped_buffer_CUDAOpenGL()
-        self.bound_buffer.update_data(new_vals_arr, allow_resize)
+        if require_same_size and (new_vals_arr.ndim == 0 or new_vals_arr.shape[0] != self.bound_buffer.size()):
+            got = new_vals_arr.shape[0] if new_vals_arr.ndim > 0 else "scalar"
+            raise ValueError(
+                f"Buffer update has wrong size: expected {self.bound_buffer.size()} elements, got {got} "
+                "(size must stay the same)."
+            )
+        self.bound_buffer.update_data(new_vals_arr)
 
     def _validate_device_attribute_array(
         self, arr_shape: tuple[int, ...] | None, arr_dtype: np.dtype | None, arr_nbytes: int | None
@@ -198,23 +215,18 @@ class ManagedBuffer:
 
         return new_size, elem_nbytes
 
-    def update_data_from_device(self, new_vals_device: Any, allow_resize: bool = False) -> None:
+    def update_data_from_device(self, new_vals_device: Any, *, require_same_size: bool = False) -> None:
         self.check_ref_still_valid()
 
         if self.device_buffer_type == psb.DeviceBufferType.attribute:
             _, arr_shape, arr_dtype, arr_nbytes = get_device_array_info(new_vals_device)
             new_size, elem_nbytes = self._validate_device_attribute_array(arr_shape, arr_dtype, arr_nbytes)
 
-            if not allow_resize and new_size != self.bound_buffer.size():
+            if new_size != self.bound_buffer.size() and (require_same_size or not self.bound_buffer.get_allow_resize()):
                 raise ValueError(
-                    f"GPU buffer update has wrong size: expected {self.bound_buffer.size()} elements, got {new_size}. "
-                    "Pass allow_resize=True or resize the buffer first."
+                    f"GPU buffer update has wrong size: expected {self.bound_buffer.size()} elements, got {new_size} "
+                    "(resizing this buffer is not allowed here)."
                 )
-
-            # Unregister any existing CUDA<->GL mapping BEFORE glBufferData reallocates the VBO
-            will_reallocate = (not self.bound_buffer.has_device_buffer()) or (new_size > self.bound_buffer.capacity())
-            if will_reallocate:
-                self.release_mapped_buffer_CUDAOpenGL()
 
             native_id = self.bound_buffer.get_native_render_attribute_buffer_ID_for_overwrite(new_size)
 
@@ -242,20 +254,19 @@ class ManagedBuffer:
     ) -> CUDAOpenGLMappedAttributeBuffer | CUDAOpenGLMappedTextureBuffer:
         cached = _mapped_buffer_cache_CUDAOpenGL.get(self.uniqueID)
         if cached is not None:
-            mapped_buf, _, cached_native_id = cached
+            mapped_buf, cached_native_id = cached
             if cached_native_id == native_id:
                 return mapped_buf
-            # Native GL buffer ID changed (e.g., buffer was released and re-created); re-register
             self.release_mapped_buffer_CUDAOpenGL()
 
-        _prune_expired_mapped_buffers_CUDAOpenGL()
+        _ensure_invalidation_callback_registered()
         if self.device_buffer_type == psb.DeviceBufferType.attribute:
             mapped_buf: CUDAOpenGLMappedAttributeBuffer | CUDAOpenGLMappedTextureBuffer = (
                 CUDAOpenGLMappedAttributeBuffer(native_id, self.device_buffer_type)
             )
         else:
             mapped_buf = CUDAOpenGLMappedTextureBuffer(native_id, self.device_buffer_type)
-        _mapped_buffer_cache_CUDAOpenGL[self.uniqueID] = (mapped_buf, self.buffer_weak_ref, native_id)
+        _mapped_buffer_cache_CUDAOpenGL[self.uniqueID] = (mapped_buf, native_id)
         return mapped_buf
 
     def get_mapped_buffer_CUDAOpenGL(self) -> CUDAOpenGLMappedAttributeBuffer | CUDAOpenGLMappedTextureBuffer:
@@ -268,10 +279,7 @@ class ManagedBuffer:
         return self._get_or_register_mapped_buffer_CUDAOpenGL(native_id)
 
     def release_mapped_buffer_CUDAOpenGL(self) -> None:
-        cached = _mapped_buffer_cache_CUDAOpenGL.pop(self.uniqueID, None)
-        if cached is not None:
-            mapped_buf, _, _ = cached
-            mapped_buf.cleanup()
+        _on_device_buffer_invalidated(self.uniqueID)
 
     def get_texture_native_id(self) -> int:
         self.check_ref_still_valid()

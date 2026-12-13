@@ -33,7 +33,9 @@ void bind_floating_quantities(nb::module_& m) {
 
   bindScalarQuantity<ps::ScalarImageQuantity, ps::ImageQuantity>(m, "ScalarImageQuantity");
 
-  bindColorQuantity<ps::ColorImageQuantity, ps::ImageQuantity>(m, "ColorImageQuantity")
+  // this should really be bindColorQuantity, but currently ColorImageQuantity does not inherit from it
+  // (same below as well)
+  bindQuantity<ps::ColorImageQuantity, ps::ImageQuantity>(m, "ColorImageQuantity")
       .def("set_is_premultiplied", &ps::ColorImageQuantity::setIsPremultiplied)
       .def("get_is_premultiplied", &ps::ColorImageQuantity::getIsPremultiplied);
 
@@ -77,7 +79,7 @@ void bind_floating_quantities(nb::module_& m) {
       .def("set_color", &ps::DepthRenderImageQuantity::setColor, "Set color", nb::rv_policy::reference)
       .def("get_color", &ps::DepthRenderImageQuantity::getColor, "Get color");
 
-  bindColorQuantity<ps::ColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "ColorRenderImageQuantity")
+  bindQuantity<ps::ColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "ColorRenderImageQuantity")
       .def("set_material", &ps::ColorRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
       .def("get_material", &ps::ColorRenderImageQuantity::getMaterial, "Get material");
 
@@ -85,9 +87,9 @@ void bind_floating_quantities(nb::module_& m) {
       .def("set_material", &ps::ScalarRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
       .def("get_material", &ps::ScalarRenderImageQuantity::getMaterial, "Get material");
 
-  bindColorQuantity<ps::RawColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorRenderImageQuantity");
+  bindQuantity<ps::RawColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorRenderImageQuantity");
 
-  bindColorQuantity<ps::RawColorAlphaRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorAlphaRenderImageQuantity")
+  bindQuantity<ps::RawColorAlphaRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorAlphaRenderImageQuantity")
       .def("set_is_premultiplied", &ps::RawColorAlphaRenderImageQuantity::setIsPremultiplied)
       .def("get_is_premultiplied", &ps::RawColorAlphaRenderImageQuantity::getIsPremultiplied);
   

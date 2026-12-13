@@ -47,9 +47,9 @@ void bind_surface_mesh(nb::module_& m) {
   // Vector quantities
   bindVectorQuantity<ps::SurfaceVertexVectorQuantity>(m, "SurfaceVertexVectorQuantity");
   bindVectorQuantity<ps::SurfaceFaceVectorQuantity>(m, "SurfaceFaceVectorQuantity");
-  bindVectorQuantity<ps::SurfaceVertexTangentVectorQuantity>(m, "SurfaceVertexTangentVectorQuantity");
-  bindVectorQuantity<ps::SurfaceFaceTangentVectorQuantity>(m, "SurfaceFaceTangentVectorQuantity");
-  bindVectorQuantity<ps::SurfaceOneFormTangentVectorQuantity>(m, "SurfaceOneFormTangentVectorQuantity");
+  bindTangentVectorQuantity<ps::SurfaceVertexTangentVectorQuantity>(m, "SurfaceVertexTangentVectorQuantity");
+  bindTangentVectorQuantity<ps::SurfaceFaceTangentVectorQuantity>(m, "SurfaceFaceTangentVectorQuantity");
+  bindTangentVectorQuantity<ps::SurfaceOneFormTangentVectorQuantity>(m, "SurfaceOneFormTangentVectorQuantity");
 
 
   // == Main class

@@ -1,10 +1,13 @@
 from typing import Any, Literal, TYPE_CHECKING
 
+import numpy as np
 from numpy.typing import ArrayLike
 
 import polyscope_bindings as psb
 
+from polyscope.common import as_numpy_array
 from polyscope.core import glm2, glm3
+from polyscope.device_interop import use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.managed_buffer import ManagedBuffer
 
@@ -43,6 +46,20 @@ class Quantity:
 class ScalarQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
+
+    def update_data(self, values: ArrayLike) -> None:
+        """Update scalar values from an array (e.g. numpy) or a GPU device array."""
+        if use_device_interop_for(values):
+            self.get_buffer("values").update_data_from_device(values)
+        else:
+            arr = as_numpy_array(values, dtype=np.float32)
+            if arr.ndim != 1:
+                raise ValueError("scalar quantity values should have shape (N,); got " + str(arr.shape))
+            self.bound_instance.update_data(arr)
+
+    def reserve_capacity(self, n: int) -> None:
+        """Set capacity on the underlying values buffer (may grow or trim, must be >= current size)."""
+        self.bound_instance.reserve_capacity(n)
 
     ## Visualization options
 
@@ -121,10 +138,47 @@ class ColorQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
 
+    def update_data(self, values: ArrayLike) -> None:
+        """Update color values from an array (e.g. numpy) or a GPU device array."""
+        if use_device_interop_for(values):
+            self.get_buffer("colors").update_data_from_device(values)
+        elif hasattr(self.bound_instance, "update_data"):
+            arr = as_numpy_array(values, dtype=np.float32)
+            if arr.ndim != 2 or arr.shape[1] != 3:
+                raise ValueError("color quantity values should have shape (N, 3); got " + str(arr.shape))
+            self.bound_instance.update_data(arr)
+        else:
+            self.get_buffer("colors").update_data_from_host(values)
+
+    def reserve_capacity(self, n: int) -> None:
+        """Set capacity on the underlying colors buffer (may grow or trim, must be >= current size)."""
+        if not hasattr(self.bound_instance, "reserve_capacity"):
+            raise RuntimeError(f"color quantity '{self.get_name()}' does not support dynamic size updates")
+        self.bound_instance.reserve_capacity(n)
+
 
 class VectorQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
+
+    def update_data(self, values: ArrayLike) -> None:
+        """Update vector values from an array (e.g. numpy) or a GPU device array."""
+        if use_device_interop_for(values):
+            self.get_buffer("values").update_data_from_device(values)
+        else:
+            arr = as_numpy_array(values, dtype=np.float32)
+            if arr.ndim != 2 or arr.shape[1] not in (2, 3):
+                raise ValueError("vector quantity values should have shape (N, 2) or (N, 3); got " + str(arr.shape))
+            if arr.shape[1] == 2 and hasattr(self.bound_instance, "update_data_2d"):
+                self.bound_instance.update_data_2d(arr)
+            else:
+                self.bound_instance.update_data(arr)
+
+    def reserve_capacity(self, n: int) -> None:
+        """Set capacity on the underlying values buffer (may grow or trim, must be >= current size)."""
+        if not hasattr(self.bound_instance, "reserve_capacity"):
+            raise RuntimeError(f"vector quantity '{self.get_name()}' does not support dynamic size updates")
+        self.bound_instance.reserve_capacity(n)
 
     ## Visualization options
 

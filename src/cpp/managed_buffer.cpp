@@ -27,11 +27,13 @@ nb::class_<ps::render::ManagedBuffer<T>> bind_managed_buffer_T(nb::module_& m, p
       .def("capacity", &ps::render::ManagedBuffer<T>::capacity)
       .def("set_capacity", &ps::render::ManagedBuffer<T>::setCapacity, nb::arg("new_capacity"))
       .def("resize", &ps::render::ManagedBuffer<T>::resize, nb::arg("new_size"))
+      .def("get_allow_resize", &ps::render::ManagedBuffer<T>::getAllowResize)
       .def("has_device_buffer", &ps::render::ManagedBuffer<T>::hasDeviceBuffer)
       .def("get_texture_size", &ps::render::ManagedBuffer<T>::getTextureSize)
       .def("has_data", [](const ps::render::ManagedBuffer<T>& b) { return b.size() > 0; })
       .def("summary_string", &ps::render::ManagedBuffer<T>::summaryString)
       .def("get_device_buffer_type", &ps::render::ManagedBuffer<T>::getDeviceBufferType)
+      .def("get_unique_id", [](const ps::render::ManagedBuffer<T>& s) { return s.uniqueID; })
       .def("get_generic_weak_handle",
            [](ps::render::ManagedBuffer<T>& s) {
              return s.getGenericWeakHandle();
@@ -83,204 +85,88 @@ nb::class_<ps::render::ManagedBuffer<T>> bind_managed_buffer_T(nb::module_& m, p
       ;
 }
 
-// clang-format off
+template <typename T>
+void ensure_update_size(ps::render::ManagedBuffer<T>& s, size_t n, const std::string& dimSuffix = "") {
+  if (n != s.size()) {
+    if (s.getAllowResize()) {
+      s.resize(n);
+    } else {
+      ps::exception("bad update size, should be " + std::to_string(s.size()) + dimSuffix);
+    }
+  }
+}
+
+template <typename T>
+void bind_scalar_buffer(nb::module_& m, ps::ManagedBufferType t) {
+  bind_managed_buffer_T<T>(m, t).def(
+      "update_data",
+      [](ps::render::ManagedBuffer<T>& s, Eigen::Matrix<T, Eigen::Dynamic, 1>& d) {
+        size_t n = static_cast<size_t>(d.rows());
+        ensure_update_size(s, n);
+        std::vector<T> vals(d.data(), d.data() + n);
+        s.setDataHost(vals);
+      },
+      nb::arg("values"));
+}
+
+template <typename GLMT, typename ScalarT, int Dim>
+void bind_vec_buffer(nb::module_& m, ps::ManagedBufferType t) {
+  bind_managed_buffer_T<GLMT>(m, t).def(
+      "update_data",
+      [](ps::render::ManagedBuffer<GLMT>& s, Eigen::Matrix<ScalarT, Eigen::Dynamic, Dim>& d) {
+        size_t n = static_cast<size_t>(d.rows());
+        ensure_update_size(s, n, " x " + std::to_string(Dim));
+        std::vector<GLMT> vals(n);
+        for (size_t i = 0; i < n; i++) {
+          GLMT v;
+          for (int c = 0; c < Dim; c++) v[c] = d(static_cast<Eigen::Index>(i), c);
+          vals[i] = v;
+        }
+        s.setDataHost(vals);
+      },
+      nb::arg("values"));
+}
+
+template <size_t K>
+void bind_arr_vec3_buffer(nb::module_& m, ps::ManagedBufferType t) {
+  using ArrT = std::array<glm::vec3, K>;
+  bind_managed_buffer_T<ArrT>(m, t).def(
+      "update_data",
+      [](ps::render::ManagedBuffer<ArrT>& s, std::array<Eigen::Matrix<float, Eigen::Dynamic, 3>, K>& d) {
+        size_t n = static_cast<size_t>(d[0].rows());
+        for (size_t k = 1; k < K; k++) {
+          if (static_cast<size_t>(d[k].rows()) != n) ps::exception("mismatched array sizes");
+        }
+        ensure_update_size(s, n, " x 3");
+        std::vector<ArrT> vals(n);
+        for (size_t i = 0; i < n; i++) {
+          for (size_t k = 0; k < K; k++) {
+            vals[i][k] = {d[k](static_cast<Eigen::Index>(i), 0), d[k](static_cast<Eigen::Index>(i), 1),
+                          d[k](static_cast<Eigen::Index>(i), 2)};
+          }
+        }
+        s.setDataHost(vals);
+      },
+      nb::arg("values"));
+}
+
 void bind_managed_buffer(nb::module_& m) {
+  m.def("add_device_buffer_invalidation_callback", &ps::render::ManagedBufferBase::addDeviceBufferInvalidationCallback,
+        nb::arg("cb"));
+  m.def("remove_device_buffer_invalidation_callback",
+        &ps::render::ManagedBufferBase::removeDeviceBufferInvalidationCallback, nb::arg("callback_id"));
 
-  // explicit template instantiations
-  
-  bind_managed_buffer_T<float>(m, ps::ManagedBufferType::Float)
-    .def("update_data", [](ps::render::ManagedBuffer<float>& s, Eigen::VectorXf& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()));
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, d(static_cast<Eigen::Index>(i)));
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-  bind_managed_buffer_T<double>(m, ps::ManagedBufferType::Double)
-    .def("update_data", [](ps::render::ManagedBuffer<double>& s, Eigen::VectorXd& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()));
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, d(static_cast<Eigen::Index>(i)));
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-  bind_managed_buffer_T<glm::vec2>(m, ps::ManagedBufferType::Vec2)
-    .def("update_data", [](ps::render::ManagedBuffer<glm::vec2>& s, Eigen::Matrix<float, Eigen::Dynamic, 2>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 2");
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, {d(static_cast<Eigen::Index>(i),0), d(static_cast<Eigen::Index>(i),1)});
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-  bind_managed_buffer_T<glm::vec3>(m, ps::ManagedBufferType::Vec3)
-    .def("update_data", [](ps::render::ManagedBuffer<glm::vec3>& s, Eigen::Matrix<float, Eigen::Dynamic, 3>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 3");
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, {d(static_cast<Eigen::Index>(i),0), d(static_cast<Eigen::Index>(i),1), d(static_cast<Eigen::Index>(i),2)});
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-  bind_managed_buffer_T<glm::vec4>(m, ps::ManagedBufferType::Vec4)
-    .def("update_data", [](ps::render::ManagedBuffer<glm::vec4>& s, Eigen::Matrix<float, Eigen::Dynamic, 4>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size() || d.cols() != 4) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 4");
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, {d(static_cast<Eigen::Index>(i),0), d(static_cast<Eigen::Index>(i),1), d(static_cast<Eigen::Index>(i),2), d(static_cast<Eigen::Index>(i),3)});
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-  
-  bind_managed_buffer_T<std::array<glm::vec3,2>>(m, ps::ManagedBufferType::Arr2Vec3)
-    .def("update_data", [](ps::render::ManagedBuffer<std::array<glm::vec3,2>>& s, std::array<Eigen::Matrix<float, Eigen::Dynamic, 3>,2>& d, bool allowResize) {
-      size_t newSize = static_cast<size_t>(d[0].rows());
-      for(uint32_t k = 0; k < 2; k++) {
-        if (allowResize) {
-          if (static_cast<size_t>(d[k].rows()) != newSize) ps::exception("mismatched array sizes");
-        } else if (static_cast<size_t>(d[k].rows()) != s.size()) {
-          ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 3");
-        }
-      }
-      if (allowResize) s.resize(newSize);
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) {
-        std::array<glm::vec3, 2> val;
-        for(uint32_t k = 0; k < 2; k++) val[k] = {d[k](static_cast<Eigen::Index>(i),0), d[k](static_cast<Eigen::Index>(i),1), d[k](static_cast<Eigen::Index>(i),2)};
-        s.setHostValue(i, val);
-      }
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-
-  bind_managed_buffer_T<std::array<glm::vec3,3>>(m, ps::ManagedBufferType::Arr3Vec3)
-    .def("update_data", [](ps::render::ManagedBuffer<std::array<glm::vec3,3>>& s, std::array<Eigen::Matrix<float, Eigen::Dynamic, 3>,3>& d, bool allowResize) {
-      size_t newSize = static_cast<size_t>(d[0].rows());
-      for(uint32_t k = 0; k < 3; k++) {
-        if (allowResize) {
-          if (static_cast<size_t>(d[k].rows()) != newSize) ps::exception("mismatched array sizes");
-        } else if (static_cast<size_t>(d[k].rows()) != s.size()) {
-          ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 3");
-        }
-      }
-      if (allowResize) s.resize(newSize);
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) {
-        std::array<glm::vec3, 3> val;
-        for(uint32_t k = 0; k < 3; k++) val[k] = {d[k](static_cast<Eigen::Index>(i),0), d[k](static_cast<Eigen::Index>(i),1), d[k](static_cast<Eigen::Index>(i),2)};
-        s.setHostValue(i, val);
-      }
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-  bind_managed_buffer_T<std::array<glm::vec3,4>>(m, ps::ManagedBufferType::Arr4Vec3)
-    .def("update_data", [](ps::render::ManagedBuffer<std::array<glm::vec3,4>>& s, std::array<Eigen::Matrix<float, Eigen::Dynamic, 3>,4>& d, bool allowResize) {
-      size_t newSize = static_cast<size_t>(d[0].rows());
-      for(uint32_t k = 0; k < 4; k++) {
-        if (allowResize) {
-          if (static_cast<size_t>(d[k].rows()) != newSize) ps::exception("mismatched array sizes");
-        } else if (static_cast<size_t>(d[k].rows()) != s.size()) {
-          ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 3");
-        }
-      }
-      if (allowResize) s.resize(newSize);
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) {
-        std::array<glm::vec3, 4> val;
-        for(uint32_t k = 0; k < 4; k++) val[k] = {d[k](static_cast<Eigen::Index>(i),0), d[k](static_cast<Eigen::Index>(i),1), d[k](static_cast<Eigen::Index>(i),2)};
-        s.setHostValue(i, val);
-      }
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-  
-  bind_managed_buffer_T<uint32_t>(m, ps::ManagedBufferType::UInt32)
-    .def("update_data", [](ps::render::ManagedBuffer<uint32_t>& s, Eigen::Matrix<uint32_t, Eigen::Dynamic, 1>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()));
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, d(static_cast<Eigen::Index>(i)));
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-  bind_managed_buffer_T<int32_t>(m, ps::ManagedBufferType::Int32)
-    .def("update_data", [](ps::render::ManagedBuffer<int32_t>& s, Eigen::Matrix<int32_t, Eigen::Dynamic, 1>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()));
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, d(static_cast<Eigen::Index>(i)));
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-  
-  bind_managed_buffer_T<glm::uvec2>(m, ps::ManagedBufferType::UVec2)
-    .def("update_data", [](ps::render::ManagedBuffer<glm::uvec2>& s, Eigen::Matrix<uint32_t, Eigen::Dynamic, 2>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 2");
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, {d(static_cast<Eigen::Index>(i),0), d(static_cast<Eigen::Index>(i),1)});
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-
-  bind_managed_buffer_T<glm::uvec3>(m, ps::ManagedBufferType::UVec3)
-    .def("update_data", [](ps::render::ManagedBuffer<glm::uvec3>& s, Eigen::Matrix<uint32_t, Eigen::Dynamic, 3>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 3");
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, {d(static_cast<Eigen::Index>(i),0), d(static_cast<Eigen::Index>(i),1), d(static_cast<Eigen::Index>(i),2)});
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
-  bind_managed_buffer_T<glm::uvec4>(m, ps::ManagedBufferType::UVec4)
-    .def("update_data", [](ps::render::ManagedBuffer<glm::uvec4>& s, Eigen::Matrix<uint32_t, Eigen::Dynamic, 4>& d, bool allowResize) {
-      if (allowResize) {
-        s.resize(static_cast<size_t>(d.rows()));
-      } else if (static_cast<size_t>(d.rows()) != s.size()) {
-        ps::exception("bad update size, should be " + std::to_string(s.size()) + " x 4");
-      }
-      s.ensureHostBufferPopulated();
-      for(size_t i = 0; i < s.size(); i++) s.setHostValue(i, {d(static_cast<Eigen::Index>(i),0), d(static_cast<Eigen::Index>(i),1), d(static_cast<Eigen::Index>(i),2), d(static_cast<Eigen::Index>(i),3)});
-      s.markHostBufferUpdated();
-    }, nb::arg("values"), nb::arg("allow_resize") = false)
-  ;
-
+  bind_scalar_buffer<float>(m, ps::ManagedBufferType::Float);
+  bind_scalar_buffer<double>(m, ps::ManagedBufferType::Double);
+  bind_vec_buffer<glm::vec2, float, 2>(m, ps::ManagedBufferType::Vec2);
+  bind_vec_buffer<glm::vec3, float, 3>(m, ps::ManagedBufferType::Vec3);
+  bind_vec_buffer<glm::vec4, float, 4>(m, ps::ManagedBufferType::Vec4);
+  bind_arr_vec3_buffer<2>(m, ps::ManagedBufferType::Arr2Vec3);
+  bind_arr_vec3_buffer<3>(m, ps::ManagedBufferType::Arr3Vec3);
+  bind_arr_vec3_buffer<4>(m, ps::ManagedBufferType::Arr4Vec3);
+  bind_scalar_buffer<uint32_t>(m, ps::ManagedBufferType::UInt32);
+  bind_scalar_buffer<int32_t>(m, ps::ManagedBufferType::Int32);
+  bind_vec_buffer<glm::uvec2, uint32_t, 2>(m, ps::ManagedBufferType::UVec2);
+  bind_vec_buffer<glm::uvec3, uint32_t, 3>(m, ps::ManagedBufferType::UVec3);
+  bind_vec_buffer<glm::uvec4, uint32_t, 4>(m, ps::ManagedBufferType::UVec4);
 }
