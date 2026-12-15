@@ -7,6 +7,7 @@ from polyscope.core import glm3
 from polyscope.device_interop import use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
@@ -84,10 +85,18 @@ class SimpleTriangleMesh(Structure):
     def n_faces(self) -> int:
         return self.bound_instance.n_faces()
 
+    @property
+    def vertices(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.vertices)
+
+    @property
+    def faces(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.faces)
+
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
         """Update vertex positions from a numpy-like or CUDA-resident array. Vertex count must stay the same."""
         if use_device_interop_for(vertices):
-            self.get_buffer("vertices").update_data_from_device(vertices, require_same_size=True)
+            self.vertices.update_data_from_device(vertices, require_same_size=True)
         else:
             vertices_arr = as_numpy_array(vertices, dtype=np.float32)
             if vertices_arr.ndim != 2 or vertices_arr.shape[1] != 3:
@@ -99,8 +108,8 @@ class SimpleTriangleMesh(Structure):
     def update_mesh(self, vertices: ArrayLike, faces: ArrayLike) -> None:
         """Update vertices and faces from numpy-like or CUDA-resident arrays; counts may change."""
         if use_device_interop_for(vertices) or use_device_interop_for(faces):
-            self.get_buffer("vertices").update_data(vertices)
-            self.get_buffer("faces").update_data(faces)
+            self.vertices.update_data(vertices)
+            self.faces.update_data(faces)
         else:
             vertices_arr = as_numpy_array(vertices, dtype=np.float32)
             faces_arr = as_numpy_array(faces, dtype=np.int32)

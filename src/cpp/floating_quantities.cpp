@@ -36,6 +36,7 @@ void bind_floating_quantities(nb::module_& m) {
   // this should really be bindColorQuantity, but currently ColorImageQuantity does not inherit from it
   // (same below as well)
   bindQuantity<ps::ColorImageQuantity, ps::ImageQuantity>(m, "ColorImageQuantity")
+      .def_ro("colors", &ps::ColorImageQuantity::colors, nb::rv_policy::reference)
       .def("set_is_premultiplied", &ps::ColorImageQuantity::setIsPremultiplied)
       .def("get_is_premultiplied", &ps::ColorImageQuantity::getIsPremultiplied);
 

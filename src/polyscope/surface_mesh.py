@@ -8,6 +8,7 @@ from polyscope.curve_network import CurveNetwork
 from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import (
     ScalarQuantity,
     ColorQuantity,
@@ -58,12 +59,12 @@ class SurfaceMeshScalarQuantity(ScalarQuantity):
 class SurfaceMeshTextureScalarQuantity(SurfaceMeshScalarQuantity):
     def update_data(self, values: ArrayLike) -> None:
         """Update 2D texture scalar values from a numpy-like or CUDA-resident array of shape (dimY, dimX)."""
-        dimX, dimY, _ = self.get_buffer("values").get_texture_size()
+        dimX, dimY, _ = self.values.get_texture_size()
         if use_device_interop_for(values):
             _, arr_shape, _, _ = get_device_array_info(values)
             if arr_shape is not None and arr_shape != (dimY, dimX):
                 raise ValueError(f"texture scalar quantity values should have shape {(dimY, dimX)}; got {arr_shape}")
-            self.get_buffer("values").update_data_from_device(values)
+            self.values.update_data_from_device(values)
         else:
             arr = as_numpy_array(values, dtype=np.float32)
             check_is_scalar_image(arr)
@@ -87,7 +88,7 @@ class SurfaceMeshTextureColorQuantity(SurfaceMeshColorQuantity):
         """Update 2D texture color values from a numpy-like or CUDA-resident array of shape (dimY, dimX, 3)."""
         # SurfaceTextureColorQuantity stores RGB32F (3-channel) textures, which CUDA-GL image interop does not
         # support directly, so CUDA-resident arrays fall back through as_numpy_array().
-        dimX, dimY, _ = self.get_buffer("colors").get_texture_size()
+        dimX, dimY, _ = self.colors.get_texture_size()
         arr = as_numpy_array(values, dtype=np.float32)
         check_is_image3(arr)
         if arr.shape[:2] != (dimY, dimX):
@@ -222,13 +223,17 @@ class SurfaceMesh(Structure):
     def n_corners(self) -> int:
         return self.bound_instance.n_corners()
 
+    @property
+    def vertex_positions(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.vertex_positions)
+
     # Update
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
         """Update vertex positions from a numpy-like or CUDA-resident array. Vertex count must stay the same."""
         if use_device_interop_for(vertices):
             _, arr_shape, _, _ = get_device_array_info(vertices)
             if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:
-                self.get_buffer("vertexPositions").update_data_from_device(vertices, require_same_size=True)
+                self.vertex_positions.update_data_from_device(vertices, require_same_size=True)
                 return
 
         vertices_arr = as_numpy_array(vertices, dtype=np.float32)

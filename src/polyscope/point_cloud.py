@@ -7,6 +7,7 @@ from polyscope.core import glm3
 from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import (
     ScalarQuantity,
     ColorQuantity,
@@ -120,6 +121,10 @@ class PointCloud(Structure):
     def get_point_render_mode(self) -> str:
         return from_enum(self.bound_instance.get_point_render_mode())
 
+    @property
+    def points(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.points)
+
     # Update
     def update_point_positions(self, points: ArrayLike) -> None:
         """
@@ -134,7 +139,7 @@ class PointCloud(Structure):
                         f"PointCloud update_point_positions() size mismatch: expected {self.n_points()} points, "
                         f"got {arr_shape[0]}. Use update_points() to change the number of points."
                     )
-                self.get_buffer("points").update_data_from_device(points, require_same_size=True)
+                self.points.update_data_from_device(points, require_same_size=True)
                 return
 
         points_arr = as_numpy_array(points, dtype=np.float32)
@@ -161,7 +166,7 @@ class PointCloud(Structure):
                 if arr_shape is not None and len(arr_shape) == 2 and arr_shape[0] == self.n_points():
                     self.update_point_positions(points)
                     return
-                self.get_buffer("points").update_data_from_device(points)
+                self.points.update_data_from_device(points)
                 return
 
         points_arr = as_numpy_array(points, dtype=np.float32)

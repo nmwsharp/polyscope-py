@@ -30,6 +30,7 @@ void bind_point_cloud(nb::module_& m) {
   bindStructure<ps::PointCloud>(m, "PointCloud")
 
     // basics
+    .def_ro("points", &ps::PointCloud::points, nb::rv_policy::reference)
     .def("update_point_positions", &ps::PointCloud::updatePointPositions<Eigen::MatrixXf>, "Update point positions")
     .def("update_point_positions2D", &ps::PointCloud::updatePointPositions2D<Eigen::MatrixXf>, "Update point positions")
     .def("update_points", &ps::PointCloud::updatePoints<Eigen::MatrixXf>, "Update points (count may change)")

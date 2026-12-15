@@ -7,6 +7,7 @@ from polyscope.core import glm3
 from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
@@ -142,6 +143,14 @@ class CurveNetwork(Structure):
         return self.bound_instance.n_edges()
 
     # Update
+    @property
+    def node_positions(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.node_positions)
+
+    @property
+    def edge_inds(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.edge_inds)
+
     def update_node_positions(self, nodes: ArrayLike) -> None:
         """
         Update node positions from a numpy-like or CUDA-resident array. Node count must stay the same
@@ -155,7 +164,7 @@ class CurveNetwork(Structure):
                         f"CurveNetwork update_node_positions() size mismatch: expected {self.n_nodes()} nodes, "
                         f"got {arr_shape[0]}. Use update_curve_network() to change node or edge counts."
                     )
-                self.get_buffer("nodePositions").update_data_from_device(nodes, require_same_size=True)
+                self.node_positions.update_data_from_device(nodes, require_same_size=True)
                 return
 
         nodes_arr = as_numpy_array(nodes, dtype=np.float32)
@@ -190,7 +199,7 @@ class CurveNetwork(Structure):
             )
         is_segments = isinstance(edges, str) and edges == "segments"
 
-        # 1. Update nodePositions (3D GPU fast path, else host 2D/3D)
+        # 1. Update node_positions (3D CUDA fast path, else numpy-like 2D/3D)
         nodes_dev = False
         if use_device_interop_for(nodes):
             _, n_shape, _, _ = get_device_array_info(nodes)
@@ -198,7 +207,7 @@ class CurveNetwork(Structure):
                 nodes_dev = True
                 if is_segments and n_shape is not None and len(n_shape) == 2 and n_shape[0] % 2 != 0:
                     raise ValueError("curve network 'segments' mode requires an even number of nodes")
-                self.get_buffer("nodePositions").update_data_from_device(nodes)
+                self.node_positions.update_data_from_device(nodes)
 
         if not nodes_dev:
             nodes_arr = as_numpy_array(nodes, dtype=np.float32)
@@ -207,20 +216,20 @@ class CurveNetwork(Structure):
                 raise ValueError("curve network 'segments' mode requires an even number of nodes")
             if nodes_arr.shape[1] == 2:
                 nodes_arr = np.column_stack((nodes_arr, np.zeros(nodes_arr.shape[0], dtype=np.float32)))
-            self.get_buffer("nodePositions").update_data_from_host(nodes_arr)
+            self.node_positions.update_data_from_host(nodes_arr)
 
-        # 2. Update edgeInds (preset via transform feedback, GPU fast path, or host)
+        # 2. Update edge_inds (preset via transform feedback, CUDA fast path, or numpy-like)
         if isinstance(edges, str):
             preset_funcs[edges]()
         elif use_device_interop_for(edges):
-            self.get_buffer("edgeInds").update_data_from_device(edges)
+            self.edge_inds.update_data_from_device(edges)
         else:
             edges_arr = as_numpy_array(edges, dtype=np.int32)
             if edges_arr.ndim != 2 or edges_arr.shape[1] != 2:
                 raise ValueError("curve network edges should have shape (N_edge, 2); shape is " + str(edges_arr.shape))
             if edges_arr.size > 0 and (edges_arr.min() < 0 or edges_arr.max() >= self.n_nodes()):
                 raise ValueError(f"curve network edge index out of bounds for {self.n_nodes()} nodes")
-            self.get_buffer("edgeInds").update_data_from_host(edges_arr.astype(np.uint32, copy=False))
+            self.edge_inds.update_data_from_host(edges_arr.astype(np.uint32, copy=False))
 
     def reserve_curve_network_capacity(self, n_nodes: int, n_edges: int) -> None:
         """
