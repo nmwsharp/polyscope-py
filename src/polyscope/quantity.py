@@ -58,7 +58,10 @@ class ScalarQuantity(Quantity):
             self.bound_instance.update_data(arr)
 
     def reserve_capacity(self, n: int) -> None:
-        """Set capacity on the underlying values buffer (may grow or trim, must be >= current size)."""
+        """
+        Reserve capacity so that future calls to update_data() do not reallocate. This does not
+        change the current data size, and is optional (otherwise amortized doubling will be used).
+        """
         self.bound_instance.reserve_capacity(n)
 
     ## Visualization options
@@ -151,7 +154,10 @@ class ColorQuantity(Quantity):
             self.get_buffer("colors").update_data_from_host(values)
 
     def reserve_capacity(self, n: int) -> None:
-        """Set capacity on the underlying colors buffer (may grow or trim, must be >= current size)."""
+        """
+        Reserve capacity so that future calls to update_data() do not reallocate. This does not
+        change the current data size, and is optional (otherwise amortized doubling will be used).
+        """
         if not hasattr(self.bound_instance, "reserve_capacity"):
             raise RuntimeError(f"color quantity '{self.get_name()}' does not support dynamic size updates")
         self.bound_instance.reserve_capacity(n)
@@ -175,7 +181,10 @@ class VectorQuantity(Quantity):
                 self.bound_instance.update_data(arr)
 
     def reserve_capacity(self, n: int) -> None:
-        """Set capacity on the underlying values buffer (may grow or trim, must be >= current size)."""
+        """
+        Reserve capacity so that future calls to update_data() do not reallocate. This does not
+        change the current data size, and is optional (otherwise amortized doubling will be used).
+        """
         if not hasattr(self.bound_instance, "reserve_capacity"):
             raise RuntimeError(f"vector quantity '{self.get_name()}' does not support dynamic size updates")
         self.bound_instance.reserve_capacity(n)
@@ -216,6 +225,23 @@ class VectorQuantity(Quantity):
 class ParameterizationQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
+
+    def update_data(self, values: ArrayLike) -> None:
+        """Update parameterization coordinates from an array (e.g. numpy) or a GPU device array."""
+        if use_device_interop_for(values):
+            self.get_buffer("coords").update_data_from_device(values)
+        else:
+            arr = as_numpy_array(values, dtype=np.float32)
+            if arr.ndim != 2 or arr.shape[1] != 2:
+                raise ValueError("parameterization quantity values should have shape (N, 2); got " + str(arr.shape))
+            self.bound_instance.update_coords(arr)
+
+    def reserve_capacity(self, n: int) -> None:
+        """
+        Reserve capacity so that future calls to update_data() do not reallocate. This does not
+        change the current data size, and is optional (otherwise amortized doubling will be used).
+        """
+        self.bound_instance.reserve_capacity(n)
 
     ## Visualization options
 

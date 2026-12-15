@@ -308,3 +308,37 @@ class TestPointCloud(unittest.TestCase):
         ps.show(3)
 
         ps.remove_all_structures()
+
+    def test_dynamic_resize(self):
+        p = ps.register_point_cloud("pc_dyn", self.generate_points(5))
+        p.reserve_point_capacity(16)
+        sq = p.add_scalar_quantity("s", np.zeros(5, dtype=np.float32), enabled=True)
+        cq = p.add_color_quantity("c", np.zeros((5, 3), dtype=np.float32))
+        vq = p.add_vector_quantity("v", np.zeros((5, 3), dtype=np.float32), enabled=True)
+        pq = p.add_parameterization_quantity("uv", np.zeros((5, 2), dtype=np.float32))
+        ps.show(2)
+
+        with self.assertRaisesRegex(ValueError, "update_points"):
+            p.update_point_positions(self.generate_points(20))
+
+        # Grow past capacity, verify stale-quantity check, then update quantities
+        p.update_points(self.generate_points(20))
+        self.assertEqual(p.n_points(), 20)
+        with self.assertRaises(RuntimeError):
+            ps.show(1)
+
+        sq.update_data(np.random.rand(20).astype(np.float32))
+        cq.update_data(np.random.rand(20, 3).astype(np.float32))
+        vq.update_data(np.random.rand(20, 3).astype(np.float32))
+        pq.update_data(np.random.rand(20, 2).astype(np.float32))
+        ps.show(2)
+
+        # Shrink to empty and grow back
+        p.update_points(np.zeros((0, 3), dtype=np.float32))
+        sq.update_data(np.zeros(0, dtype=np.float32))
+        cq.update_data(np.zeros((0, 3), dtype=np.float32))
+        vq.update_data(np.zeros((0, 3), dtype=np.float32))
+        pq.update_data(np.zeros((0, 2), dtype=np.float32))
+        ps.show(2)
+
+        ps.remove_all_structures()

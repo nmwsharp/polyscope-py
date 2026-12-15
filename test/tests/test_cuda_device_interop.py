@@ -60,9 +60,11 @@ class TestCUDADeviceInterop(unittest.TestCase):
         self.assertEqual(fbuf.get_value(1).as_tuple(), (1, 2, 3))
 
         # Resizing a fixed-size buffer raises ValueError
-        pc = ps.register_point_cloud("cuda_pc_fixed", np.zeros((4, 3), dtype=np.float32))
+        sm = ps.register_surface_mesh(
+            "cuda_sm_fixed", np.zeros((4, 3), dtype=np.float32), np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
+        )
         with self.assertRaises(ValueError):
-            pc.get_buffer("points").update_data_from_device(v3)
+            sm.get_buffer("vertexPositions").update_data_from_device(v3)
 
     def test_cuda_texture_2d_update(self):
         assert torch is not None
@@ -121,4 +123,53 @@ class TestCUDADeviceInterop(unittest.TestCase):
         vsq.reserve_capacity(10)
         fcq.reserve_capacity(3)
         mesh.update_vertex_positions(torch.randn(10, 3, dtype=torch.float32, device="cuda"))
+        ps.show(2)
+
+    def test_cuda_point_cloud_updates(self):
+        assert torch is not None
+        pc = ps.register_point_cloud("cuda_pc_api", np.zeros((4, 3), dtype=np.float32))
+        sq = pc.add_scalar_quantity("s", np.zeros(4, dtype=np.float32), enabled=True)
+        cq = pc.add_color_quantity("c", np.zeros((4, 3), dtype=np.float32))
+        vq = pc.add_vector_quantity("v", np.zeros((4, 3), dtype=np.float32), enabled=True)
+        pq = pc.add_parameterization_quantity("uv", np.zeros((4, 2), dtype=np.float32))
+        pc.reserve_point_capacity(16)
+        sq.reserve_capacity(16)
+        cq.reserve_capacity(16)
+        vq.reserve_capacity(16)
+        pq.reserve_capacity(16)
+        ps.show(2)
+
+        # Same-size GPU update
+        p1 = torch.arange(12, dtype=torch.float32, device="cuda").reshape(4, 3)
+        pc.update_point_positions(p1)
+        self.assertTrue(np.allclose(pc.get_buffer("points").get_value(2).as_tuple(), p1[2].cpu().numpy()))
+        pc.update_points(p1)
+
+        # Changing count via update_point_positions raises ValueError
+        p2 = torch.randn(24, 3, dtype=torch.float32, device="cuda")
+        with self.assertRaisesRegex(ValueError, "update_points"):
+            pc.update_point_positions(p2)
+
+        # Grow past reserved capacity (GPU points + GPU quantities)
+        pc.update_points(p2)
+        sq.update_data(torch.linspace(0.0, 1.0, 24, dtype=torch.float32, device="cuda"))
+        cq.update_data(torch.rand((24, 3), dtype=torch.float32, device="cuda"))
+        vq.update_data(torch.randn((24, 3), dtype=torch.float32, device="cuda"))
+        pq.update_data(torch.rand((24, 2), dtype=torch.float32, device="cuda"))
+        self.assertEqual(pc.n_points(), 24)
+        ps.show(2)
+
+        # Shrink & trim capacity, then update again
+        p3 = torch.randn(6, 3, dtype=torch.float32, device="cuda")
+        pc.update_points(p3)
+        sq.update_data(torch.linspace(0.0, 1.0, 6, dtype=torch.float32, device="cuda"))
+        cq.update_data(torch.rand((6, 3), dtype=torch.float32, device="cuda"))
+        vq.update_data(torch.randn((6, 3), dtype=torch.float32, device="cuda"))
+        pq.update_data(torch.rand((6, 2), dtype=torch.float32, device="cuda"))
+        pc.reserve_point_capacity(6)
+        sq.reserve_capacity(6)
+        cq.reserve_capacity(6)
+        vq.reserve_capacity(6)
+        pq.reserve_capacity(6)
+        pc.update_point_positions(torch.randn(6, 3, dtype=torch.float32, device="cuda"))
         ps.show(2)
