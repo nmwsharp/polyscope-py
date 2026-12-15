@@ -35,15 +35,34 @@ class TestFloatingQuantities(unittest.TestCase):
         values = np.array([7, -42, 123456])
 
         # explicit positions and values, free-floating and attached to a structure
-        ps.add_integer_label_quantity(
+        lq = ps.add_integer_label_quantity(
             "labels", positions, values, enabled=True, color=(1, 0, 0), background_color=(0, 0, 0, 0.5), size=1.5
         )
         with self.assertRaises(ValueError):
             ps.add_integer_label_quantity("bad labels", positions, [1, 2])
         cloud = ps.register_point_cloud("cloud", positions)
         cloud.add_integer_label_quantity("cloud labels", positions, values, enabled=True)
+        ps.show(2)
 
-        ps.show(3)
+        # same-size and dynamic-size updates
+        lq.reserve_capacity(8)
+        lq.update_positions(positions + 0.5)
+        lq.update_values(np.array([10, 20, 30]))
+        with self.assertRaises(ValueError):
+            lq.update_positions(np.zeros((5, 3), dtype=np.float32))
+        with self.assertRaises(ValueError):
+            lq.update_values(np.zeros(5, dtype=np.int32))
+        lq.update_data(np.ones((12, 3), dtype=np.float32), np.arange(12, dtype=np.int32))
+        self.assertEqual(lq.n_labels(), 12)
+        ps.show(2)
+        lq.update_data(np.zeros((0, 3), dtype=np.float32), np.zeros(0, dtype=np.int32))
+        self.assertEqual(lq.n_labels(), 0)
+        ps.show(2)
+
+        # IndexLabelQuantity rejects explicit data updates
+        idx_lq = cloud.add_index_labels()
+        with self.assertRaises(RuntimeError):
+            idx_lq.update_data(positions, values)
 
         # slice planes cull the labels
         ps.add_scene_slice_plane().set_draw_plane(True)
