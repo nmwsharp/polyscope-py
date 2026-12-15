@@ -5,6 +5,7 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3
 from polyscope.curve_network import CurveNetwork
+from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.quantity import (
@@ -55,6 +56,21 @@ class SurfaceMeshScalarQuantity(ScalarQuantity):
 
 
 class SurfaceMeshTextureScalarQuantity(SurfaceMeshScalarQuantity):
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D texture scalar values from a numpy-like or CUDA-resident array of shape (dimY, dimX)."""
+        dimX, dimY, _ = self.get_buffer("values").get_texture_size()
+        if use_device_interop_for(values):
+            _, arr_shape, _, _ = get_device_array_info(values)
+            if arr_shape is not None and arr_shape != (dimY, dimX):
+                raise ValueError(f"texture scalar quantity values should have shape {(dimY, dimX)}; got {arr_shape}")
+            self.get_buffer("values").update_data_from_device(values)
+        else:
+            arr = as_numpy_array(values, dtype=np.float32)
+            check_is_scalar_image(arr)
+            if arr.shape != (dimY, dimX):
+                raise ValueError(f"texture scalar quantity values should have shape {(dimY, dimX)}; got {arr.shape}")
+            self.bound_instance.update_data(arr.flatten())
+
     def set_filter_mode(self, val: Literal["linear", "nearest"] | str) -> None:
         self.bound_instance.set_filter_mode(to_enum(psb.FilterMode, val))
 
@@ -67,6 +83,17 @@ class SurfaceMeshColorQuantity(ColorQuantity):
 
 
 class SurfaceMeshTextureColorQuantity(SurfaceMeshColorQuantity):
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D texture color values from a numpy-like or CUDA-resident array of shape (dimY, dimX, 3)."""
+        # SurfaceTextureColorQuantity stores RGB32F (3-channel) textures, which CUDA-GL image interop does not
+        # support directly, so CUDA-resident arrays fall back through as_numpy_array().
+        dimX, dimY, _ = self.get_buffer("colors").get_texture_size()
+        arr = as_numpy_array(values, dtype=np.float32)
+        check_is_image3(arr)
+        if arr.shape[:2] != (dimY, dimX):
+            raise ValueError(f"texture color quantity values should have shape {(dimY, dimX, 3)}; got {arr.shape}")
+        self.bound_instance.update_data(arr.reshape(-1, 3))
+
     def set_filter_mode(self, val: Literal["linear", "nearest"] | str) -> None:
         self.bound_instance.set_filter_mode(to_enum(psb.FilterMode, val))
 
@@ -197,7 +224,14 @@ class SurfaceMesh(Structure):
 
     # Update
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
-        vertices_arr = as_numpy_array(vertices)
+        """Update vertex positions from a numpy-like or CUDA-resident array. Vertex count must stay the same."""
+        if use_device_interop_for(vertices):
+            _, arr_shape, _, _ = get_device_array_info(vertices)
+            if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:
+                self.get_buffer("vertexPositions").update_data_from_device(vertices, require_same_size=True)
+                return
+
+        vertices_arr = as_numpy_array(vertices, dtype=np.float32)
         self.check_shape(vertices_arr)
 
         if vertices_arr.shape[1] == 3:

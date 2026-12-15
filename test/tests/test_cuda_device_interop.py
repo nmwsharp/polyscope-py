@@ -230,3 +230,35 @@ class TestCUDADeviceInterop(unittest.TestCase):
         self.assertEqual(cn.n_edges(), 3)
         self.assertEqual(cn.get_buffer("edgeInds").get_value(2).as_tuple(), (4, 5))
         ps.show(2)
+
+    def test_cuda_surface_mesh_updates(self):
+        assert torch is not None
+        verts0 = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], dtype=np.float32)
+        faces0 = np.array([[0, 1, 2], [0, 2, 3]], dtype=np.int32)
+        sm = ps.register_surface_mesh("cuda_sm_updates", verts0, faces0)
+        vsq = sm.add_scalar_quantity("vs", np.zeros(4, dtype=np.float32), enabled=True)
+        vcq = sm.add_color_quantity("vc", np.zeros((4, 3), dtype=np.float32))
+        pq = sm.add_parameterization_quantity("uv", np.zeros((4, 2), dtype=np.float32))
+        tsq = sm.add_scalar_quantity("ts", np.zeros((8, 6), dtype=np.float32), defined_on="texture", param_name="uv")
+        tcq = sm.add_color_quantity("tc", np.zeros((8, 6, 3), dtype=np.float32), defined_on="texture", param_name="uv")
+        vvq = sm.add_vector_quantity("vv", np.zeros((4, 3), dtype=np.float32), enabled=True)
+        bx = np.tile(np.array([1.0, 0.0, 0.0], dtype=np.float32), (2, 1))
+        by = np.tile(np.array([0.0, 1.0, 0.0], dtype=np.float32), (2, 1))
+        ftq = sm.add_tangent_vector_quantity("ft", np.zeros((2, 2), dtype=np.float32), bx, by, defined_on="faces")
+        ps.show(2)
+
+        v1 = torch.tensor([[0, 0, 1], [2, 0, 1], [2, 2, 1], [0, 2, 1]], dtype=torch.float32, device="cuda")
+        sm.update_vertex_positions(v1)
+        vsq.update_data(torch.linspace(0.0, 1.0, 4, dtype=torch.float32, device="cuda"))
+        vcq.update_data(torch.rand((4, 3), dtype=torch.float32, device="cuda"))
+        pq.update_data(torch.rand((4, 2), dtype=torch.float32, device="cuda"))
+        tsq.update_data(torch.rand((8, 6), dtype=torch.float32, device="cuda"))
+        tcq.update_data(torch.rand((8, 6, 3), dtype=torch.float32, device="cuda"))
+        vvq.update_data(torch.randn((4, 3), dtype=torch.float32, device="cuda"))
+        ftq.update_data(torch.randn((2, 2), dtype=torch.float32, device="cuda"))
+        ps.show(2)
+
+        self.assertTrue(np.allclose(sm.get_buffer("vertexPositions").get_value(2).as_tuple(), (2.0, 2.0, 1.0)))
+        self.assertTrue(np.allclose(sm.get_buffer("faceCenters").get_value(0).as_tuple(), (4.0 / 3.0, 2.0 / 3.0, 1.0)))
+        with self.assertRaises(ValueError):
+            sm.update_vertex_positions(torch.randn(5, 3, dtype=torch.float32, device="cuda"))
