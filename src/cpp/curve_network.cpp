@@ -36,6 +36,27 @@ void bind_curve_network(nb::module_& m) {
     // basics
     .def("update_node_positions", &ps::CurveNetwork::updateNodePositions<Eigen::MatrixXf>, "Update node positions")
     .def("update_node_positions2D", &ps::CurveNetwork::updateNodePositions2D<Eigen::MatrixXf>, "Update node positions")
+    .def("update_curve_network", &ps::CurveNetwork::updateCurveNetwork<Eigen::MatrixXf, Eigen::MatrixXi>,
+         nb::arg("nodes"), nb::arg("edges"), "Update curve network nodes and edges (counts may change)")
+    .def("update_curve_network2D", &ps::CurveNetwork::updateCurveNetwork2D<Eigen::MatrixXf, Eigen::MatrixXi>,
+         nb::arg("nodes"), nb::arg("edges"), "Update 2D curve network nodes and edges (counts may change)")
+    .def("update_curve_network_line", &ps::CurveNetwork::updateCurveNetworkLine<Eigen::MatrixXf>,
+         nb::arg("nodes"), "Update curve network nodes with line connectivity")
+    .def("update_curve_network_line2D", &ps::CurveNetwork::updateCurveNetworkLine2D<Eigen::MatrixXf>,
+         nb::arg("nodes"), "Update 2D curve network nodes with line connectivity")
+    .def("update_curve_network_loop", &ps::CurveNetwork::updateCurveNetworkLoop<Eigen::MatrixXf>,
+         nb::arg("nodes"), "Update curve network nodes with loop connectivity")
+    .def("update_curve_network_loop2D", &ps::CurveNetwork::updateCurveNetworkLoop2D<Eigen::MatrixXf>,
+         nb::arg("nodes"), "Update 2D curve network nodes with loop connectivity")
+    .def("update_curve_network_segments", &ps::CurveNetwork::updateCurveNetworkSegments<Eigen::MatrixXf>,
+         nb::arg("nodes"), "Update curve network nodes with segment connectivity")
+    .def("update_curve_network_segments2D", &ps::CurveNetwork::updateCurveNetworkSegments2D<Eigen::MatrixXf>,
+         nb::arg("nodes"), "Update 2D curve network nodes with segment connectivity")
+    .def("set_edges_line", &ps::CurveNetwork::setEdgesLine, "Set line edge connectivity on-device")
+    .def("set_edges_loop", &ps::CurveNetwork::setEdgesLoop, "Set loop edge connectivity on-device")
+    .def("set_edges_segments", &ps::CurveNetwork::setEdgesSegments, "Set segments edge connectivity on-device")
+    .def("reserve_curve_network_capacity", &ps::CurveNetwork::reserveCurveNetworkCapacity,
+         nb::arg("n_nodes"), nb::arg("n_edges"), "Reserve curve network capacity")
     .def("n_nodes", &ps::CurveNetwork::nNodes, "# nodes")
     .def("n_edges", &ps::CurveNetwork::nEdges, "# edges")
 

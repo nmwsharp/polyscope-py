@@ -202,6 +202,31 @@ class TestCUDADeviceInterop(unittest.TestCase):
         expected_mid = 0.5 * (n1[1] + n1[2]).cpu().numpy()
         self.assertTrue(np.allclose(cn.get_buffer("edgeCenters").get_value(1).as_tuple(), expected_mid))
 
-        # Size mismatch raises ValueError
-        with self.assertRaises(ValueError):
+        # Size mismatch raises ValueError directing to update_curve_network
+        with self.assertRaisesRegex(ValueError, "update_curve_network"):
             cn.update_node_positions(torch.randn(8, 3, dtype=torch.float32, device="cuda"))
+
+        # Dynamic resize on GPU (nodes + edges + quantities)
+        cn.reserve_curve_network_capacity(16, 16)
+        n2 = torch.randn(10, 3, dtype=torch.float32, device="cuda")
+        e2 = torch.tensor([[i, i + 1] for i in range(9)], dtype=torch.int32, device="cuda")
+        cn.update_curve_network(n2, e2)
+        nsq.update_data(torch.linspace(0.0, 1.0, 10, dtype=torch.float32, device="cuda"))
+        esq.update_data(torch.linspace(0.0, 1.0, 9, dtype=torch.float32, device="cuda"))
+        ncq.update_data(torch.rand((10, 3), dtype=torch.float32, device="cuda"))
+        ecq.update_data(torch.rand((9, 3), dtype=torch.float32, device="cuda"))
+        nvq.update_data(torch.randn((10, 3), dtype=torch.float32, device="cuda"))
+        evq.update_data(torch.randn((9, 3), dtype=torch.float32, device="cuda"))
+        self.assertEqual(cn.n_nodes(), 10)
+        self.assertEqual(cn.n_edges(), 9)
+        ps.show(2)
+
+        # Implicit edge presets on GPU (constructed via transform feedback)
+        cn.remove_all_quantities()
+        cn.update_curve_network(torch.randn(6, 3, dtype=torch.float32, device="cuda"), "loop")
+        self.assertEqual(cn.n_edges(), 6)
+        self.assertEqual(cn.get_buffer("edgeInds").get_value(5).as_tuple(), (5, 0))
+        cn.update_curve_network(torch.randn(6, 3, dtype=torch.float32, device="cuda"), "segments")
+        self.assertEqual(cn.n_edges(), 3)
+        self.assertEqual(cn.get_buffer("edgeInds").get_value(2).as_tuple(), (4, 5))
+        ps.show(2)

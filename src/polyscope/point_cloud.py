@@ -123,7 +123,7 @@ class PointCloud(Structure):
     # Update
     def update_point_positions(self, points: ArrayLike) -> None:
         """
-        Update point positions from a host or GPU device array. Point count must stay the same
+        Update point positions from a numpy-like or CUDA-resident array. Point count must stay the same
         (use `update_points()` to change the number of points).
         """
         if use_device_interop_for(points):
@@ -154,7 +154,7 @@ class PointCloud(Structure):
             raise ValueError("bad point cloud shape")
 
     def update_points(self, points: ArrayLike) -> None:
-        """Update point positions from a host or GPU device array; point count may change."""
+        """Update point positions from a numpy-like or CUDA-resident array; point count may change."""
         if use_device_interop_for(points):
             _, arr_shape, _, _ = get_device_array_info(points)
             if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:

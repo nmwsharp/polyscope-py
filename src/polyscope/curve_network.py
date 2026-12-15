@@ -143,15 +143,29 @@ class CurveNetwork(Structure):
 
     # Update
     def update_node_positions(self, nodes: ArrayLike) -> None:
-        """Update node positions from a host or GPU device array. Node count must stay the same."""
+        """
+        Update node positions from a numpy-like or CUDA-resident array. Node count must stay the same
+        (use `update_curve_network()` to change node or edge counts).
+        """
         if use_device_interop_for(nodes):
             _, arr_shape, _, _ = get_device_array_info(nodes)
             if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:
+                if arr_shape is not None and len(arr_shape) == 2 and arr_shape[0] != self.n_nodes():
+                    raise ValueError(
+                        f"CurveNetwork update_node_positions() size mismatch: expected {self.n_nodes()} nodes, "
+                        f"got {arr_shape[0]}. Use update_curve_network() to change node or edge counts."
+                    )
                 self.get_buffer("nodePositions").update_data_from_device(nodes, require_same_size=True)
                 return
 
         nodes_arr = as_numpy_array(nodes, dtype=np.float32)
         self.check_shape(nodes_arr)
+
+        if nodes_arr.shape[0] != self.n_nodes():
+            raise ValueError(
+                f"CurveNetwork update_node_positions() size mismatch: expected {self.n_nodes()} nodes, "
+                f"got {nodes_arr.shape[0]}. Use update_curve_network() to change node or edge counts."
+            )
 
         if nodes_arr.shape[1] == 3:
             self.bound_instance.update_node_positions(nodes_arr)
@@ -159,6 +173,61 @@ class CurveNetwork(Structure):
             self.bound_instance.update_node_positions2D(nodes_arr)
         else:
             raise ValueError("bad node shape")
+
+    def update_curve_network(
+        self, nodes: ArrayLike, edges: ArrayLike | Literal["line", "loop", "segments"] | str
+    ) -> None:
+        """Update nodes and edges from numpy-like or CUDA-resident arrays (or 'line'/'loop'/'segments'); counts may change."""
+        preset_funcs = {
+            "line": self.bound_instance.set_edges_line,
+            "loop": self.bound_instance.set_edges_loop,
+            "segments": self.bound_instance.set_edges_segments,
+        }
+
+        if isinstance(edges, str) and edges not in preset_funcs:
+            raise ValueError(
+                "bad edges setting, must either be an array or one of ['line', 'loop', 'segments'], got " + str(edges)
+            )
+        is_segments = isinstance(edges, str) and edges == "segments"
+
+        # 1. Update nodePositions (3D GPU fast path, else host 2D/3D)
+        nodes_dev = False
+        if use_device_interop_for(nodes):
+            _, n_shape, _, _ = get_device_array_info(nodes)
+            if n_shape is None or len(n_shape) != 2 or n_shape[1] != 2:
+                nodes_dev = True
+                if is_segments and n_shape is not None and len(n_shape) == 2 and n_shape[0] % 2 != 0:
+                    raise ValueError("curve network 'segments' mode requires an even number of nodes")
+                self.get_buffer("nodePositions").update_data_from_device(nodes)
+
+        if not nodes_dev:
+            nodes_arr = as_numpy_array(nodes, dtype=np.float32)
+            self.check_shape(nodes_arr)
+            if is_segments and nodes_arr.shape[0] % 2 != 0:
+                raise ValueError("curve network 'segments' mode requires an even number of nodes")
+            if nodes_arr.shape[1] == 2:
+                nodes_arr = np.column_stack((nodes_arr, np.zeros(nodes_arr.shape[0], dtype=np.float32)))
+            self.get_buffer("nodePositions").update_data_from_host(nodes_arr)
+
+        # 2. Update edgeInds (preset via transform feedback, GPU fast path, or host)
+        if isinstance(edges, str):
+            preset_funcs[edges]()
+        elif use_device_interop_for(edges):
+            self.get_buffer("edgeInds").update_data_from_device(edges)
+        else:
+            edges_arr = as_numpy_array(edges, dtype=np.int32)
+            if edges_arr.ndim != 2 or edges_arr.shape[1] != 2:
+                raise ValueError("curve network edges should have shape (N_edge, 2); shape is " + str(edges_arr.shape))
+            if edges_arr.size > 0 and (edges_arr.min() < 0 or edges_arr.max() >= self.n_nodes()):
+                raise ValueError(f"curve network edge index out of bounds for {self.n_nodes()} nodes")
+            self.get_buffer("edgeInds").update_data_from_host(edges_arr.astype(np.uint32, copy=False))
+
+    def reserve_curve_network_capacity(self, n_nodes: int, n_edges: int) -> None:
+        """
+        Reserve capacity so that future calls to update_curve_network() do not reallocate. This does not
+        change the current node/edge counts, and is optional (otherwise amortized doubling will be used).
+        """
+        self.bound_instance.reserve_curve_network_capacity(n_nodes, n_edges)
 
     # Custom radius quantity
     def set_node_radius_quantity(self, quantity_name: str, autoscale=True) -> None:
