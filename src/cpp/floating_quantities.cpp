@@ -61,8 +61,18 @@ void bind_floating_quantities(nb::module_& m) {
            q.setDepthOffset(isRelative ? ps::relativeValue(val) : ps::absoluteValue(val));
          }, "val"_a, "is_relative"_a = true)
     .def("set_label_depth_offset", &ps::IntegerLabelQuantityBase::setLabelDepthOffset)
+    .def("n_labels", &ps::IntegerLabelQuantityBase::nLabels)
+    .def_prop_ro("positions",
+                 [](ps::IntegerLabelQuantityBase& q) -> ps::render::ManagedBuffer<glm::vec3>& { return q.positions; },
+                 nb::rv_policy::reference)
     ;
-  nb::class_<ps::IntegerLabelQuantity, ps::IntegerLabelQuantityBase>(m, "IntegerLabelQuantity");
+  nb::class_<ps::IntegerLabelQuantity, ps::IntegerLabelQuantityBase>(m, "IntegerLabelQuantity")
+    .def_ro("values", &ps::IntegerLabelQuantity::values, nb::rv_policy::reference)
+    .def("update_data", &ps::IntegerLabelQuantity::updateData<Eigen::MatrixXf, Eigen::VectorXi>,
+         nb::arg("positions"), nb::arg("values"))
+    .def("update_positions", &ps::IntegerLabelQuantity::updatePositions<Eigen::MatrixXf>, nb::arg("positions"))
+    .def("update_values", &ps::IntegerLabelQuantity::updateValues<Eigen::VectorXi>, nb::arg("values"))
+    .def("reserve_capacity", &ps::IntegerLabelQuantity::reserveCapacity, nb::arg("new_capacity"));
   nb::class_<ps::IndexLabelQuantity, ps::IntegerLabelQuantityBase>(m, "IndexLabelQuantity");
 
   // == Render image floating quantities

@@ -262,3 +262,33 @@ class TestCUDADeviceInterop(unittest.TestCase):
         self.assertTrue(np.allclose(sm.get_buffer("faceCenters").get_value(0).as_tuple(), (4.0 / 3.0, 2.0 / 3.0, 1.0)))
         with self.assertRaises(ValueError):
             sm.update_vertex_positions(torch.randn(5, 3, dtype=torch.float32, device="cuda"))
+
+    def test_cuda_integer_label_updates(self):
+        assert torch is not None
+        lq = ps.add_integer_label_quantity(
+            "cuda_labels",
+            np.zeros((4, 3), dtype=np.float32),
+            np.arange(4, dtype=np.int32),
+            enabled=True,
+        )
+        lq.reserve_capacity(8)
+        ps.show(2)
+
+        p1 = torch.arange(12, dtype=torch.float32, device="cuda").reshape(4, 3)
+        v1 = torch.tensor([10, 20, 30, 40], dtype=torch.int32, device="cuda")
+        lq.update_positions(p1)
+        lq.update_values(v1)
+        self.assertTrue(np.allclose(lq.get_buffer("positions").get_value(2).as_tuple(), p1[2].cpu().numpy()))
+        self.assertEqual(lq.get_buffer("values").get_value(2), 30)
+        with self.assertRaises(ValueError):
+            lq.update_positions(torch.randn(6, 3, dtype=torch.float32, device="cuda"))
+        with self.assertRaises(ValueError):
+            lq.update_values(torch.arange(6, dtype=torch.int32, device="cuda"))
+
+        # Grow past capacity on GPU
+        lq.update_data(
+            torch.randn(12, 3, dtype=torch.float32, device="cuda"),
+            torch.arange(12, dtype=torch.int32, device="cuda"),
+        )
+        self.assertEqual(lq.n_labels(), 12)
+        ps.show(2)

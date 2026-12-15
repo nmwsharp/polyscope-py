@@ -85,9 +85,9 @@ class ManagedBuffer:
     uniqueID: int
 
     # End users should not call this constructor, use structure.get_buffer("name") or another like it
-    def __init__(self, instance: Any, buffer_type: Any) -> None:
+    def __init__(self, instance: Any, buffer_type: Any = None) -> None:
         self.bound_buffer = instance
-        self.buffer_type = buffer_type
+        self.buffer_type = buffer_type if buffer_type is not None else self.bound_buffer.get_buffer_type()
         self.device_buffer_type = self.bound_buffer.get_device_buffer_type()
 
         self.buffer_weak_ref = self.bound_buffer.get_generic_weak_handle()

@@ -5,6 +5,7 @@ import polyscope_bindings as psb
 
 from polyscope.core import glm3, glm4_rgba
 from polyscope.enums import to_enum
+from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import Quantity, ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.common import (
     as_numpy_array,
@@ -130,6 +131,57 @@ class RawColorAlphaRenderImageQuantity(RenderImageQuantity, ColorQuantity):
 
 
 class IntegerLabelQuantity(Quantity):
+    @property
+    def positions(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.positions)
+
+    @property
+    def values(self) -> ManagedBuffer:
+        if not hasattr(self.bound_instance, "values"):
+            raise RuntimeError(f"integer label quantity '{self.get_name()}' does not have an explicit values buffer")
+        return ManagedBuffer(self.bound_instance.values)
+
+    def n_labels(self) -> int:
+        return self.bound_instance.n_labels()
+
+    def update_data(self, positions: ArrayLike, values: ArrayLike) -> None:
+        """Update label positions and values from numpy-like or CUDA-resident arrays; count may change."""
+        if not hasattr(self.bound_instance, "update_data"):
+            raise RuntimeError(f"integer label quantity '{self.get_name()}' does not support explicit data updates")
+        self.positions.update_data(positions)
+        self.values.update_data(values)
+        if self.positions.size() != self.values.size():
+            raise ValueError(
+                f"positions ({self.positions.size()}) and values ({self.values.size()}) must have the same length"
+            )
+
+    def update_positions(self, positions: ArrayLike) -> None:
+        """
+        Update label positions from a numpy-like or CUDA-resident array. Label count must stay the same
+        (use `update_data()` to change the number of labels).
+        """
+        if not hasattr(self.bound_instance, "update_positions"):
+            raise RuntimeError(f"integer label quantity '{self.get_name()}' does not support explicit position updates")
+        self.positions.update_data(positions, require_same_size=True)
+
+    def update_values(self, values: ArrayLike) -> None:
+        """
+        Update label values from a numpy-like or CUDA-resident array. Label count must stay the same
+        (use `update_data()` to change the number of labels).
+        """
+        if not hasattr(self.bound_instance, "update_values"):
+            raise RuntimeError(f"integer label quantity '{self.get_name()}' does not support explicit value updates")
+        self.values.update_data(values, require_same_size=True)
+
+    def reserve_capacity(self, n: int) -> None:
+        """
+        Reserve capacity so that future calls to update_data() do not reallocate. This does not
+        change the current data size, and is optional (otherwise amortized doubling will be used).
+        """
+        if not hasattr(self.bound_instance, "reserve_capacity"):
+            raise RuntimeError(f"integer label quantity '{self.get_name()}' does not support dynamic size updates")
+        self.bound_instance.reserve_capacity(n)
+
     def set_color(self, val: ArrayLike) -> None:
         self.bound_instance.set_color(glm3(val))
 

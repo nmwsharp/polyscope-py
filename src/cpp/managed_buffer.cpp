@@ -32,6 +32,7 @@ nb::class_<ps::render::ManagedBuffer<T>> bind_managed_buffer_T(nb::module_& m, p
       .def("get_texture_size", &ps::render::ManagedBuffer<T>::getTextureSize)
       .def("has_data", [](const ps::render::ManagedBuffer<T>& b) { return b.size() > 0; })
       .def("summary_string", &ps::render::ManagedBuffer<T>::summaryString)
+      .def("get_buffer_type", [t](const ps::render::ManagedBuffer<T>&) { return t; })
       .def("get_device_buffer_type", &ps::render::ManagedBuffer<T>::getDeviceBufferType)
       .def("get_unique_id", [](const ps::render::ManagedBuffer<T>& s) { return s.uniqueID; })
       .def("get_generic_weak_handle",
