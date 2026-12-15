@@ -227,6 +227,7 @@ nb::class_<ScalarQ, BaseT> bindScalarQuantity(nb::module_& m, std::string name) 
       .def("get_isoline_darkness", &ScalarQ::getIsolineDarkness, "Get isoline darkness")
       .def("set_isoline_contour_thickness", &ScalarQ::setIsolineContourThickness, "Set isoline contour thickness")
       .def("get_isoline_contour_thickness", &ScalarQ::getIsolineContourThickness, "Get isoline contour thickness")
+      .def_ro("values", &ScalarQ::values, nb::rv_policy::reference)
       .def("update_data", &ScalarQ::template updateData<Eigen::VectorXf>, nb::arg("values"))
       .def("reserve_capacity", &ScalarQ::reserveCapacity, nb::arg("new_capacity"));
 }
@@ -251,6 +252,7 @@ nb::class_<VolumeMeshVertexScalarQuantity, ps::Quantity> bindVMVScalarQuantity(n
 template <typename ColorQ, typename BaseT = ps::Quantity>
 nb::class_<ColorQ, BaseT> bindColorQuantity(nb::module_& m, std::string name) {
   return bindQuantity<ColorQ, BaseT>(m, name.c_str())
+      .def_ro("colors", &ColorQ::colors, nb::rv_policy::reference)
       .def("update_data", &ColorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"))
       .def("reserve_capacity", &ColorQ::reserveCapacity, nb::arg("new_capacity"));
 }
@@ -276,6 +278,7 @@ nb::class_<VectorQ, ps::Quantity> bindVectorQuantityBase(nb::module_& m, std::st
 template <typename VectorQ>
 nb::class_<VectorQ, ps::Quantity> bindVectorQuantity(nb::module_& m, std::string name) {
   return bindVectorQuantityBase<VectorQ>(m, name.c_str())
+      .def_ro("values", &VectorQ::vectors, nb::rv_policy::reference)
       .def("update_data", &VectorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"))
       .def("update_data_2d", &VectorQ::template updateData2D<Eigen::MatrixXf>, nb::arg("values"))
       .def("reserve_capacity", &VectorQ::reserveCapacity, nb::arg("new_capacity"));
@@ -285,6 +288,7 @@ nb::class_<VectorQ, ps::Quantity> bindVectorQuantity(nb::module_& m, std::string
 template <typename VectorQ>
 nb::class_<VectorQ, ps::Quantity> bindTangentVectorQuantity(nb::module_& m, std::string name) {
   return bindVectorQuantityBase<VectorQ>(m, name.c_str())
+      .def_ro("values", &VectorQ::tangentVectors, nb::rv_policy::reference)
       .def("update_data", &VectorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"));
 }
 
@@ -302,6 +306,7 @@ nb::class_<ParamQ, ps::Quantity> bindParameterizationQuantity(nb::module_& m, st
       .def("get_checker_size", &ParamQ::getCheckerSize, "Get checker size")
       .def("set_color_map", &ParamQ::setColorMap, "Set color map")
       .def("get_color_map", &ParamQ::getColorMap, "Get color map")
+      .def_ro("coords", &ParamQ::coords, nb::rv_policy::reference)
       .def("update_coords", &ParamQ::template updateCoords<Eigen::MatrixXf>, nb::arg("coords"))
       .def("reserve_capacity", &ParamQ::reserveCapacity, nb::arg("new_capacity"));
 }

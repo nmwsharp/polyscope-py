@@ -56,6 +56,7 @@ void bind_surface_mesh(nb::module_& m) {
   bindStructure<ps::SurfaceMesh>(m, "SurfaceMesh")
 
       // basics
+      .def_ro("vertex_positions", &ps::SurfaceMesh::vertexPositions, nb::rv_policy::reference)
       .def("update_vertex_positions", &ps::SurfaceMesh::updateVertexPositions<Eigen::MatrixXf>,
            "Update vertex positions")
       .def("update_vertex_positions2D", &ps::SurfaceMesh::updateVertexPositions2D<Eigen::MatrixXf>,

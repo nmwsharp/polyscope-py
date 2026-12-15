@@ -34,6 +34,8 @@ void bind_curve_network(nb::module_& m) {
   bindStructure<ps::CurveNetwork>(m, "CurveNetwork")
 
     // basics
+    .def_ro("node_positions", &ps::CurveNetwork::nodePositions, nb::rv_policy::reference)
+    .def_ro("edge_inds", &ps::CurveNetwork::edgeInds, nb::rv_policy::reference)
     .def("update_node_positions", &ps::CurveNetwork::updateNodePositions<Eigen::MatrixXf>, "Update node positions")
     .def("update_node_positions2D", &ps::CurveNetwork::updateNodePositions2D<Eigen::MatrixXf>, "Update node positions")
     .def("update_curve_network", &ps::CurveNetwork::updateCurveNetwork<Eigen::MatrixXf, Eigen::MatrixXi>,

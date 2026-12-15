@@ -47,10 +47,14 @@ class ScalarQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
 
+    @property
+    def values(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.values)
+
     def update_data(self, values: ArrayLike) -> None:
         """Update scalar values from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
-            self.get_buffer("values").update_data_from_device(values)
+            self.values.update_data_from_device(values)
         else:
             arr = as_numpy_array(values, dtype=np.float32)
             if arr.ndim != 1:
@@ -143,17 +147,21 @@ class ColorQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
 
+    @property
+    def colors(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.colors)
+
     def update_data(self, values: ArrayLike) -> None:
         """Update color values from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
-            self.get_buffer("colors").update_data_from_device(values)
+            self.colors.update_data_from_device(values)
         elif hasattr(self.bound_instance, "update_data"):
             arr = as_numpy_array(values, dtype=np.float32)
             if arr.ndim != 2 or arr.shape[1] != 3:
                 raise ValueError("color quantity values should have shape (N, 3); got " + str(arr.shape))
             self.bound_instance.update_data(arr)
         else:
-            self.get_buffer("colors").update_data_from_host(values)
+            self.colors.update_data_from_host(values)
 
     def reserve_capacity(self, n: int) -> None:
         """
@@ -169,6 +177,10 @@ class VectorQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
 
+    @property
+    def values(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.values)
+
     def update_data(self, values: ArrayLike) -> None:
         """Update vector values from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
@@ -180,7 +192,7 @@ class VectorQuantity(Quantity):
                 and arr_shape[1] == 2
             )
             if not is_2d_for_3d_vec:
-                self.get_buffer("values").update_data_from_device(values)
+                self.values.update_data_from_device(values)
                 return
 
         arr = as_numpy_array(values, dtype=np.float32)
@@ -237,10 +249,14 @@ class ParameterizationQuantity(Quantity):
     def __init__(self, instance: Any, parent: "Structure") -> None:
         super().__init__(instance, parent)
 
+    @property
+    def coords(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.coords)
+
     def update_data(self, values: ArrayLike) -> None:
         """Update parameterization coordinates from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
-            self.get_buffer("coords").update_data_from_device(values)
+            self.coords.update_data_from_device(values)
         else:
             arr = as_numpy_array(values, dtype=np.float32)
             if arr.ndim != 2 or arr.shape[1] != 2:

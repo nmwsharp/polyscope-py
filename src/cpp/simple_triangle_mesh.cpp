@@ -29,6 +29,8 @@ void bind_simple_triangle_mesh(nb::module_& m) {
   bindStructure<ps::SimpleTriangleMesh>(m, "SimpleTriangleMesh")
 
       // basics
+      .def_ro("vertices", &ps::SimpleTriangleMesh::vertices, nb::rv_policy::reference)
+      .def_ro("faces", &ps::SimpleTriangleMesh::faces, nb::rv_policy::reference)
       .def("n_vertices", &ps::SimpleTriangleMesh::nVertices, "# vertices")
       .def("n_faces", &ps::SimpleTriangleMesh::nFaces, "# faces")
 
