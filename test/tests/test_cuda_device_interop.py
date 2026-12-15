@@ -173,3 +173,35 @@ class TestCUDADeviceInterop(unittest.TestCase):
         pq.reserve_capacity(6)
         pc.update_point_positions(torch.randn(6, 3, dtype=torch.float32, device="cuda"))
         ps.show(2)
+
+    def test_cuda_curve_network_updates(self):
+        assert torch is not None
+        nodes0 = np.zeros((5, 3), dtype=np.float32)
+        edges0 = np.array([[0, 1], [1, 2], [2, 3], [3, 4]], dtype=np.int32)
+        cn = ps.register_curve_network("cuda_cn", nodes0, edges0)
+        nsq = cn.add_scalar_quantity("ns", np.zeros(5, dtype=np.float32), defined_on="nodes", enabled=True)
+        esq = cn.add_scalar_quantity("es", np.zeros(4, dtype=np.float32), defined_on="edges")
+        ncq = cn.add_color_quantity("nc", np.zeros((5, 3), dtype=np.float32), defined_on="nodes")
+        ecq = cn.add_color_quantity("ec", np.zeros((4, 3), dtype=np.float32), defined_on="edges")
+        nvq = cn.add_vector_quantity("nv", np.zeros((5, 3), dtype=np.float32), defined_on="nodes", enabled=True)
+        evq = cn.add_vector_quantity("ev", np.zeros((4, 3), dtype=np.float32), defined_on="edges", enabled=True)
+        ps.show(2)
+
+        n1 = torch.arange(15, dtype=torch.float32, device="cuda").reshape(5, 3)
+        cn.update_node_positions(n1)
+        nsq.update_data(torch.linspace(0.0, 1.0, 5, dtype=torch.float32, device="cuda"))
+        esq.update_data(torch.linspace(0.0, 1.0, 4, dtype=torch.float32, device="cuda"))
+        ncq.update_data(torch.rand((5, 3), dtype=torch.float32, device="cuda"))
+        ecq.update_data(torch.rand((4, 3), dtype=torch.float32, device="cuda"))
+        nvq.update_data(torch.randn((5, 3), dtype=torch.float32, device="cuda"))
+        evq.update_data(torch.randn((4, 3), dtype=torch.float32, device="cuda"))
+        ps.show(2)
+
+        # Verify GPU node update and derived edgeCenters buffer
+        self.assertTrue(np.allclose(cn.get_buffer("nodePositions").get_value(2).as_tuple(), n1[2].cpu().numpy()))
+        expected_mid = 0.5 * (n1[1] + n1[2]).cpu().numpy()
+        self.assertTrue(np.allclose(cn.get_buffer("edgeCenters").get_value(1).as_tuple(), expected_mid))
+
+        # Size mismatch raises ValueError
+        with self.assertRaises(ValueError):
+            cn.update_node_positions(torch.randn(8, 3, dtype=torch.float32, device="cuda"))

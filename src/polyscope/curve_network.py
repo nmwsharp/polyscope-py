@@ -4,6 +4,7 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3
+from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _register_quantity_type
@@ -25,6 +26,7 @@ from polyscope.common import (
     process_integer_label_args,
 )
 
+import numpy as np
 from numpy.typing import ArrayLike
 
 if sys.version_info >= (3, 11):
@@ -141,7 +143,14 @@ class CurveNetwork(Structure):
 
     # Update
     def update_node_positions(self, nodes: ArrayLike) -> None:
-        nodes_arr = as_numpy_array(nodes)
+        """Update node positions from a host or GPU device array. Node count must stay the same."""
+        if use_device_interop_for(nodes):
+            _, arr_shape, _, _ = get_device_array_info(nodes)
+            if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:
+                self.get_buffer("nodePositions").update_data_from_device(nodes, require_same_size=True)
+                return
+
+        nodes_arr = as_numpy_array(nodes, dtype=np.float32)
         self.check_shape(nodes_arr)
 
         if nodes_arr.shape[1] == 3:
