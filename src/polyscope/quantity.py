@@ -7,7 +7,7 @@ import polyscope_bindings as psb
 
 from polyscope.common import as_numpy_array
 from polyscope.core import glm2, glm3
-from polyscope.device_interop import use_device_interop_for
+from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.managed_buffer import ManagedBuffer
 
@@ -62,6 +62,8 @@ class ScalarQuantity(Quantity):
         Reserve capacity so that future calls to update_data() do not reallocate. This does not
         change the current data size, and is optional (otherwise amortized doubling will be used).
         """
+        if not hasattr(self.bound_instance, "reserve_capacity"):
+            raise RuntimeError(f"scalar quantity '{self.get_name()}' does not support dynamic size updates")
         self.bound_instance.reserve_capacity(n)
 
     ## Visualization options
@@ -170,15 +172,24 @@ class VectorQuantity(Quantity):
     def update_data(self, values: ArrayLike) -> None:
         """Update vector values from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
-            self.get_buffer("values").update_data_from_device(values)
+            _, arr_shape, _, _ = get_device_array_info(values)
+            is_2d_for_3d_vec = (
+                hasattr(self.bound_instance, "update_data_2d")
+                and arr_shape is not None
+                and len(arr_shape) == 2
+                and arr_shape[1] == 2
+            )
+            if not is_2d_for_3d_vec:
+                self.get_buffer("values").update_data_from_device(values)
+                return
+
+        arr = as_numpy_array(values, dtype=np.float32)
+        if arr.ndim != 2 or arr.shape[1] not in (2, 3):
+            raise ValueError("vector quantity values should have shape (N, 2) or (N, 3); got " + str(arr.shape))
+        if arr.shape[1] == 2 and hasattr(self.bound_instance, "update_data_2d"):
+            self.bound_instance.update_data_2d(arr)
         else:
-            arr = as_numpy_array(values, dtype=np.float32)
-            if arr.ndim != 2 or arr.shape[1] not in (2, 3):
-                raise ValueError("vector quantity values should have shape (N, 2) or (N, 3); got " + str(arr.shape))
-            if arr.shape[1] == 2 and hasattr(self.bound_instance, "update_data_2d"):
-                self.bound_instance.update_data_2d(arr)
-            else:
-                self.bound_instance.update_data(arr)
+            self.bound_instance.update_data(arr)
 
     def reserve_capacity(self, n: int) -> None:
         """
@@ -241,6 +252,8 @@ class ParameterizationQuantity(Quantity):
         Reserve capacity so that future calls to update_data() do not reallocate. This does not
         change the current data size, and is optional (otherwise amortized doubling will be used).
         """
+        if not hasattr(self.bound_instance, "reserve_capacity"):
+            raise RuntimeError(f"parameterization quantity '{self.get_name()}' does not support dynamic size updates")
         self.bound_instance.reserve_capacity(n)
 
     ## Visualization options

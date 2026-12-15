@@ -205,13 +205,37 @@ class TestSurfaceMesh(unittest.TestCase):
         ps.remove_last_scene_slice_plane()
 
     def test_update(self):
-        p = ps.register_surface_mesh("test_mesh", self.generate_verts(), self.generate_faces())
-        ps.show(3)
+        verts = self.generate_verts()
+        faces = self.generate_faces()
+        p = ps.register_surface_mesh("test_mesh", verts, faces)
+        nV, nF = p.n_vertices(), p.n_faces()
+        vsq = p.add_scalar_quantity("vs", np.zeros(nV, dtype=np.float32), enabled=True)
+        vcq = p.add_color_quantity("vc", np.zeros((nV, 3), dtype=np.float32))
+        pq = p.add_parameterization_quantity("uv", np.zeros((nV, 2), dtype=np.float32))
+        tsq = p.add_scalar_quantity("ts", np.zeros((8, 6), dtype=np.float32), defined_on="texture", param_name="uv")
+        tcq = p.add_color_quantity("tc", np.zeros((8, 6, 3), dtype=np.float32), defined_on="texture", param_name="uv")
+        vvq = p.add_vector_quantity("vv", np.zeros((nV, 3), dtype=np.float32), enabled=True)
+        bx = np.tile(np.array([1.0, 0.0, 0.0], dtype=np.float32), (nF, 1))
+        by = np.tile(np.array([0.0, 1.0, 0.0], dtype=np.float32), (nF, 1))
+        ftq = p.add_tangent_vector_quantity("ft", np.zeros((nF, 2), dtype=np.float32), bx, by, defined_on="faces")
+        ps.show(2)
 
-        newPos = self.generate_verts() - 0.5
-        p.update_vertex_positions(newPos)
+        p.update_vertex_positions(verts - 0.5)
+        vsq.update_data(np.ones(nV, dtype=np.float32))
+        vcq.update_data(np.ones((nV, 3), dtype=np.float32))
+        pq.update_data(np.ones((nV, 2), dtype=np.float32))
+        tsq.update_data(np.ones((8, 6), dtype=np.float32))
+        tcq.update_data(np.ones((8, 6, 3), dtype=np.float32))
+        vvq.update_data(np.ones((nV, 3), dtype=np.float32))
+        ftq.update_data(np.ones((nF, 2), dtype=np.float32))
+        ps.show(2)
 
-        ps.show(3)
+        with self.assertRaises(RuntimeError):
+            p.update_vertex_positions(np.zeros((nV + 1, 3), dtype=np.float32))
+        with self.assertRaises(ValueError):
+            tsq.update_data(np.zeros((6, 8), dtype=np.float32))
+        with self.assertRaises(ValueError):
+            tcq.update_data(np.zeros((6, 8, 3), dtype=np.float32))
         ps.remove_all_structures()
 
     def test_2D(self):
