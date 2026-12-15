@@ -6,6 +6,7 @@ import polyscope_bindings as psb
 from polyscope.core import glm3
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
@@ -173,11 +174,14 @@ class VolumeMesh(Structure):
 
     ## Structure management
 
+    @property
+    def vertex_positions(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.vertex_positions)
+
     # Update
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
-        vertices_arr = as_numpy_array(vertices)
-        self.check_shape(vertices_arr)
-        self.bound_instance.update_vertex_positions(vertices_arr)
+        """Update vertex positions from a numpy-like or CUDA-resident array. Vertex count must stay the same."""
+        self.vertex_positions.update_data(vertices, require_same_size=True)
 
     ## Options
 

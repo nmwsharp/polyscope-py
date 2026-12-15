@@ -196,13 +196,28 @@ class TestVolumeMesh(unittest.TestCase):
         ps.remove_last_scene_slice_plane()
 
     def test_update(self):
-        p = ps.register_volume_mesh("test_mesh", self.generate_verts(), self.generate_tets())
-        ps.show(3)
+        verts = self.generate_verts()
+        p = ps.register_volume_mesh("test_mesh", verts, self.generate_tets())
+        nV, nC = p.n_vertices(), p.n_cells()
+        vsq = p.add_scalar_quantity("vs", np.zeros(nV, dtype=np.float32), enabled=True)
+        csq = p.add_scalar_quantity("cs", np.zeros(nC, dtype=np.float32), defined_on="cells")
+        vcq = p.add_color_quantity("vc", np.zeros((nV, 3), dtype=np.float32))
+        ccq = p.add_color_quantity("cc", np.zeros((nC, 3), dtype=np.float32), defined_on="cells")
+        vvq = p.add_vector_quantity("vv", np.zeros((nV, 3), dtype=np.float32), enabled=True)
+        cvq = p.add_vector_quantity("cv", np.zeros((nC, 3), dtype=np.float32), defined_on="cells", enabled=True)
+        ps.show(2)
 
-        newPos = self.generate_verts() - 0.5
-        p.update_vertex_positions(newPos)
+        p.update_vertex_positions(verts - 0.5)
+        vsq.update_data(np.ones(nV, dtype=np.float32))
+        csq.update_data(np.ones(nC, dtype=np.float32))
+        vcq.update_data(np.ones((nV, 3), dtype=np.float32))
+        ccq.update_data(np.ones((nC, 3), dtype=np.float32))
+        vvq.update_data(np.ones((nV, 3), dtype=np.float32))
+        cvq.update_data(np.ones((nC, 3), dtype=np.float32))
+        ps.show(2)
 
-        ps.show(3)
+        with self.assertRaises(ValueError):
+            p.update_vertex_positions(np.zeros((nV + 1, 3), dtype=np.float32))
         ps.remove_all_structures()
 
     def test_scalar(self):

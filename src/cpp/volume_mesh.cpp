@@ -31,6 +31,7 @@ void bind_volume_mesh(nb::module_& m) {
   bindStructure<ps::VolumeMesh>(m, "VolumeMesh")
 
       // basics
+      .def_ro("vertex_positions", &ps::VolumeMesh::vertexPositions, nb::rv_policy::reference)
       .def("update_vertex_positions", &ps::VolumeMesh::updateVertexPositions<Eigen::MatrixXf>,
            "Update vertex positions")
       .def("n_vertices", &ps::VolumeMesh::nVertices, "# vertices")

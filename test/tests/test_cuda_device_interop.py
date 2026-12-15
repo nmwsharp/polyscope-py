@@ -292,3 +292,31 @@ class TestCUDADeviceInterop(unittest.TestCase):
         )
         self.assertEqual(lq.n_labels(), 12)
         ps.show(2)
+
+    def test_cuda_volume_mesh_updates(self):
+        assert torch is not None
+        verts0 = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]], dtype=np.float32)
+        tets0 = np.array([[0, 1, 2, 3]], dtype=np.int32)
+        vm = ps.register_volume_mesh("cuda_vm", verts0, tets=tets0)
+        vsq = vm.add_scalar_quantity("vs", np.zeros(4, dtype=np.float32), enabled=True)
+        csq = vm.add_scalar_quantity("cs", np.zeros(1, dtype=np.float32), defined_on="cells")
+        vcq = vm.add_color_quantity("vc", np.zeros((4, 3), dtype=np.float32))
+        ccq = vm.add_color_quantity("cc", np.zeros((1, 3), dtype=np.float32), defined_on="cells")
+        vvq = vm.add_vector_quantity("vv", np.zeros((4, 3), dtype=np.float32), enabled=True)
+        cvq = vm.add_vector_quantity("cv", np.zeros((1, 3), dtype=np.float32), defined_on="cells", enabled=True)
+        ps.show(2)
+
+        v1 = torch.tensor([[0, 0, 0], [4, 0, 0], [0, 4, 0], [0, 0, 4]], dtype=torch.float32, device="cuda")
+        vm.update_vertex_positions(v1)
+        vsq.update_data(torch.linspace(0.0, 1.0, 4, dtype=torch.float32, device="cuda"))
+        csq.update_data(torch.tensor([0.5], dtype=torch.float32, device="cuda"))
+        vcq.update_data(torch.rand((4, 3), dtype=torch.float32, device="cuda"))
+        ccq.update_data(torch.rand((1, 3), dtype=torch.float32, device="cuda"))
+        vvq.update_data(torch.randn((4, 3), dtype=torch.float32, device="cuda"))
+        cvq.update_data(torch.randn((1, 3), dtype=torch.float32, device="cuda"))
+        ps.show(2)
+
+        self.assertTrue(np.allclose(vm.vertex_positions.get_value(1).as_tuple(), (4.0, 0.0, 0.0)))
+        self.assertTrue(np.allclose(vm.get_buffer("cellCenters").get_value(0).as_tuple(), (1.0, 1.0, 1.0)))
+        with self.assertRaises(ValueError):
+            vm.update_vertex_positions(torch.randn(5, 3, dtype=torch.float32, device="cuda"))
