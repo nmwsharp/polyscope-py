@@ -890,11 +890,32 @@ NB_MODULE(polyscope_bindings, m) {
         return std::tuple<int32_t, int32_t, int32_t>(x[0], x[1], x[2]); 
         });
 
+  nb::class_<glm::ivec4>(m, "glm_ivec4").
+    def(nb::init<int32_t, int32_t, int32_t, int32_t>())
+   .def("as_tuple",
+        [](const glm::ivec4& x) {
+        return std::tuple<int32_t, int32_t, int32_t, int32_t>(x[0], x[1], x[2], x[3]);
+        });
+
+  nb::class_<glm::uvec2>(m, "glm_uvec2").
+    def(nb::init<uint32_t, uint32_t>())
+   .def("as_tuple",
+        [](const glm::uvec2& x) {
+        return std::tuple<uint32_t, uint32_t>(x[0], x[1]);
+        });
+
   nb::class_<glm::uvec3>(m, "glm_uvec3").
     def(nb::init<uint32_t, uint32_t, uint32_t>())
    .def("as_tuple",
         [](const glm::uvec3& x) {
         return std::tuple<uint32_t, uint32_t, uint32_t>(x[0], x[1], x[2]); 
+        });
+
+  nb::class_<glm::uvec4>(m, "glm_uvec4").
+    def(nb::init<uint32_t, uint32_t, uint32_t, uint32_t>())
+   .def("as_tuple",
+        [](const glm::uvec4& x) {
+        return std::tuple<uint32_t, uint32_t, uint32_t, uint32_t>(x[0], x[1], x[2], x[3]);
         });
 
 

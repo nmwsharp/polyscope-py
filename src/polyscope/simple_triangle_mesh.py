@@ -85,7 +85,7 @@ class SimpleTriangleMesh(Structure):
         return self.bound_instance.n_faces()
 
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
-        """Update vertex positions from a host or GPU device array. Vertex count must stay the same."""
+        """Update vertex positions from a numpy-like or CUDA-resident array. Vertex count must stay the same."""
         if use_device_interop_for(vertices):
             self.get_buffer("vertices").update_data_from_device(vertices, require_same_size=True)
         else:
@@ -97,7 +97,7 @@ class SimpleTriangleMesh(Structure):
             self.bound_instance.update_vertex_positions(vertices_arr)
 
     def update_mesh(self, vertices: ArrayLike, faces: ArrayLike) -> None:
-        """Update vertices and faces from host or GPU device arrays; counts may change."""
+        """Update vertices and faces from numpy-like or CUDA-resident arrays; counts may change."""
         if use_device_interop_for(vertices) or use_device_interop_for(faces):
             self.get_buffer("vertices").update_data(vertices)
             self.get_buffer("faces").update_data(faces)

@@ -48,7 +48,7 @@ class ScalarQuantity(Quantity):
         super().__init__(instance, parent)
 
     def update_data(self, values: ArrayLike) -> None:
-        """Update scalar values from an array (e.g. numpy) or a GPU device array."""
+        """Update scalar values from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
             self.get_buffer("values").update_data_from_device(values)
         else:
@@ -142,7 +142,7 @@ class ColorQuantity(Quantity):
         super().__init__(instance, parent)
 
     def update_data(self, values: ArrayLike) -> None:
-        """Update color values from an array (e.g. numpy) or a GPU device array."""
+        """Update color values from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
             self.get_buffer("colors").update_data_from_device(values)
         elif hasattr(self.bound_instance, "update_data"):
@@ -168,7 +168,7 @@ class VectorQuantity(Quantity):
         super().__init__(instance, parent)
 
     def update_data(self, values: ArrayLike) -> None:
-        """Update vector values from an array (e.g. numpy) or a GPU device array."""
+        """Update vector values from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
             self.get_buffer("values").update_data_from_device(values)
         else:
@@ -227,7 +227,7 @@ class ParameterizationQuantity(Quantity):
         super().__init__(instance, parent)
 
     def update_data(self, values: ArrayLike) -> None:
-        """Update parameterization coordinates from an array (e.g. numpy) or a GPU device array."""
+        """Update parameterization coordinates from a numpy-like or CUDA-resident array."""
         if use_device_interop_for(values):
             self.get_buffer("coords").update_data_from_device(values)
         else:

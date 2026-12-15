@@ -182,6 +182,54 @@ class TestCurveNetwork(unittest.TestCase):
         ps.show(2)
         ps.remove_all_structures()
 
+    def test_dynamic_resize(self):
+        p = ps.register_curve_network("cn_dyn", self.generate_points(5), "line")
+        p.reserve_curve_network_capacity(16, 16)
+        nsq = p.add_scalar_quantity("ns", np.zeros(5, dtype=np.float32), defined_on="nodes", enabled=True)
+        esq = p.add_scalar_quantity("es", np.zeros(4, dtype=np.float32), defined_on="edges")
+        ncq = p.add_color_quantity("nc", np.zeros((5, 3), dtype=np.float32), defined_on="nodes")
+        ecq = p.add_color_quantity("ec", np.zeros((4, 3), dtype=np.float32), defined_on="edges")
+        nvq = p.add_vector_quantity("nv", np.zeros((5, 3), dtype=np.float32), defined_on="nodes")
+        evq = p.add_vector_quantity("ev", np.zeros((4, 3), dtype=np.float32), defined_on="edges")
+        ps.show(2)
+
+        with self.assertRaisesRegex(ValueError, "update_curve_network"):
+            p.update_node_positions(self.generate_points(20))
+
+        # Grow past capacity, verify stale-quantity check, then update quantities
+        p.update_curve_network(self.generate_points(20), "line")
+        self.assertEqual(p.n_nodes(), 20)
+        self.assertEqual(p.n_edges(), 19)
+        with self.assertRaises(RuntimeError):
+            ps.show(1)
+
+        nsq.update_data(np.ones(20, dtype=np.float32))
+        esq.update_data(np.ones(19, dtype=np.float32))
+        ncq.update_data(np.ones((20, 3), dtype=np.float32))
+        ecq.update_data(np.ones((19, 3), dtype=np.float32))
+        nvq.update_data(np.ones((20, 3), dtype=np.float32))
+        evq.update_data(np.ones((19, 3), dtype=np.float32))
+        ps.show(2)
+
+        # Shrink to empty and check loop / segments presets
+        p.update_curve_network(np.zeros((0, 3), dtype=np.float32), np.zeros((0, 2), dtype=np.int32))
+        nsq.update_data(np.zeros(0, dtype=np.float32))
+        esq.update_data(np.zeros(0, dtype=np.float32))
+        ncq.update_data(np.zeros((0, 3), dtype=np.float32))
+        ecq.update_data(np.zeros((0, 3), dtype=np.float32))
+        nvq.update_data(np.zeros((0, 3), dtype=np.float32))
+        evq.update_data(np.zeros((0, 3), dtype=np.float32))
+        ps.show(2)
+
+        p.remove_all_quantities()
+        p.update_curve_network(self.generate_points(6), "loop")
+        self.assertEqual(p.n_edges(), 6)
+        p.update_curve_network(self.generate_points(6), "segments")
+        self.assertEqual(p.n_edges(), 3)
+        ps.show(2)
+
+        ps.remove_all_structures()
+
     def test_2D(self):
         np.random.seed(777)
         points2D = np.random.rand(10, 2)
