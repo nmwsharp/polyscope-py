@@ -163,12 +163,23 @@ class TestCurveNetwork(unittest.TestCase):
 
     def test_update(self):
         p = ps.register_curve_network("test_network", self.generate_points(), self.generate_edges())
-        ps.show(3)
+        nsq = p.add_scalar_quantity("ns", np.zeros(p.n_nodes(), dtype=np.float32), defined_on="nodes", enabled=True)
+        esq = p.add_scalar_quantity("es", np.zeros(p.n_edges(), dtype=np.float32), defined_on="edges")
+        ncq = p.add_color_quantity("nc", np.zeros((p.n_nodes(), 3), dtype=np.float32), defined_on="nodes")
+        ecq = p.add_color_quantity("ec", np.zeros((p.n_edges(), 3), dtype=np.float32), defined_on="edges")
+        nvq = p.add_vector_quantity("nv", np.zeros((p.n_nodes(), 3), dtype=np.float32), defined_on="nodes")
+        evq = p.add_vector_quantity("ev", np.zeros((p.n_edges(), 3), dtype=np.float32), defined_on="edges")
+        ps.show(2)
 
-        newPos = self.generate_points() - 0.5
-        p.update_node_positions(newPos)
+        p.update_node_positions(self.generate_points() - 0.5)
+        nsq.update_data(np.ones(p.n_nodes(), dtype=np.float32))
+        esq.update_data(np.ones(p.n_edges(), dtype=np.float32))
+        ncq.update_data(np.ones((p.n_nodes(), 3), dtype=np.float32))
+        ecq.update_data(np.ones((p.n_edges(), 3), dtype=np.float32))
+        nvq.update_data(np.ones((p.n_nodes(), 3), dtype=np.float32))
+        evq.update_data(np.ones((p.n_edges(), 3), dtype=np.float32))
 
-        ps.show(3)
+        ps.show(2)
         ps.remove_all_structures()
 
     def test_2D(self):
