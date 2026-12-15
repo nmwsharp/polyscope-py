@@ -1,14 +1,14 @@
 #pragma once
 
+#include <nanobind/eigen/dense.h>
 #include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
+#include <nanobind/stl/function.h>
 #include <nanobind/stl/optional.h>
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/tuple.h>
-#include <nanobind/stl/pair.h>
 #include <nanobind/stl/vector.h>
-#include <nanobind/stl/function.h>
-#include <nanobind/ndarray.h>
-#include <nanobind/eigen/dense.h>
 
 #include <glm/glm.hpp>
 
@@ -101,48 +101,74 @@ template <typename StructureT>
 nb::class_<StructureT, ps::Structure> bindStructure(nb::module_& m, std::string name) {
 
   nb::class_<StructureT, ps::Structure> s(m, name.c_str());
-     s
+  s
       // quantites
       .def("remove_all_quantities", &StructureT::removeAllQuantities, "Remove all quantities")
       .def("remove_quantity", &StructureT::removeQuantity, nb::arg("name"), nb::arg("errorIfAbsent") = false,
-          "Remove a quantity")
+           "Remove a quantity")
 
 
       // floating quantites
-      .def("add_scalar_image_quantity", &StructureT::template addScalarImageQuantity<Eigen::VectorXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("values"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::arg("type")=ps::DataType::STANDARD, nb::rv_policy::reference)
-      .def("add_color_image_quantity", &StructureT::template addColorImageQuantity<Eigen::MatrixXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("values_rgb"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
-      .def("add_color_alpha_image_quantity", &StructureT::template addColorAlphaImageQuantity<Eigen::MatrixXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("values_rgba"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
-      .def("add_integer_label_quantity", &StructureT::template addIntegerLabelQuantity<Eigen::MatrixXf, Eigen::VectorXi>, nb::arg("name"), nb::arg("positions"), nb::arg("values"), nb::rv_policy::reference)
-      .def("add_depth_render_image_quantity", &StructureT::template addDepthRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("normalData"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
-      .def("add_color_render_image_quantity", &StructureT::template addColorRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf, Eigen::MatrixXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("normalData"), nb::arg("colorData"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
-      .def("add_scalar_render_image_quantity", &StructureT::template addScalarRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf, Eigen::VectorXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("normalData"), nb::arg("scalarData"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::arg("type")=ps::DataType::STANDARD, nb::rv_policy::reference)
-      .def("add_raw_color_render_image_quantity", &StructureT::template addRawColorRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("colorData"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
-      .def("add_raw_color_alpha_render_image_quantity", &StructureT::template addRawColorAlphaRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf>, nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("colorData"), nb::arg("imageOrigin")=ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
+      .def("add_scalar_image_quantity", &StructureT::template addScalarImageQuantity<Eigen::VectorXf>, nb::arg("name"),
+           nb::arg("dimX"), nb::arg("dimY"), nb::arg("values"), nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft,
+           nb::arg("type") = ps::DataType::STANDARD, nb::rv_policy::reference)
+      .def("add_color_image_quantity", &StructureT::template addColorImageQuantity<Eigen::MatrixXf>, nb::arg("name"),
+           nb::arg("dimX"), nb::arg("dimY"), nb::arg("values_rgb"), nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft,
+           nb::rv_policy::reference)
+      .def("add_color_alpha_image_quantity", &StructureT::template addColorAlphaImageQuantity<Eigen::MatrixXf>,
+           nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("values_rgba"),
+           nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
+      .def("add_integer_label_quantity",
+           &StructureT::template addIntegerLabelQuantity<Eigen::MatrixXf, Eigen::VectorXi>, nb::arg("name"),
+           nb::arg("positions"), nb::arg("values"), nb::rv_policy::reference)
+      .def("add_depth_render_image_quantity",
+           &StructureT::template addDepthRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf>, nb::arg("name"),
+           nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("normalData"),
+           nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
+      .def("add_color_render_image_quantity",
+           &StructureT::template addColorRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf, Eigen::MatrixXf>,
+           nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("normalData"),
+           nb::arg("colorData"), nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
+      .def("add_scalar_render_image_quantity",
+           &StructureT::template addScalarRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf, Eigen::VectorXf>,
+           nb::arg("name"), nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("normalData"),
+           nb::arg("scalarData"), nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft,
+           nb::arg("type") = ps::DataType::STANDARD, nb::rv_policy::reference)
+      .def("add_raw_color_render_image_quantity",
+           &StructureT::template addRawColorRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf>, nb::arg("name"),
+           nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("colorData"),
+           nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
+      .def("add_raw_color_alpha_render_image_quantity",
+           &StructureT::template addRawColorAlphaRenderImageQuantity<Eigen::VectorXf, Eigen::MatrixXf>, nb::arg("name"),
+           nb::arg("dimX"), nb::arg("dimY"), nb::arg("depthData"), nb::arg("colorData"),
+           nb::arg("imageOrigin") = ps::ImageOrigin::UpperLeft, nb::rv_policy::reference)
 
       ;
-    
-      // managed buffer things
-    def_all_managed_buffer_funcs<StructureT, float> (s, ps::ManagedBufferType::Float);
-    def_all_managed_buffer_funcs<StructureT, double>(s, ps::ManagedBufferType::Double);
-    
-    def_all_managed_buffer_funcs<StructureT, glm::vec2>(s, ps::ManagedBufferType::Vec2);
-    def_all_managed_buffer_funcs<StructureT, glm::vec3>(s, ps::ManagedBufferType::Vec3);
-    def_all_managed_buffer_funcs<StructureT, glm::vec4>(s, ps::ManagedBufferType::Vec4);
-    
-    def_all_managed_buffer_funcs<StructureT, std::array<glm::vec3,2>>(s, ps::ManagedBufferType::Arr2Vec3);
-    def_all_managed_buffer_funcs<StructureT, std::array<glm::vec3,3>>(s, ps::ManagedBufferType::Arr3Vec3);
-    def_all_managed_buffer_funcs<StructureT, std::array<glm::vec3,4>>(s, ps::ManagedBufferType::Arr4Vec3);
-    
-    def_all_managed_buffer_funcs<StructureT, uint32_t> (s, ps::ManagedBufferType::UInt32);
-    def_all_managed_buffer_funcs<StructureT, int32_t>  (s, ps::ManagedBufferType::Int32);
-    
-    def_all_managed_buffer_funcs<StructureT, glm::uvec2>(s, ps::ManagedBufferType::UVec2);
-    def_all_managed_buffer_funcs<StructureT, glm::uvec3>(s, ps::ManagedBufferType::UVec3);
-    def_all_managed_buffer_funcs<StructureT, glm::uvec4>(s, ps::ManagedBufferType::UVec4);
 
-    s.def("has_buffer_type", &ps::Structure::hasManagedBufferType, "has managed buffer type");
+  // managed buffer things
+  def_all_managed_buffer_funcs<StructureT, float>(s, ps::ManagedBufferType::Float);
+  def_all_managed_buffer_funcs<StructureT, double>(s, ps::ManagedBufferType::Double);
 
-    s.def("has_quantity_buffer_type", [](StructureT& s, std::string quantity_name, std::string buffer_name) {
+  def_all_managed_buffer_funcs<StructureT, glm::vec2>(s, ps::ManagedBufferType::Vec2);
+  def_all_managed_buffer_funcs<StructureT, glm::vec3>(s, ps::ManagedBufferType::Vec3);
+  def_all_managed_buffer_funcs<StructureT, glm::vec4>(s, ps::ManagedBufferType::Vec4);
+
+  def_all_managed_buffer_funcs<StructureT, std::array<glm::vec3, 2>>(s, ps::ManagedBufferType::Arr2Vec3);
+  def_all_managed_buffer_funcs<StructureT, std::array<glm::vec3, 3>>(s, ps::ManagedBufferType::Arr3Vec3);
+  def_all_managed_buffer_funcs<StructureT, std::array<glm::vec3, 4>>(s, ps::ManagedBufferType::Arr4Vec3);
+
+  def_all_managed_buffer_funcs<StructureT, uint32_t>(s, ps::ManagedBufferType::UInt32);
+  def_all_managed_buffer_funcs<StructureT, int32_t>(s, ps::ManagedBufferType::Int32);
+
+  def_all_managed_buffer_funcs<StructureT, glm::uvec2>(s, ps::ManagedBufferType::UVec2);
+  def_all_managed_buffer_funcs<StructureT, glm::uvec3>(s, ps::ManagedBufferType::UVec3);
+  def_all_managed_buffer_funcs<StructureT, glm::uvec4>(s, ps::ManagedBufferType::UVec4);
+
+  s.def("has_buffer_type", &ps::Structure::hasManagedBufferType, "has managed buffer type");
+
+  s.def(
+      "has_quantity_buffer_type",
+      [](StructureT& s, std::string quantity_name, std::string buffer_name) {
         ps::Quantity* qPtr = s.getQuantity(quantity_name);
         if (qPtr) {
           return qPtr->hasManagedBufferType(buffer_name);
@@ -152,7 +178,8 @@ nb::class_<StructureT, ps::Structure> bindStructure(nb::module_& m, std::string 
           return fqPtr->hasManagedBufferType(buffer_name);
         }
         return std::make_tuple(false, ps::ManagedBufferType::Float);
-      }, "has quantity managed buffer type");
+      },
+      "has quantity managed buffer type");
 
 
   // clang-format on
@@ -162,8 +189,7 @@ nb::class_<StructureT, ps::Structure> bindStructure(nb::module_& m, std::string 
 // Common bindings for quantities that do not fall in to a more specific quantity below
 template <typename Q, typename BaseT = ps::Quantity>
 nb::class_<Q, BaseT> bindQuantity(nb::module_& m, std::string name) {
-  return nb::class_<Q, BaseT>(m, name.c_str())
-      .def("set_enabled", &Q::setEnabled, nb::arg("val") = true, "Set enabled");
+  return nb::class_<Q, BaseT>(m, name.c_str()).def("set_enabled", &Q::setEnabled, nb::arg("val") = true, "Set enabled");
 }
 
 
@@ -175,7 +201,9 @@ nb::class_<ScalarQ, BaseT> bindScalarQuantity(nb::module_& m, std::string name) 
       .def("get_color_map", &ScalarQ::getColorMap, "Get color map")
       .def(
           "set_map_range",
-          [](ScalarQ& self, std::tuple<float, float> vals) { self.setMapRange({std::get<0>(vals), std::get<1>(vals)}); },
+          [](ScalarQ& self, std::tuple<float, float> vals) {
+            self.setMapRange({std::get<0>(vals), std::get<1>(vals)});
+          },
           "Set map range")
       .def("get_map_range", &ScalarQ::getMapRange, "Get map range")
       .def("reset_map_range", &ScalarQ::resetMapRange, "Reset map range to data range")
@@ -189,9 +217,11 @@ nb::class_<ScalarQ, BaseT> bindScalarQuantity(nb::module_& m, std::string name) 
       .def("get_isolines_enabled", &ScalarQ::getIsolinesEnabled, "Get isolines enabled")
       .def("set_isoline_style", &ScalarQ::setIsolineStyle, "Set isoline style")
       .def("get_isoline_style", &ScalarQ::getIsolineStyle, "Get isoline style")
-      .def("set_isoline_period", &ScalarQ::setIsolinePeriod, nb::arg("size"), nb::arg("is_relative") = false, "Set isoline period")
+      .def("set_isoline_period", &ScalarQ::setIsolinePeriod, nb::arg("size"), nb::arg("is_relative") = false,
+           "Set isoline period")
       .def("get_isoline_period", &ScalarQ::getIsolinePeriod, "Get isoline period")
-      .def("set_isoline_width", &ScalarQ::setIsolineWidth, nb::arg("size"), nb::arg("is_relative") = false, "Set isoline width") // deprecated
+      .def("set_isoline_width", &ScalarQ::setIsolineWidth, nb::arg("size"), nb::arg("is_relative") = false,
+           "Set isoline width")                                                 // deprecated
       .def("get_isoline_width", &ScalarQ::getIsolineWidth, "Get isoline width") // deprecated
       .def("set_isoline_darkness", &ScalarQ::setIsolineDarkness, "Set isoline darkness")
       .def("get_isoline_darkness", &ScalarQ::getIsolineDarkness, "Get isoline darkness")
@@ -206,11 +236,13 @@ nb::class_<VolumeMeshVertexScalarQuantity, ps::Quantity> bindVMVScalarQuantity(n
   return bindScalarQuantity<VolumeMeshVertexScalarQuantity>(m, name.c_str())
       .def("set_level_set_enabled", &VolumeMeshVertexScalarQuantity::setEnabledLevelSet,
            "Set level set rendering enabled")
-      .def("get_level_set_enabled", [](const VolumeMeshVertexScalarQuantity& q) { return q.isDrawingLevelSet; },
-           "Get level set rendering enabled")
+      .def(
+          "get_level_set_enabled", [](const VolumeMeshVertexScalarQuantity& q) { return q.isDrawingLevelSet; },
+          "Get level set rendering enabled")
       .def("set_level_set_value", &VolumeMeshVertexScalarQuantity::setLevelSetValue, "Set level set value")
-      .def("get_level_set_value", [](const VolumeMeshVertexScalarQuantity& q) { return q.levelSetValue; },
-           "Get level set value")
+      .def(
+          "get_level_set_value", [](const VolumeMeshVertexScalarQuantity& q) { return q.levelSetValue; },
+          "Get level set value")
       .def("set_level_set_visible_quantity", &VolumeMeshVertexScalarQuantity::setLevelSetVisibleQuantity,
            "Set quantity to show on level set");
 }
@@ -269,14 +301,15 @@ nb::class_<ParamQ, ps::Quantity> bindParameterizationQuantity(nb::module_& m, st
       .def("set_checker_size", &ParamQ::setCheckerSize, "Set checker size")
       .def("get_checker_size", &ParamQ::getCheckerSize, "Get checker size")
       .def("set_color_map", &ParamQ::setColorMap, "Set color map")
-      .def("get_color_map", &ParamQ::getColorMap, "Get color map");
+      .def("get_color_map", &ParamQ::getColorMap, "Get color map")
+      .def("update_coords", &ParamQ::template updateCoords<Eigen::MatrixXf>, nb::arg("coords"))
+      .def("reserve_capacity", &ParamQ::reserveCapacity, nb::arg("new_capacity"));
 }
 
 // Add common bindings for all texture map quantities
 // (this one is 'additive', )
 template <typename TextureQ, typename ClassT>
 void addTextureMapQuantityBindings(ClassT& boundTextureQ) {
-  boundTextureQ
-      .def("set_filter_mode", &TextureQ::setFilterMode, "Set filter mode")
+  boundTextureQ.def("set_filter_mode", &TextureQ::setFilterMode, "Set filter mode")
       .def("get_filter_mode", &TextureQ::getFilterMode, "Get filter mode");
 }

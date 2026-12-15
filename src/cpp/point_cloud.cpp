@@ -32,6 +32,9 @@ void bind_point_cloud(nb::module_& m) {
     // basics
     .def("update_point_positions", &ps::PointCloud::updatePointPositions<Eigen::MatrixXf>, "Update point positions")
     .def("update_point_positions2D", &ps::PointCloud::updatePointPositions2D<Eigen::MatrixXf>, "Update point positions")
+    .def("update_points", &ps::PointCloud::updatePoints<Eigen::MatrixXf>, "Update points (count may change)")
+    .def("update_points2D", &ps::PointCloud::updatePoints2D<Eigen::MatrixXf>, "Update 2D points (count may change)")
+    .def("reserve_point_capacity", &ps::PointCloud::reservePointCapacity, nb::arg("n_points"), "Reserve point capacity")
     .def("n_points", &ps::PointCloud::nPoints, "# points")
 
     // options

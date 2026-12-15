@@ -4,6 +4,7 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3
+from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.quantity import (
@@ -34,6 +35,7 @@ from polyscope.common import (
     process_integer_label_args,
 )
 
+import numpy as np
 from numpy.typing import NDArray, ArrayLike
 
 if sys.version_info >= (3, 11):
@@ -120,8 +122,29 @@ class PointCloud(Structure):
 
     # Update
     def update_point_positions(self, points: ArrayLike) -> None:
-        points_arr = as_numpy_array(points)
+        """
+        Update point positions from a host or GPU device array. Point count must stay the same
+        (use `update_points()` to change the number of points).
+        """
+        if use_device_interop_for(points):
+            _, arr_shape, _, _ = get_device_array_info(points)
+            if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:
+                if arr_shape is not None and len(arr_shape) == 2 and arr_shape[0] != self.n_points():
+                    raise ValueError(
+                        f"PointCloud update_point_positions() size mismatch: expected {self.n_points()} points, "
+                        f"got {arr_shape[0]}. Use update_points() to change the number of points."
+                    )
+                self.get_buffer("points").update_data_from_device(points, require_same_size=True)
+                return
+
+        points_arr = as_numpy_array(points, dtype=np.float32)
         self.check_shape(points_arr)
+
+        if points_arr.shape[0] != self.n_points():
+            raise ValueError(
+                f"PointCloud update_point_positions() size mismatch: expected {self.n_points()} points, "
+                f"got {points_arr.shape[0]}. Use update_points() to change the number of points."
+            )
 
         if points_arr.shape[1] == 3:
             self.bound_instance.update_point_positions(points_arr)
@@ -129,6 +152,38 @@ class PointCloud(Structure):
             self.bound_instance.update_point_positions2D(points_arr)
         else:
             raise ValueError("bad point cloud shape")
+
+    def update_points(self, points: ArrayLike) -> None:
+        """Update point positions from a host or GPU device array; point count may change."""
+        if use_device_interop_for(points):
+            _, arr_shape, _, _ = get_device_array_info(points)
+            if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:
+                if arr_shape is not None and len(arr_shape) == 2 and arr_shape[0] == self.n_points():
+                    self.update_point_positions(points)
+                    return
+                self.get_buffer("points").update_data_from_device(points)
+                return
+
+        points_arr = as_numpy_array(points, dtype=np.float32)
+        self.check_shape(points_arr)
+
+        if points_arr.shape[0] == self.n_points():
+            self.update_point_positions(points_arr)
+            return
+
+        if points_arr.shape[1] == 3:
+            self.bound_instance.update_points(points_arr)
+        elif points_arr.shape[1] == 2:
+            self.bound_instance.update_points2D(points_arr)
+        else:
+            raise ValueError("bad point cloud shape")
+
+    def reserve_point_capacity(self, n_points: int) -> None:
+        """
+        Reserve capacity so that future calls to update_points() do not reallocate. This does not
+        change the current point count, and is optional (otherwise amortized doubling will be used).
+        """
+        self.bound_instance.reserve_point_capacity(n_points)
 
     # Custom radius quantity
     def set_point_radius_quantity(self, quantity_name: str, autoscale: bool = True) -> None:
