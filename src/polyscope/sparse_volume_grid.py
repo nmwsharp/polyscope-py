@@ -6,6 +6,7 @@ import polyscope_bindings as psb
 from polyscope.core import glm3
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
+from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
 
@@ -36,14 +37,62 @@ class SparseVolumeGridScalarQuantity(ScalarQuantity):
     pass
 
 
+class SparseVolumeGridNodeScalarQuantity(SparseVolumeGridScalarQuantity):
+    def get_node_indices_are_canonical(self) -> bool:
+        return self.bound_instance.get_node_indices_are_canonical()
+
+    def update_data(self, values: ArrayLike, node_indices: ArrayLike | None = None) -> None:
+        """
+        Update node scalar values from a numpy-like or CUDA-resident array.
+
+        If `node_indices` is omitted, `values` must be in canonical node order (matching
+        `grid.get_canonical_node_inds()`), which supports direct CUDA-resident updates.
+        If `node_indices` is provided, `(node_indices, values)` are canonicalized on host.
+        """
+        if node_indices is None:
+            super().update_data(values)
+        else:
+            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
+            if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
+                raise ValueError("'node_indices' should be an (N, 3) integer array")
+            values_arr = as_numpy_array(values, dtype=np.float32)
+            if values_arr.ndim != 1:
+                raise ValueError("'values' should be a 1D array for node-defined data")
+            self.bound_instance.update_data_with_indices(node_indices_arr, values_arr)
+
+
 class SparseVolumeGridColorQuantity(ColorQuantity):
     pass
 
 
+class SparseVolumeGridNodeColorQuantity(SparseVolumeGridColorQuantity):
+    def get_node_indices_are_canonical(self) -> bool:
+        return self.bound_instance.get_node_indices_are_canonical()
+
+    def update_data(self, values: ArrayLike, node_indices: ArrayLike | None = None) -> None:
+        """
+        Update node color values from a numpy-like or CUDA-resident array.
+
+        If `node_indices` is omitted, `values` must be in canonical node order (matching
+        `grid.get_canonical_node_inds()`), which supports direct CUDA-resident updates.
+        If `node_indices` is provided, `(node_indices, values)` are canonicalized on host.
+        """
+        if node_indices is None:
+            super().update_data(values)
+        else:
+            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
+            if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
+                raise ValueError("'node_indices' should be an (N, 3) integer array")
+            colors_arr = as_numpy_array(values, dtype=np.float32)
+            if colors_arr.ndim != 2 or colors_arr.shape[1] != 3:
+                raise ValueError("'colors' should be an (N, 3) array for node-defined data")
+            self.bound_instance.update_data_with_indices(node_indices_arr, colors_arr)
+
+
 _register_quantity_type(psb.SparseVolumeGridCellScalarQuantity, SparseVolumeGridScalarQuantity)
-_register_quantity_type(psb.SparseVolumeGridNodeScalarQuantity, SparseVolumeGridScalarQuantity)
+_register_quantity_type(psb.SparseVolumeGridNodeScalarQuantity, SparseVolumeGridNodeScalarQuantity)
 _register_quantity_type(psb.SparseVolumeGridCellColorQuantity, SparseVolumeGridColorQuantity)
-_register_quantity_type(psb.SparseVolumeGridNodeColorQuantity, SparseVolumeGridColorQuantity)
+_register_quantity_type(psb.SparseVolumeGridNodeColorQuantity, SparseVolumeGridNodeColorQuantity)
 
 
 class SparseVolumeGrid(Structure):
@@ -98,6 +147,31 @@ class SparseVolumeGrid(Structure):
 
     def get_grid_cell_width(self) -> NDArray:
         return self.bound_instance.get_grid_cell_width()
+
+    def get_occupied_cells(self) -> NDArray:
+        return self.bound_instance.get_occupied_cells()
+
+    def get_canonical_node_inds(self) -> NDArray:
+        return self.bound_instance.get_canonical_node_inds()
+
+    @property
+    def cell_indices(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.cell_indices)
+
+    @property
+    def cell_positions(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.cell_positions)
+
+    def update_occupied_cells(self, occupied_cells: ArrayLike) -> None:
+        """Update occupied cell indices from a numpy-like or CUDA-resident (N, 3) int32 array; cell count may change."""
+        self.cell_indices.update_data(occupied_cells)
+
+    def reserve_cell_capacity(self, new_capacity: int) -> None:
+        """
+        Reserve capacity so that future calls to `update_occupied_cells()` do not reallocate. This does not change
+        the current cell count, and is optional (otherwise amortized doubling is used).
+        """
+        self.bound_instance.reserve_cell_capacity(new_capacity)
 
     ## Structure management
 
@@ -186,6 +260,39 @@ class SparseVolumeGrid(Structure):
 
     # Scalar
 
+    @overload
+    def add_scalar_quantity(
+        self,
+        name: str,
+        values: ArrayLike,
+        defined_on: Literal["cells"] = "cells",
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        node_indices: ArrayLike | None = None,
+        **scalar_args: Unpack[ScalarQuantityArgs],
+    ) -> SparseVolumeGridScalarQuantity: ...
+
+    @overload
+    def add_scalar_quantity(
+        self,
+        name: str,
+        values: ArrayLike,
+        defined_on: Literal["nodes"],
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        node_indices: ArrayLike | None = None,
+        **scalar_args: Unpack[ScalarQuantityArgs],
+    ) -> SparseVolumeGridNodeScalarQuantity: ...
+
+    @overload
+    def add_scalar_quantity(
+        self,
+        name: str,
+        values: ArrayLike,
+        defined_on: str,
+        datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
+        node_indices: ArrayLike | None = None,
+        **scalar_args: Unpack[ScalarQuantityArgs],
+    ) -> SparseVolumeGridScalarQuantity: ...
+
     def add_scalar_quantity(
         self,
         name: str,
@@ -202,9 +309,8 @@ class SparseVolumeGrid(Structure):
             if values_arr.ndim != 1:
                 raise ValueError("'values' should be a 1D array for cell-defined data")
 
-            raw_q = self.bound_instance.add_cell_scalar_quantity(
-                name, values_arr, to_enum(psb.DataType, datatype)
-            )
+            raw_q = self.bound_instance.add_cell_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
+            q: SparseVolumeGridScalarQuantity = SparseVolumeGridScalarQuantity(raw_q, self)
 
         elif defined_on == "nodes":
             if node_indices is None:
@@ -220,11 +326,10 @@ class SparseVolumeGrid(Structure):
             raw_q = self.bound_instance.add_node_scalar_quantity(
                 name, node_indices_arr, values_arr, to_enum(psb.DataType, datatype)
             )
+            q = SparseVolumeGridNodeScalarQuantity(raw_q, self)
 
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'cells']".format(defined_on))
-
-        q = SparseVolumeGridScalarQuantity(raw_q, self)
 
         # process and act on additional arguments
         process_quantity_args(self, q, cast(QuantityArgsBase, scalar_args))
@@ -233,6 +338,36 @@ class SparseVolumeGrid(Structure):
         return q
 
     # Color
+
+    @overload
+    def add_color_quantity(
+        self,
+        name: str,
+        colors: ArrayLike,
+        defined_on: Literal["cells"] = "cells",
+        node_indices: ArrayLike | None = None,
+        **color_args: Unpack[ColorQuantityArgs],
+    ) -> SparseVolumeGridColorQuantity: ...
+
+    @overload
+    def add_color_quantity(
+        self,
+        name: str,
+        colors: ArrayLike,
+        defined_on: Literal["nodes"],
+        node_indices: ArrayLike | None = None,
+        **color_args: Unpack[ColorQuantityArgs],
+    ) -> SparseVolumeGridNodeColorQuantity: ...
+
+    @overload
+    def add_color_quantity(
+        self,
+        name: str,
+        colors: ArrayLike,
+        defined_on: str,
+        node_indices: ArrayLike | None = None,
+        **color_args: Unpack[ColorQuantityArgs],
+    ) -> SparseVolumeGridColorQuantity: ...
 
     def add_color_quantity(
         self,
@@ -250,6 +385,7 @@ class SparseVolumeGrid(Structure):
                 raise ValueError("'colors' should be an (N, 3) array for cell-defined data")
 
             raw_q = self.bound_instance.add_cell_color_quantity(name, colors_arr)
+            q: SparseVolumeGridColorQuantity = SparseVolumeGridColorQuantity(raw_q, self)
 
         elif defined_on == "nodes":
             if node_indices is None:
@@ -263,11 +399,10 @@ class SparseVolumeGrid(Structure):
                 raise ValueError("'colors' should be an (N, 3) array for node-defined data")
 
             raw_q = self.bound_instance.add_node_color_quantity(name, node_indices_arr, colors_arr)
+            q = SparseVolumeGridNodeColorQuantity(raw_q, self)
 
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'cells']".format(defined_on))
-
-        q = SparseVolumeGridColorQuantity(raw_q, self)
 
         # process and act on additional arguments
         process_quantity_args(self, q, cast(QuantityArgsBase, color_args))
@@ -345,6 +480,4 @@ def has_sparse_volume_grid(name: str) -> bool:
     return psb.has_sparse_volume_grid(name)
 
 
-_register_structure_type(
-    psb.SparseVolumeGrid, "Sparse Volume Grid", lambda inst: SparseVolumeGrid(instance=inst)
-)
+_register_structure_type(psb.SparseVolumeGrid, "Sparse Volume Grid", lambda inst: SparseVolumeGrid(instance=inst))

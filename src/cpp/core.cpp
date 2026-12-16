@@ -1,7 +1,7 @@
+#include <nanobind/eigen/dense.h>
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/string.h>
-#include <nanobind/eigen/dense.h>
 
 #include "Eigen/Dense"
 
@@ -834,6 +834,9 @@ NB_MODULE(polyscope_bindings, m) {
     .value(ps::typeName(ps::ManagedBufferType::UVec2   ).c_str(),   ps::ManagedBufferType::UVec2   )
     .value(ps::typeName(ps::ManagedBufferType::UVec3   ).c_str(),   ps::ManagedBufferType::UVec3   )
     .value(ps::typeName(ps::ManagedBufferType::UVec4   ).c_str(),   ps::ManagedBufferType::UVec4   )
+    .value(ps::typeName(ps::ManagedBufferType::IVec2   ).c_str(),   ps::ManagedBufferType::IVec2   )
+    .value(ps::typeName(ps::ManagedBufferType::IVec3   ).c_str(),   ps::ManagedBufferType::IVec3   )
+    .value(ps::typeName(ps::ManagedBufferType::IVec4   ).c_str(),   ps::ManagedBufferType::IVec4   )
     ; 
   
   nb::enum_<ps::DeviceBufferType>(m, "DeviceBufferType")

@@ -26,10 +26,19 @@ if sys.version_info >= (3, 11):
 else:
     from typing_extensions import Unpack
 
+import numpy as np
 from numpy.typing import NDArray, ArrayLike
 
 
 class VolumeGridScalarQuantity(ScalarQuantity):
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 3D scalar values from a numpy-like or CUDA-resident array of shape (dimX, dimY, dimZ)."""
+        expected_shape = tuple(self.values.get_texture_size())
+        values_arr = as_numpy_array(values, dtype=np.float32)
+        if values_arr.shape != expected_shape:
+            raise ValueError(f"'values' should be a {expected_shape} array; got shape {values_arr.shape}")
+        self.bound_instance.update_data(values_arr.flatten("F"))
+
     def set_gridcube_viz_enabled(self, val: bool) -> None:
         self.bound_instance.set_gridcube_viz_enabled(val)
 

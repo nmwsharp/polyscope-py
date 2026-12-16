@@ -320,3 +320,30 @@ class TestCUDADeviceInterop(unittest.TestCase):
         self.assertTrue(np.allclose(vm.get_buffer("cellCenters").get_value(0).as_tuple(), (1.0, 1.0, 1.0)))
         with self.assertRaises(ValueError):
             vm.update_vertex_positions(torch.randn(5, 3, dtype=torch.float32, device="cuda"))
+
+    def test_cuda_sparse_volume_grid_updates(self):
+        assert torch is not None
+        cells0 = np.array([[0, 0, 0], [1, 0, 0]], dtype=np.int32)
+        g = ps.register_sparse_volume_grid("cuda_svg", (0.0, 0.0, 0.0), (2.0, 2.0, 2.0), cells0)
+        g.reserve_cell_capacity(16)
+        cs = g.add_scalar_quantity("cs", np.zeros(2, dtype=np.float32), enabled=True)
+        cc = g.add_color_quantity("cc", np.zeros((2, 3), dtype=np.float32))
+        nodes0 = g.get_canonical_node_inds()
+        ns = g.add_scalar_quantity(
+            "ns", np.zeros(len(nodes0), dtype=np.float32), defined_on="nodes", node_indices=nodes0
+        )
+        ps.show(2)
+
+        # Grow cells + update cell and canonical node quantities on GPU
+        cells1 = torch.tensor([[0, 0, 0], [1, 0, 0], [2, 3, 4]], dtype=torch.int32, device="cuda")
+        g.update_occupied_cells(cells1)
+        cs.update_data(torch.tensor([1.0, 2.0, 3.0], dtype=torch.float32, device="cuda"))
+        cc.update_data(torch.rand((3, 3), dtype=torch.float32, device="cuda"))
+        n_nodes1 = g.n_nodes()
+        ns.update_data(torch.linspace(0.0, 1.0, n_nodes1, dtype=torch.float32, device="cuda"))
+        ps.show(2)
+
+        self.assertEqual(g.n_cells(), 3)
+        self.assertEqual(g.cell_indices.get_value(2).as_tuple(), (2, 3, 4))
+        self.assertTrue(np.allclose(g.cell_positions.get_value(2).as_tuple(), (5.0, 7.0, 9.0)))
+        self.assertAlmostEqual(cs.values.get_value(2), 3.0)

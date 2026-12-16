@@ -30,6 +30,9 @@ _ATTRIBUTE_BUFFER_SPECS: dict[Any, tuple[tuple[np.dtype, ...], tuple[int, ...], 
     psb.ManagedBufferType.UVec2: ((np.dtype(np.uint32), np.dtype(np.int32)), (2,), 8),
     psb.ManagedBufferType.UVec3: ((np.dtype(np.uint32), np.dtype(np.int32)), (3,), 12),
     psb.ManagedBufferType.UVec4: ((np.dtype(np.uint32), np.dtype(np.int32)), (4,), 16),
+    psb.ManagedBufferType.IVec2: ((np.dtype(np.int32),), (2,), 8),
+    psb.ManagedBufferType.IVec3: ((np.dtype(np.int32),), (3,), 12),
+    psb.ManagedBufferType.IVec4: ((np.dtype(np.int32),), (4,), 16),
 }
 
 # Cache of CUDA<->OpenGL mapped buffers:
@@ -206,9 +209,7 @@ class ManagedBuffer:
                 raise ValueError(f"GPU array has shape {arr_shape}; expected shape {expected_shape}")
         elif arr_nbytes is not None:
             if arr_nbytes % elem_nbytes != 0:
-                raise ValueError(
-                    f"GPU array byte size ({arr_nbytes}) is not divisible by element size ({elem_nbytes})"
-                )
+                raise ValueError(f"GPU array byte size ({arr_nbytes}) is not divisible by element size ({elem_nbytes})")
             new_size = arr_nbytes // elem_nbytes
         else:
             new_size = self.bound_buffer.size()

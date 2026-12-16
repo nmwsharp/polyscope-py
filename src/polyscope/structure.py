@@ -137,6 +137,9 @@ class Structure:
             psb.ManagedBufferType.UVec2: lambda n, t: ManagedBuffer(self.bound_instance.get_buffer_UVec2(n), t),
             psb.ManagedBufferType.UVec3: lambda n, t: ManagedBuffer(self.bound_instance.get_buffer_UVec3(n), t),
             psb.ManagedBufferType.UVec4: lambda n, t: ManagedBuffer(self.bound_instance.get_buffer_UVec4(n), t),
+            psb.ManagedBufferType.IVec2: lambda n, t: ManagedBuffer(self.bound_instance.get_buffer_IVec2(n), t),
+            psb.ManagedBufferType.IVec3: lambda n, t: ManagedBuffer(self.bound_instance.get_buffer_IVec3(n), t),
+            psb.ManagedBufferType.IVec4: lambda n, t: ManagedBuffer(self.bound_instance.get_buffer_IVec4(n), t),
         }[buffer_type](buffer_name, buffer_type)
 
     @no_type_check
@@ -193,6 +196,15 @@ class Structure:
             ),
             psb.ManagedBufferType.UVec4: lambda q, n, t: ManagedBuffer(
                 self.bound_instance.get_quantity_buffer_UVec4(q, n), t
+            ),
+            psb.ManagedBufferType.IVec2: lambda q, n, t: ManagedBuffer(
+                self.bound_instance.get_quantity_buffer_IVec2(q, n), t
+            ),
+            psb.ManagedBufferType.IVec3: lambda q, n, t: ManagedBuffer(
+                self.bound_instance.get_quantity_buffer_IVec3(q, n), t
+            ),
+            psb.ManagedBufferType.IVec4: lambda q, n, t: ManagedBuffer(
+                self.bound_instance.get_quantity_buffer_IVec4(q, n), t
             ),
         }[buffer_type](quantity_name, buffer_name, buffer_type)
 
@@ -459,9 +471,7 @@ def get_structure(structure_type: str, name: str) -> Structure:
     """Get a structure by its type name (such as "Surface Mesh" or "Point Cloud") and its name"""
     if structure_type not in _known_structure_type_names:
         raise ValueError(
-            "unknown structure type {}, should be one of {}".format(
-                structure_type, sorted(_known_structure_type_names)
-            )
+            "unknown structure type {}, should be one of {}".format(structure_type, sorted(_known_structure_type_names))
         )
     if not psb.has_structure(structure_type, name):
         raise ValueError("no {} with name {}".format(structure_type, name))
