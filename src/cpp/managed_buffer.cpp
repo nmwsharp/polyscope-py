@@ -104,8 +104,7 @@ void bind_scalar_buffer(nb::module_& m, ps::ManagedBufferType t) {
       [](ps::render::ManagedBuffer<T>& s, Eigen::Matrix<T, Eigen::Dynamic, 1>& d) {
         size_t n = static_cast<size_t>(d.rows());
         ensure_update_size(s, n);
-        std::vector<T> vals(d.data(), d.data() + n);
-        s.setDataHost(vals);
+        s.setDataHost(d.data(), n);
       },
       nb::arg("values"));
 }
