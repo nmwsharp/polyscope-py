@@ -368,8 +368,17 @@ class TestVolumeGrid(unittest.TestCase):
         ps.show(2)
         self.assertAlmostEqual(q_node.values.get_value(1 + 4 * 2 + 4 * 5 * 3), -2.0)
 
+        # update_data_zyx takes (dimZ, dimY, dimX) directly without transposing
+        new_node_zyx = np.ones((6, 5, 4), dtype=np.float32)
+        new_node_zyx[3, 2, 1] = -9.0
+        q_node.update_data_zyx(new_node_zyx)
+        ps.show(2)
+        self.assertAlmostEqual(q_node.values.get_value(1 + 4 * 2 + 4 * 5 * 3), -9.0)
+
         with self.assertRaises(ValueError):
             q_node.update_data(np.zeros((4, 5, 7)))
+        with self.assertRaises(ValueError):
+            q_node.update_data_zyx(np.zeros(node_dim))
 
         q_cell = g.add_scalar_quantity("cell_s", np.zeros(cell_dim), defined_on="cells", enabled=True)
         ps.show(2)

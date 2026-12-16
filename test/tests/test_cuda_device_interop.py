@@ -347,3 +347,37 @@ class TestCUDADeviceInterop(unittest.TestCase):
         self.assertEqual(g.cell_indices.get_value(2).as_tuple(), (2, 3, 4))
         self.assertTrue(np.allclose(g.cell_positions.get_value(2).as_tuple(), (5.0, 7.0, 9.0)))
         self.assertAlmostEqual(cs.values.get_value(2), 3.0)
+
+    def test_cuda_volume_grid_updates(self):
+        assert torch is not None
+        node_dim = (4, 5, 6)
+        cell_dim = (3, 4, 5)
+        g = ps.register_volume_grid("cuda_vg", node_dim, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0))
+        q_node = g.add_scalar_quantity(
+            "ns", np.ones(node_dim, dtype=np.float32), defined_on="nodes", enabled=True, enable_isosurface_viz=True
+        )
+        q_cell = g.add_scalar_quantity("cs", np.zeros(cell_dim, dtype=np.float32), defined_on="cells")
+        ps.show(2)
+
+        # Direct on-device 3D texture update via update_data_zyx (dimZ, dimY, dimX) + isosurface readback
+        node_zyx = torch.ones((6, 5, 4), dtype=torch.float32, device="cuda")
+        node_zyx[3, 2, 1] = -3.0
+        q_node.update_data_zyx(node_zyx)
+        ps.show(2)
+        self.assertAlmostEqual(q_node.values.get_value(1 + 4 * 2 + 4 * 5 * 3), -3.0)
+
+        cell_zyx = torch.zeros((5, 4, 3), dtype=torch.float32, device="cuda")
+        cell_zyx[3, 2, 1] = 8.5
+        q_cell.update_data_zyx(cell_zyx)
+        ps.show(2)
+        self.assertAlmostEqual(q_cell.values.get_value(1 + 3 * 2 + 3 * 4 * 3), 8.5)
+
+        # Standard (dimX, dimY, dimZ) update_data works via host fallback
+        node_xyz = torch.ones(node_dim, dtype=torch.float32, device="cuda")
+        node_xyz[1, 2, 3] = -5.0
+        q_node.update_data(node_xyz)
+        ps.show(2)
+        self.assertAlmostEqual(q_node.values.get_value(1 + 4 * 2 + 4 * 5 * 3), -5.0)
+
+        with self.assertRaises(ValueError):
+            q_node.update_data_zyx(torch.zeros(node_dim, dtype=torch.float32, device="cuda"))
