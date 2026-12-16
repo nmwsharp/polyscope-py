@@ -351,3 +351,36 @@ class TestVolumeGrid(unittest.TestCase):
         )
 
         ps.remove_all_structures()
+
+    def test_update(self):
+        node_dim = (4, 5, 6)
+        cell_dim = (3, 4, 5)
+        g = ps.register_volume_grid("test_grid", node_dim, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0))
+
+        q_node = g.add_scalar_quantity(
+            "node_s", np.ones(node_dim), defined_on="nodes", enabled=True, enable_isosurface_viz=True
+        )
+        ps.show(2)
+
+        new_node = np.ones(node_dim, dtype=np.float32)
+        new_node[1, 2, 3] = -2.0
+        q_node.update_data(new_node)
+        ps.show(2)
+        self.assertAlmostEqual(q_node.values.get_value(1 + 4 * 2 + 4 * 5 * 3), -2.0)
+
+        with self.assertRaises(ValueError):
+            q_node.update_data(np.zeros((4, 5, 7)))
+
+        q_cell = g.add_scalar_quantity("cell_s", np.zeros(cell_dim), defined_on="cells", enabled=True)
+        ps.show(2)
+
+        new_cell = np.zeros(cell_dim, dtype=np.float32)
+        new_cell[1, 2, 3] = 7.5
+        q_cell.update_data(new_cell)
+        ps.show(2)
+        self.assertAlmostEqual(q_cell.values.get_value(1 + 3 * 2 + 3 * 4 * 3), 7.5)
+
+        with self.assertRaises(ValueError):
+            q_cell.update_data(np.zeros(node_dim))
+
+        ps.remove_all_structures()

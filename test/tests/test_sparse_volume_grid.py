@@ -306,3 +306,55 @@ class TestSparseVolumeGrid(unittest.TestCase):
         ps.show(3)
 
         ps.remove_all_structures()
+
+    def test_dynamic_update(self):
+        cells0 = np.array([[0, 0, 0], [1, 0, 0]], dtype=np.int32)
+        g = ps.register_sparse_volume_grid("dyn_grid", (0.0, 0.0, 0.0), (1.0, 1.0, 1.0), cells0)
+        g.reserve_cell_capacity(16)
+
+        cs = g.add_scalar_quantity("cs", np.array([1.0, 2.0], dtype=np.float32), enabled=True)
+        cc = g.add_color_quantity("cc", np.zeros((2, 3), dtype=np.float32))
+        cs.reserve_capacity(16)
+        cc.reserve_capacity(16)
+
+        nodes0 = g.get_canonical_node_inds()
+        ns = g.add_scalar_quantity(
+            "ns", np.ones(len(nodes0), dtype=np.float32), defined_on="nodes", node_indices=nodes0
+        )
+        nc = g.add_color_quantity(
+            "nc", np.ones((len(nodes0), 3), dtype=np.float32), defined_on="nodes", node_indices=nodes0
+        )
+        self.assertTrue(ns.get_node_indices_are_canonical())
+        ps.show(2)
+
+        # Grow cell count
+        cells1 = np.array([[0, 0, 0], [1, 0, 0], [2, 0, 0], [2, 1, 0]], dtype=np.int32)
+        g.update_occupied_cells(cells1)
+        self.assertEqual(g.n_cells(), 4)
+        self.assertTrue(np.array_equal(g.get_occupied_cells(), cells1))
+        with self.assertRaises(Exception):
+            ps.show(1)  # quantity counts still at old size
+
+        cs.update_data(np.array([1.0, 2.0, 3.0, 4.0], dtype=np.float32))
+        cc.update_data(np.full((4, 3), 0.5, dtype=np.float32))
+        nodes1 = g.get_canonical_node_inds()
+        ns.update_data(np.full(len(nodes1), 7.0, dtype=np.float32))  # canonical 1-arg
+        nc.update_data(np.full((len(nodes1), 3), 0.25, dtype=np.float32), node_indices=nodes1[::-1])  # 2-arg
+        self.assertFalse(nc.get_node_indices_are_canonical())
+        ps.show(2)
+
+        # Wireframe after update + shrink to empty
+        g.set_render_mode("wireframe")
+        ps.show(2)
+        g.set_render_mode("gridcube")
+
+        g.update_occupied_cells(np.zeros((0, 3), dtype=np.int32))
+        cs.update_data(np.zeros((0,), dtype=np.float32))
+        cc.update_data(np.zeros((0, 3), dtype=np.float32))
+        ns.update_data(np.zeros((0,), dtype=np.float32))
+        nc.update_data(np.zeros((0, 3), dtype=np.float32))
+        self.assertEqual(g.n_cells(), 0)
+        self.assertEqual(g.n_nodes(), 0)
+        ps.show(2)
+
+        ps.remove_all_structures()

@@ -163,6 +163,9 @@ nb::class_<StructureT, ps::Structure> bindStructure(nb::module_& m, std::string 
   def_all_managed_buffer_funcs<StructureT, glm::uvec2>(s, ps::ManagedBufferType::UVec2);
   def_all_managed_buffer_funcs<StructureT, glm::uvec3>(s, ps::ManagedBufferType::UVec3);
   def_all_managed_buffer_funcs<StructureT, glm::uvec4>(s, ps::ManagedBufferType::UVec4);
+  def_all_managed_buffer_funcs<StructureT, glm::ivec2>(s, ps::ManagedBufferType::IVec2);
+  def_all_managed_buffer_funcs<StructureT, glm::ivec3>(s, ps::ManagedBufferType::IVec3);
+  def_all_managed_buffer_funcs<StructureT, glm::ivec4>(s, ps::ManagedBufferType::IVec4);
 
   s.def("has_buffer_type", &ps::Structure::hasManagedBufferType, "has managed buffer type");
 

@@ -170,4 +170,7 @@ void bind_managed_buffer(nb::module_& m) {
   bind_vec_buffer<glm::uvec2, uint32_t, 2>(m, ps::ManagedBufferType::UVec2);
   bind_vec_buffer<glm::uvec3, uint32_t, 3>(m, ps::ManagedBufferType::UVec3);
   bind_vec_buffer<glm::uvec4, uint32_t, 4>(m, ps::ManagedBufferType::UVec4);
+  bind_vec_buffer<glm::ivec2, int32_t, 2>(m, ps::ManagedBufferType::IVec2);
+  bind_vec_buffer<glm::ivec3, int32_t, 3>(m, ps::ManagedBufferType::IVec3);
+  bind_vec_buffer<glm::ivec4, int32_t, 4>(m, ps::ManagedBufferType::IVec4);
 }
