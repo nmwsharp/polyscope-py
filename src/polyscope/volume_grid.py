@@ -4,6 +4,7 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3, glm3u
+from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.quantity import ScalarQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
@@ -32,12 +33,50 @@ from numpy.typing import NDArray, ArrayLike
 
 class VolumeGridScalarQuantity(ScalarQuantity):
     def update_data(self, values: ArrayLike) -> None:
-        """Update 3D scalar values from a numpy-like or CUDA-resident array of shape (dimX, dimY, dimZ)."""
+        """
+        Update 3D scalar values from a numpy-like or CUDA-resident array of shape (dimX, dimY, dimZ),
+        indexed as `values[x, y, z]` (matching `add_scalar_quantity`).
+
+        NOTE: Because OpenGL 3D textures store data with X varying fastest (C-contiguous shape `(dimZ, dimY, dimX)`),
+        this method transposes internally; CUDA-resident arrays passed here incur a host copy + transpose.
+        For direct on-device CUDA updates (or arrays already laid out as `(dimZ, dimY, dimX)`), use
+        `update_data_zyx()` instead.
+        """
         expected_shape = tuple(self.values.get_texture_size())
         values_arr = as_numpy_array(values, dtype=np.float32)
         if values_arr.shape != expected_shape:
             raise ValueError(f"'values' should be a {expected_shape} array; got shape {values_arr.shape}")
         self.bound_instance.update_data(values_arr.flatten("F"))
+
+    def update_data_zyx(self, values: ArrayLike) -> None:
+        """
+        Update 3D scalar values directly from a C-contiguous numpy-like or CUDA-resident array of shape
+        `(dimZ, dimY, dimX)` (indexed as `values[z, y, x]`, with X varying fastest).
+
+        NOTE: Unlike `add_scalar_quantity()` and `update_data()` which take `(dimX, dimY, dimZ)`, this method
+        expects `(dimZ, dimY, dimX)` — the native OpenGL 3D texture memory layout — so no transpose is performed
+        and CUDA-resident `float32` arrays are copied directly on-device into the 3D texture.
+        """
+        dimX, dimY, dimZ = self.values.get_texture_size()
+        expected_shape = (dimZ, dimY, dimX)
+        if use_device_interop_for(values):
+            _, arr_shape, arr_dtype, _ = get_device_array_info(values)
+            if arr_dtype is not None and arr_dtype != np.dtype(np.float32):
+                raise ValueError(f"GPU array has incompatible dtype '{arr_dtype}'; expected 'float32'")
+            if arr_shape is not None and arr_shape != expected_shape:
+                raise ValueError(
+                    f"'values' for update_data_zyx() should have (dimZ, dimY, dimX) shape {expected_shape}; "
+                    f"got {arr_shape}"
+                )
+            self.values.update_data_from_device(values)
+        else:
+            values_arr = as_numpy_array(values, dtype=np.float32)
+            if values_arr.shape != expected_shape:
+                raise ValueError(
+                    f"'values' for update_data_zyx() should have (dimZ, dimY, dimX) shape {expected_shape}; "
+                    f"got {values_arr.shape}"
+                )
+            self.bound_instance.update_data(values_arr.ravel(order="C"))
 
     def set_gridcube_viz_enabled(self, val: bool) -> None:
         self.bound_instance.set_gridcube_viz_enabled(val)

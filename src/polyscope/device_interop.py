@@ -96,6 +96,7 @@ _CU_GRAPHICS_REGISTER_FLAGS_WRITE_DISCARD = 0x02
 _CU_MEMORYTYPE_DEVICE = 0x02
 _CU_MEMORYTYPE_ARRAY = 0x03
 _GL_TEXTURE_2D = 0x0DE1
+_GL_TEXTURE_3D = 0x806F
 
 _CU_ARRAY_FORMAT_BYTES: dict[int, int] = {
     0x01: 1,  # CU_AD_FORMAT_UNSIGNED_INT8
@@ -136,6 +137,47 @@ class _CUDA_ARRAY_DESCRIPTOR(ctypes.Structure):
         ("Height", ctypes.c_size_t),
         ("Format", ctypes.c_int),
         ("NumChannels", ctypes.c_uint),
+    ]
+
+
+class _CUDA_ARRAY3D_DESCRIPTOR(ctypes.Structure):
+    _fields_ = [
+        ("Width", ctypes.c_size_t),
+        ("Height", ctypes.c_size_t),
+        ("Depth", ctypes.c_size_t),
+        ("Format", ctypes.c_int),
+        ("NumChannels", ctypes.c_uint),
+        ("Flags", ctypes.c_uint),
+    ]
+
+
+class _CUDA_MEMCPY3D(ctypes.Structure):
+    _fields_ = [
+        ("srcXInBytes", ctypes.c_size_t),
+        ("srcY", ctypes.c_size_t),
+        ("srcZ", ctypes.c_size_t),
+        ("srcLOD", ctypes.c_size_t),
+        ("srcMemoryType", ctypes.c_int),
+        ("srcHost", ctypes.c_void_p),
+        ("srcDevice", ctypes.c_size_t),
+        ("srcArray", ctypes.c_void_p),
+        ("reserved0", ctypes.c_void_p),
+        ("srcPitch", ctypes.c_size_t),
+        ("srcHeight", ctypes.c_size_t),
+        ("dstXInBytes", ctypes.c_size_t),
+        ("dstY", ctypes.c_size_t),
+        ("dstZ", ctypes.c_size_t),
+        ("dstLOD", ctypes.c_size_t),
+        ("dstMemoryType", ctypes.c_int),
+        ("dstHost", ctypes.c_void_p),
+        ("dstDevice", ctypes.c_size_t),
+        ("dstArray", ctypes.c_void_p),
+        ("reserved1", ctypes.c_void_p),
+        ("dstPitch", ctypes.c_size_t),
+        ("dstHeight", ctypes.c_size_t),
+        ("WidthInBytes", ctypes.c_size_t),
+        ("Height", ctypes.c_size_t),
+        ("Depth", ctypes.c_size_t),
     ]
 
 
@@ -263,7 +305,9 @@ def _load_cuda_driver() -> Any:
         ("cuMemcpyDtoD_v2", [c_size_t, c_size_t, c_size_t]),
         ("cuMemcpyDtoH_v2", [c_void_p, c_size_t, c_size_t]),
         ("cuMemcpy2D_v2", [P(_CUDA_MEMCPY2D)]),
+        ("cuMemcpy3D_v2", [P(_CUDA_MEMCPY3D)]),
         ("cuArrayGetDescriptor_v2", [P(_CUDA_ARRAY_DESCRIPTOR), c_void_p]),
+        ("cuArray3DGetDescriptor_v2", [P(_CUDA_ARRAY3D_DESCRIPTOR), c_void_p]),
         ("cuStreamSynchronize", [c_void_p]),
     ]
     for fn_name, argtypes in sigs:
@@ -449,6 +493,19 @@ def resolve_default_device_interop_funcs() -> None:
         )
         return handle
 
+    def register_gl_image_3d(native_id: int) -> ctypes.c_void_p:
+        ensure_cuda_context()
+        handle = ctypes.c_void_p()
+        check_cu_err(
+            lib.cuGraphicsGLRegisterImage(
+                ctypes.byref(handle),
+                ctypes.c_uint(native_id),
+                ctypes.c_uint(_GL_TEXTURE_3D),
+                ctypes.c_uint(_CU_GRAPHICS_REGISTER_FLAGS_WRITE_DISCARD),
+            )
+        )
+        return handle
+
     def unregister_resource(handle: ctypes.c_void_p) -> None:
         check_cu_err(lib.cuGraphicsUnregisterResource(handle))
 
@@ -486,6 +543,21 @@ def resolve_default_device_interop_funcs() -> None:
         extent = SimpleNamespace(width=int(arr_desc.Width), height=int(arr_desc.Height), depth=0)
         return desc, extent, 0
 
+    def get_array_info_3d(cu_arr: ctypes.c_void_p) -> tuple[Any, Any, int]:
+        arr_desc = _CUDA_ARRAY3D_DESCRIPTOR()
+        check_cu_err(lib.cuArray3DGetDescriptor_v2(ctypes.byref(arr_desc), cu_arr))
+        ch_bytes = _CU_ARRAY_FORMAT_BYTES.get(int(arr_desc.Format), 0)
+        ch_bits = ch_bytes * 8
+        n_ch = int(arr_desc.NumChannels)
+        desc = SimpleNamespace(
+            x=ch_bits if n_ch >= 1 else 0,
+            y=ch_bits if n_ch >= 2 else 0,
+            z=ch_bits if n_ch >= 3 else 0,
+            w=ch_bits if n_ch >= 4 else 0,
+        )
+        extent = SimpleNamespace(width=int(arr_desc.Width), height=int(arr_desc.Height), depth=int(arr_desc.Depth))
+        return desc, extent, int(arr_desc.Flags)
+
     def memcpy(dst_ptr: int, src_ptr: int, size: int) -> None:
         check_cu_err(lib.cuMemcpyDtoD_v2(ctypes.c_size_t(dst_ptr), ctypes.c_size_t(src_ptr), ctypes.c_size_t(size)))
 
@@ -500,17 +572,33 @@ def resolve_default_device_interop_funcs() -> None:
         copy.Height = ctypes.c_size_t(height)
         check_cu_err(lib.cuMemcpy2D_v2(ctypes.byref(copy)))
 
+    def memcpy_3d(dst_array: ctypes.c_void_p, src_ptr: int, width_in_bytes: int, height: int, depth: int) -> None:
+        copy = _CUDA_MEMCPY3D()
+        copy.srcMemoryType = _CU_MEMORYTYPE_DEVICE
+        copy.srcDevice = ctypes.c_size_t(src_ptr)
+        copy.srcPitch = ctypes.c_size_t(width_in_bytes)
+        copy.srcHeight = ctypes.c_size_t(height)
+        copy.dstMemoryType = _CU_MEMORYTYPE_ARRAY
+        copy.dstArray = dst_array
+        copy.WidthInBytes = ctypes.c_size_t(width_in_bytes)
+        copy.Height = ctypes.c_size_t(height)
+        copy.Depth = ctypes.c_size_t(depth)
+        check_cu_err(lib.cuMemcpy3D_v2(ctypes.byref(copy)))
+
     func_dict: dict[str, Callable] = {
         "get_array_info": get_array_info,
+        "get_array_info_3d": get_array_info_3d,
         "unmap_resource": unmap_resource,
         "register_gl_buffer": register_gl_buffer,
         "register_gl_image_2d": register_gl_image_2d,
+        "register_gl_image_3d": register_gl_image_3d,
         "unregister_resource": unregister_resource,
         "map_resource_and_get_array": map_resource_and_get_array,
         "map_resource_and_get_pointer": map_resource_and_get_pointer,
         "get_array_ptr": get_array_from_unknown_data,
         "memcpy": memcpy,
         "memcpy_2d": memcpy_2d,
+        "memcpy_3d": memcpy_3d,
     }
 
     set_device_interop_funcs(func_dict)
@@ -642,7 +730,7 @@ class CUDAOpenGLMappedTextureBuffer:
         elif self.buffer_type == psb.DeviceBufferType.texture2d:
             self.resource_handle = device_interop_funcs["register_gl_image_2d"](self.gl_attribute_native_id)
         elif self.buffer_type == psb.DeviceBufferType.texture3d:
-            raise ValueError("3d texture writes are not implemented")
+            self.resource_handle = device_interop_funcs["register_gl_image_3d"](self.gl_attribute_native_id)
 
         self.finished_init = True
 
@@ -676,21 +764,20 @@ class CUDAOpenGLMappedTextureBuffer:
         self.map()
         try:
             extent_tup = None
-            if "get_array_info" in device_interop_funcs:
+            if self.buffer_type == psb.DeviceBufferType.texture3d and "get_array_info_3d" in device_interop_funcs:
+                extent_tup = device_interop_funcs["get_array_info_3d"](self.cuda_buffer_array)
+            elif self.buffer_type == psb.DeviceBufferType.texture2d and "get_array_info" in device_interop_funcs:
                 extent_tup = device_interop_funcs["get_array_info"](self.cuda_buffer_array)
 
             arr_ptr, arr_shape, arr_dtype, arr_nbytes, _owner = _unpack_array_ptr_result(
                 device_interop_funcs["get_array_ptr"](arr)
             )
 
-            if self.buffer_type == psb.DeviceBufferType.texture2d:
-                dst_buff_width = None
-                dst_buff_height = None
+            if self.buffer_type in (psb.DeviceBufferType.texture2d, psb.DeviceBufferType.texture3d):
+                is_3d = self.buffer_type == psb.DeviceBufferType.texture3d
 
                 if extent_tup is not None:
                     desc, extent, _flags = extent_tup
-                    dst_buff_width = extent.width
-                    dst_buff_height = extent.height
                     dst_buff_bytes_per = (desc.x + desc.y + desc.z + desc.w) // 8
 
                     if extent.width != texture_dims[0]:
@@ -704,20 +791,30 @@ class CUDAOpenGLMappedTextureBuffer:
                             f"Mapped buffer entry byte size mismatch, {dst_buff_bytes_per} vs. {entry_size_in_bytes}."
                         )
 
-                    if arr_nbytes is not None and dst_buff_width is not None and dst_buff_height is not None:
-                        expected_bytes = dst_buff_width * dst_buff_height * dst_buff_bytes_per
+                    if arr_nbytes is not None:
+                        expected_texels = extent.width * extent.height * (extent.depth if is_3d else 1)
+                        expected_bytes = expected_texels * dst_buff_bytes_per
                         if arr_nbytes != expected_bytes:
                             raise ValueError(
                                 f"Mapped buffer write has wrong size, expected {expected_bytes} bytes but got "
                                 f"{arr_nbytes} bytes. Could it be the wrong size/shape or wrong dtype?"
                             )
 
-                device_interop_funcs["memcpy_2d"](
-                    self.cuda_buffer_array,
-                    arr_ptr,
-                    texture_dims[0] * entry_size_in_bytes,
-                    texture_dims[1],
-                )
+                if is_3d:
+                    device_interop_funcs["memcpy_3d"](
+                        self.cuda_buffer_array,
+                        arr_ptr,
+                        texture_dims[0] * entry_size_in_bytes,
+                        texture_dims[1],
+                        texture_dims[2],
+                    )
+                else:
+                    device_interop_funcs["memcpy_2d"](
+                        self.cuda_buffer_array,
+                        arr_ptr,
+                        texture_dims[0] * entry_size_in_bytes,
+                        texture_dims[1],
+                    )
             else:
                 raise ValueError("not implemented")
         finally:
