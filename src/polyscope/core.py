@@ -9,7 +9,7 @@ import os
 
 import numpy as np
 
-from typing import Literal, Tuple
+from typing import Literal, Tuple, cast
 from numpy.typing import NDArray, ArrayLike
 from collections.abc import Sequence
 
@@ -369,7 +369,7 @@ def look_at_dir(camera_location, target, up_dir, fly_to: bool = False) -> None:
 
 
 def get_view_projection_mode() -> Literal["orthographic", "perspective"]:
-    return from_enum(psb.get_view_projection_mode())
+    return cast(Literal["orthographic", "perspective"], from_enum(psb.get_view_projection_mode()))
 
 
 def set_view_projection_mode(s: Literal["orthographic", "perspective"] | str) -> None:

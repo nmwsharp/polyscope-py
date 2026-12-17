@@ -1,28 +1,21 @@
-import sys
-from typing import Any, Literal, overload, cast
+from typing import Any
 
 import polyscope_bindings as psb
 from polyscope.core import glm3, get_view_camera_parameters, get_view_projection_mode, update_scene_extents
-from polyscope.enums import to_enum, from_enum
 from polyscope.structure import Structure, _register_structure_type
 
 import numpy as np
-from numpy.typing import NDArray, ArrayLike
-
-if sys.version_info >= (3, 11):
-    from typing import Unpack
-else:
-    from typing_extensions import Unpack
+from numpy.typing import NDArray
 
 
 def check_have_dependencies():
     try:
-        import gsplat
+        import gsplat  # noqa: F401
     except ImportError:
         raise ImportError("gsplat package is required for Gaussian particles. Try `pip install gsplat`")
 
     try:
-        import torch
+        import torch  # noqa: F401
     except ImportError:
         raise ImportError(
             "pytorch package is required for Gaussian particles. See https://pytorch.org/. It is a requred dependency of gsplat, so you should have gotten it when installing gsplat."
@@ -33,17 +26,11 @@ class GaussianParticles(Structure):
     # This class wraps a _reference_ to the underlying object, whose lifetime is managed by Polyscope
     # (although, GaussianParticles is a bit different from other structures in that the underlying data is not owned on the C++ side, it's own here in the Python side)
     bound_instance: psb.GaussianParticles
-    device : str
+    device: str
 
-    @overload
-    def __init__(self, name: str, points: ArrayLike) -> None: ...
-
-    # End users should not call this constrctor, use register_point_cloud instead
+    # End users should not call this constructor, use register_gaussian_particles instead
     def __init__(
-        self,
-        name: str | None = None,
-        instance: psb.GaussianParticles | None = None,
-        **gaussian_particles_kwargs: Any
+        self, name: str | None = None, instance: psb.GaussianParticles | None = None, **gaussian_particles_kwargs: Any
     ) -> None:
         super().__init__()
 
@@ -57,8 +44,10 @@ class GaussianParticles(Structure):
             self.validate_gaussian_kwargs(**gaussian_particles_kwargs)
             self.gaussian_particles_kwargs = gaussian_particles_kwargs
 
-            self.bound_instance = psb.register_gaussian_particles(name, self.draw, self.structure_extents_callback, self.structure_deletion_callback)
-            self.bound_instance.update_object_space_bounds()  # call this manually to avoid a circular problem 
+            self.bound_instance = psb.register_gaussian_particles(
+                name, self.draw, self.structure_extents_callback, self.structure_deletion_callback
+            )
+            self.bound_instance.update_object_space_bounds()  # call this manually to avoid a circular problem
             update_scene_extents()
 
         self.device = "cuda"
@@ -68,19 +57,19 @@ class GaussianParticles(Structure):
 
         if (len(points.shape) != 2) or (points.shape[1] not in (2, 3)):
             raise ValueError("Point cloud positions should have shape (N,3); shape is " + str(points.shape))
-        
+
     def validate_gaussian_kwargs(self, **kwargs) -> None:
 
         if "means" not in kwargs:
             raise ValueError("missing required argument 'means'")
-        
+
         if "colors" not in kwargs:
             raise ValueError("missing required argument 'colors'")
 
         for key in ["viewmats", "Ks", "width", "height", "render_mode"]:
             if key in kwargs:
                 raise ValueError(f"don't pass {key} as a kwarg for gsplat, it is set internally by polyscope to render")
-    
+
     def structure_extents_callback(self):
         """
         Used to update the bounding boxes on the internal Polyscope structure
@@ -117,39 +106,45 @@ class GaussianParticles(Structure):
             raise NotImplementedError("gaussian particles currently only support perspective projection")
 
         with torch.no_grad():
-
             # prep camera matrices for the current Polyscope view
             render_w, render_h = self.bound_instance.get_render_dims()
             view_params = get_view_camera_parameters()
-            T_camera_convent = np.array([
-                [1., 0., 0., 0.],
-                [0., -1., 0., 0.],  
-                [0., 0., -1., 0.],
-                [0., 0., 0., 1.],
-            ], dtype=np.float32)
+            T_camera_convent = np.array(
+                [
+                    [1.0, 0.0, 0.0, 0.0],
+                    [0.0, -1.0, 0.0, 0.0],
+                    [0.0, 0.0, -1.0, 0.0],
+                    [0.0, 0.0, 0.0, 1.0],
+                ],
+                dtype=np.float32,
+            )
             view_mat = torch.tensor(T_camera_convent @ view_params.get_view_mat(), device=self.device)
             fov_height = np.deg2rad(view_params.get_fov_vertical_deg())
             fov_width = 2.0 * np.arctan(np.tan(fov_height / 2.0) * view_params.get_aspect())
             f_x = render_w / (2.0 * np.tan(fov_width / 2.0))
             f_y = render_h / (2.0 * np.tan(fov_height / 2.0))
-            proj_mat = torch.tensor([
-                [f_x, 0., render_w / 2.0],
-                [0., f_y, render_h / 2.0],
-                [0., 0., 1.],
-            ], dtype=torch.float32, device=self.device)
+            proj_mat = torch.tensor(
+                [
+                    [f_x, 0.0, render_w / 2.0],
+                    [0.0, f_y, render_h / 2.0],
+                    [0.0, 0.0, 1.0],
+                ],
+                dtype=torch.float32,
+                device=self.device,
+            )
 
             render_color, render_alpha, aux = gsplat.rasterization(
                 **self.gaussian_particles_kwargs,
-                viewmats=view_mat[None,None,...],
-                Ks=proj_mat[None,None,...],
+                viewmats=view_mat[None, None, ...],
+                Ks=proj_mat[None, None, ...],
                 width=render_w,
                 height=render_h,
                 render_mode="RGB+ED",
             )
 
             # unbatchify
-            render_color = render_color[0,...]
-            render_alpha = render_alpha[0,...]
+            render_color = render_color[0, ...]
+            render_alpha = render_alpha[0, ...]
 
             # depth component is extra channel of color
             render_depth = render_color[..., 3]
@@ -158,9 +153,7 @@ class GaussianParticles(Structure):
 
             # gsplat outputs depth == 0 for empty background pixels (alpha == 0); set them above
             # LARGE_FLOAT (1e25) so the render-image shader discards them instead of writing gl_FragDepth = 0.
-            render_depth = torch.where(
-                render_alpha[..., 0] > 1e-4, render_depth, torch.full_like(render_depth, 1e30)
-            )
+            render_depth = torch.where(render_alpha[..., 0] > 1e-4, render_depth, torch.full_like(render_depth, 1e30))
 
             # copy to the image buffer
             color_buffer.update_data_from_device(render_coloralpha.contiguous())
@@ -168,6 +161,7 @@ class GaussianParticles(Structure):
 
     def set_subsample_factor(self, factor: int) -> None:
         self.bound_instance.set_subsample_factor(factor)
+
 
 # A cache of instances, keyed on their name.
 # For all other structures, we just create new wrapper objects on-demand.
@@ -182,7 +176,7 @@ def register_gaussian_particles(
     enabled: bool | None = None,
     transparency: float | None = None,
     subsample_factor: int | None = None,
-    **gaussian_particles_kwargs: Any
+    **gaussian_particles_kwargs: Any,
 ) -> GaussianParticles:
     """Register a new point cloud"""
     if not psb.is_initialized():

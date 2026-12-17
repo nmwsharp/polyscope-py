@@ -1,8 +1,8 @@
 #include "Eigen/Dense"
 
+#include "polyscope/curve_network.h"
 #include "polyscope/polyscope.h"
 #include "polyscope/surface_mesh.h"
-#include "polyscope/curve_network.h"
 
 #include "utils.h"
 
@@ -11,11 +11,10 @@ void bind_surface_mesh(nb::module_& m) {
 
   // == Helper classes
   nb::class_<ps::SurfaceMeshPickResult>(m, "SurfaceMeshPickResult")
-   .def(nb::init<>())
-   .def_ro("element_type", &ps::SurfaceMeshPickResult::elementType)
-   .def_ro("index", &ps::SurfaceMeshPickResult::index)
-   .def_ro("bary_coords", &ps::SurfaceMeshPickResult::baryCoords)
-  ;
+      .def(nb::init<>())
+      .def_ro("element_type", &ps::SurfaceMeshPickResult::elementType)
+      .def_ro("index", &ps::SurfaceMeshPickResult::index)
+      .def_ro("bary_coords", &ps::SurfaceMeshPickResult::baryCoords);
 
 
   // Scalar quantities
@@ -73,8 +72,18 @@ void bind_surface_mesh(nb::module_& m) {
       .def("set_edge_color", &ps::SurfaceMesh::setEdgeColor, "Set edge color")
       .def("get_edge_color", &ps::SurfaceMesh::getEdgeColor, "Get edge color")
       .def("set_edge_width", &ps::SurfaceMesh::setEdgeWidth, "Set edge width")
-      .def("add_vertex_index_labels", [](ps::SurfaceMesh& s, std::optional<std::string> name) { return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
-      .def("add_face_index_labels", [](ps::SurfaceMesh& s, std::optional<std::string> name) { return name ? s.addFaceIndexLabels(*name) : s.addFaceIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
+      .def(
+          "add_vertex_index_labels",
+          [](ps::SurfaceMesh& s, std::optional<std::string> name) {
+            return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels();
+          },
+          nb::arg("name") = nb::none(), nb::rv_policy::reference)
+      .def(
+          "add_face_index_labels",
+          [](ps::SurfaceMesh& s, std::optional<std::string> name) {
+            return name ? s.addFaceIndexLabels(*name) : s.addFaceIndexLabels();
+          },
+          nb::arg("name") = nb::none(), nb::rv_policy::reference)
       .def("get_edge_width", &ps::SurfaceMesh::getEdgeWidth, "Get edge width")
       .def("set_smooth_shade", &ps::SurfaceMesh::setSmoothShade, "Set smooth shading")
       .def("get_smooth_shade", &ps::SurfaceMesh::isSmoothShade, "Get if smooth shading is enabled")
@@ -88,7 +97,7 @@ void bind_surface_mesh(nb::module_& m) {
       .def("get_back_face_policy", &ps::SurfaceMesh::getBackFacePolicy, "Get back face policy")
       .def("set_back_face_color", &ps::SurfaceMesh::setBackFaceColor, "Set back face color")
       .def("get_back_face_color", &ps::SurfaceMesh::getBackFaceColor, "Get back face color")
-    
+
       // picking
       .def("interpret_pick_result", &ps::SurfaceMesh::interpretPickResult)
 
@@ -97,14 +106,14 @@ void bind_surface_mesh(nb::module_& m) {
       .def("set_halfedge_permutation", &ps::SurfaceMesh::setHalfedgePermutation<Eigen::VectorXi>,
            "Set halfedge permutation")
       .def("set_corner_permutation", &ps::SurfaceMesh::setCornerPermutation<Eigen::VectorXi>, "Set corner permutation")
-      
+
       .def("mark_edges_as_used", &ps::SurfaceMesh::markEdgesAsUsed)
       .def("mark_halfedges_as_used", &ps::SurfaceMesh::markHalfedgesAsUsed)
       .def("mark_corners_as_used", &ps::SurfaceMesh::markCornersAsUsed)
 
       // scalar transparency
-      .def("set_transparency_quantity", 
-          nb::overload_cast<std::string>(&ps::SurfaceMesh::setTransparencyQuantity), nb::arg("quantity_name"))
+      .def("set_transparency_quantity", nb::overload_cast<std::string>(&ps::SurfaceMesh::setTransparencyQuantity),
+           nb::arg("quantity_name"))
       .def("clear_transparency_quantity", &ps::SurfaceMesh::clearTransparencyQuantity)
 
       // = quantities
@@ -127,7 +136,7 @@ void bind_surface_mesh(nb::module_& m) {
            nb::arg("data_type") = ps::DataType::STANDARD, nb::rv_policy::reference)
       .def("add_texture_scalar_quantity",
            nb::overload_cast<std::string, std::string, size_t, size_t, const Eigen::VectorXf&, ps::ImageOrigin,
-                          polyscope::DataType>(&ps::SurfaceMesh::addTextureScalarQuantity<Eigen::VectorXf>),
+                             polyscope::DataType>(&ps::SurfaceMesh::addTextureScalarQuantity<Eigen::VectorXf>),
            "Add a scalar function from a texture map", nb::arg("name"), nb::arg("param_name"), nb::arg("dimX"),
            nb::arg("dimY"), nb::arg("values"), nb::arg("image_origin"), nb::arg("data_type") = ps::DataType::STANDARD,
            nb::rv_policy::reference)
@@ -188,7 +197,6 @@ void bind_surface_mesh(nb::module_& m) {
         nb::rv_policy::reference);
 
   m.def("remove_surface_mesh", &polyscope::removeSurfaceMesh, "Remove a surface mesh by name");
-  m.def("get_surface_mesh", &polyscope::getSurfaceMesh, "Get a surface mesh by name",
-        nb::rv_policy::reference);
+  m.def("get_surface_mesh", &polyscope::getSurfaceMesh, "Get a surface mesh by name", nb::rv_policy::reference);
   m.def("has_surface_mesh", &polyscope::hasSurfaceMesh, "Check for a surface mesh by name");
 }

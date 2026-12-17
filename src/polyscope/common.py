@@ -280,8 +280,10 @@ class VolumeGridArgsBase(TypedDict, total=False):
     slice_planes_affect_isosurface: bool
     register_isosurface_as_mesh_with_name: str
 
+
 class VolumeGridScalarQuantityArgs(ScalarQuantityArgs, VolumeGridArgsBase, total=False):
     pass
+
 
 def process_volume_grid_scalar_args(
     structure: Any, quantity: Any, volume_grid_args: VolumeGridArgsBase, defined_on: str
@@ -317,17 +319,21 @@ def process_volume_grid_scalar_args(
 # ==== Image Arguments
 # ==========================================================================
 
+
 class ImageArgsBase(TypedDict, total=False):
     show_fullscreen: bool
     show_in_imgui_window: bool
     show_in_camera_billboard: bool
     transparency: float
 
+
 class ScalarImageArgs(ScalarQuantityArgs, ImageArgsBase, total=False):
     pass
 
+
 class ColorImageArgs(ColorQuantityArgs, ImageArgsBase, total=False):
     pass
+
 
 # Process args, removing them from the dict if they are present
 def process_image_args(structure, quantity, image_args: ImageArgsBase):
@@ -347,19 +353,24 @@ def process_image_args(structure, quantity, image_args: ImageArgsBase):
     if val is not None:
         quantity.set_transparency(val)
 
+
 class RenderImageArgsBase(TypedDict, total=False):
     transparency: float
     material: str
     allow_fullscreen_compositing: bool
 
+
 class DepthRenderImageArgs(ColorQuantityArgs, RenderImageArgsBase, total=False):
     pass
+
 
 class ScalarRenderImageArgs(ScalarQuantityArgs, RenderImageArgsBase, total=False):
     pass
 
+
 class ColorRenderImageArgs(ColorQuantityArgs, RenderImageArgsBase, total=False):
     pass
+
 
 # Process args, removing them from the dict if they are present
 def process_render_image_args(structure, quantity, image_args: RenderImageArgsBase):
@@ -380,6 +391,7 @@ def process_render_image_args(structure, quantity, image_args: RenderImageArgsBa
 # ==== Implicit Render Arguments
 # ==========================================================================
 
+
 class ImplicitRenderArgs(TypedDict, total=False):
     camera_parameters: "CameraParameters"
     dim: tuple[int, int]
@@ -394,14 +406,18 @@ class ImplicitRenderArgs(TypedDict, total=False):
     step_size_relative: bool
     n_max_steps: int
 
+
 class ImplicitDepthRenderArgs(DepthRenderImageArgs, ImplicitRenderArgs, total=False):
     pass
+
 
 class ImplicitColorRenderArgs(ColorRenderImageArgs, ImplicitRenderArgs, total=False):
     pass
 
+
 class ImplicitScalarRenderArgs(ScalarRenderImageArgs, ImplicitRenderArgs, total=False):
     pass
+
 
 # Process args, removing them from the dict if they are present
 def process_implicit_render_args(opts, implicit_args):
