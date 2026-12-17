@@ -10,10 +10,9 @@ void bind_volume_mesh(nb::module_& m) {
 
   // == Helper classes
   nb::class_<ps::VolumeMeshPickResult>(m, "VolumeMeshPickResult")
-   .def(nb::init<>())
-   .def_ro("element_type", &ps::VolumeMeshPickResult::elementType)
-   .def_ro("index", &ps::VolumeMeshPickResult::index)
-  ;
+      .def(nb::init<>())
+      .def_ro("element_type", &ps::VolumeMeshPickResult::elementType)
+      .def_ro("index", &ps::VolumeMeshPickResult::index);
 
   // Scalar quantities
   bindVMVScalarQuantity<ps::VolumeMeshVertexScalarQuantity>(m, "VolumeMeshVertexScalarQuantity");
@@ -48,8 +47,18 @@ void bind_volume_mesh(nb::module_& m) {
       .def("set_edge_width", &ps::VolumeMesh::setEdgeWidth, "Set edge width")
       .def("get_edge_width", &ps::VolumeMesh::getEdgeWidth, "Get edge width")
       .def("set_material", &ps::VolumeMesh::setMaterial, "Set material")
-      .def("add_vertex_index_labels", [](ps::VolumeMesh& s, std::optional<std::string> name) { return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
-      .def("add_cell_index_labels", [](ps::VolumeMesh& s, std::optional<std::string> name) { return name ? s.addCellIndexLabels(*name) : s.addCellIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
+      .def(
+          "add_vertex_index_labels",
+          [](ps::VolumeMesh& s, std::optional<std::string> name) {
+            return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels();
+          },
+          nb::arg("name") = nb::none(), nb::rv_policy::reference)
+      .def(
+          "add_cell_index_labels",
+          [](ps::VolumeMesh& s, std::optional<std::string> name) {
+            return name ? s.addCellIndexLabels(*name) : s.addCellIndexLabels();
+          },
+          nb::arg("name") = nb::none(), nb::rv_policy::reference)
       .def("get_material", &ps::VolumeMesh::getMaterial, "Get material")
 
       // picking
@@ -81,11 +90,9 @@ void bind_volume_mesh(nb::module_& m) {
 
   // Static adders and getters
   m.def("register_tet_mesh", &ps::registerTetMesh<Eigen::MatrixXf, Eigen::MatrixXi>, nb::arg("name"),
-        nb::arg("vertices"), nb::arg("tets"), "Register a volume mesh of tet cells",
-        nb::rv_policy::reference);
+        nb::arg("vertices"), nb::arg("tets"), "Register a volume mesh of tet cells", nb::rv_policy::reference);
   m.def("register_hex_mesh", &ps::registerHexMesh<Eigen::MatrixXf, Eigen::MatrixXi>, nb::arg("name"),
-        nb::arg("vertices"), nb::arg("hexes"), "Register a volume mesh of hex cells",
-        nb::rv_policy::reference);
+        nb::arg("vertices"), nb::arg("hexes"), "Register a volume mesh of hex cells", nb::rv_policy::reference);
   m.def("register_volume_mesh", &ps::registerVolumeMesh<Eigen::MatrixXf, Eigen::MatrixXi>, nb::arg("name"),
         nb::arg("vertices"), nb::arg("cells"), "Register a volume mesh with a mix of element types",
         nb::rv_policy::reference);

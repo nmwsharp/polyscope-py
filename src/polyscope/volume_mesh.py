@@ -343,7 +343,9 @@ class VolumeMesh(Structure):
         if defined_on == "vertices":
             if values_arr.shape[0] != self.n_vertices():
                 raise ValueError("'values' should be a length n_vertices array")
-            raw_q = self.bound_instance.add_vertex_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
+            raw_q = self.bound_instance.add_vertex_vector_quantity(
+                name, values_arr, to_enum(psb.VectorType, vectortype)
+            )
         elif defined_on == "cells":
             if values_arr.shape[0] != self.n_cells():
                 raise ValueError("'values' should be a length n_cells array")

@@ -14,8 +14,8 @@ from polyscope import device_interop_cuda as _cuda_interop
 # OpenGL buffers/textures without a CPU roundtrip.
 #
 # By default, Polyscope uses the zero-dependency CUDA Driver API + DLPack backend
-# implemented in `polyscope.device_interop_cuda`. Advanced users, those with unusual 
-# linking/platform requirements, or those supporting non-CUDA backends like ROCm/HIP 
+# implemented in `polyscope.device_interop_cuda`. Advanced users, those with unusual
+# linking/platform requirements, or those supporting non-CUDA backends like ROCm/HIP
 # can override the callback table via `set_device_interop_funcs()`.
 
 

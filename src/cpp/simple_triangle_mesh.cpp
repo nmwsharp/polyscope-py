@@ -37,12 +37,10 @@ void bind_simple_triangle_mesh(nb::module_& m) {
       // update
       .def("update_vertex_positions", &ps::SimpleTriangleMesh::updateVertexPositions<Eigen::MatrixXf>,
            "Update vertex positions (vertex count must stay the same)")
-      .def("update_mesh", &ps::SimpleTriangleMesh::updateMesh<Eigen::MatrixXf, Eigen::MatrixXi>,
-           nb::arg("vertices"), nb::arg("faces"),
-           "Update vertices and faces (counts may change)")
-      .def("reserve_mesh_capacity", &ps::SimpleTriangleMesh::reserveMeshCapacity,
-           nb::arg("n_verts"), nb::arg("n_faces"),
-           "Pre-allocate capacity to avoid reallocations on future updates")
+      .def("update_mesh", &ps::SimpleTriangleMesh::updateMesh<Eigen::MatrixXf, Eigen::MatrixXi>, nb::arg("vertices"),
+           nb::arg("faces"), "Update vertices and faces (counts may change)")
+      .def("reserve_mesh_capacity", &ps::SimpleTriangleMesh::reserveMeshCapacity, nb::arg("n_verts"),
+           nb::arg("n_faces"), "Pre-allocate capacity to avoid reallocations on future updates")
 
       // options
       .def("set_color", &ps::SimpleTriangleMesh::setSurfaceColor, "Set surface color")
@@ -56,7 +54,12 @@ void bind_simple_triangle_mesh(nb::module_& m) {
       .def("set_back_face_color", &ps::SimpleTriangleMesh::setBackFaceColor, "Set back face color")
       .def("get_back_face_color", &ps::SimpleTriangleMesh::getBackFaceColor, "Get back face color")
       .def("set_material", &ps::SimpleTriangleMesh::setMaterial, "Set material")
-      .def("add_vertex_index_labels", [](ps::SimpleTriangleMesh& s, std::optional<std::string> name) { return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels(); }, nb::arg("name") = nb::none(), nb::rv_policy::reference)
+      .def(
+          "add_vertex_index_labels",
+          [](ps::SimpleTriangleMesh& s, std::optional<std::string> name) {
+            return name ? s.addVertexIndexLabels(*name) : s.addVertexIndexLabels();
+          },
+          nb::arg("name") = nb::none(), nb::rv_policy::reference)
       .def("get_material", &ps::SimpleTriangleMesh::getMaterial, "Get material")
       .def("set_selection_mode", &ps::SimpleTriangleMesh::setSelectionMode, "Set selection mode")
       .def("get_selection_mode", &ps::SimpleTriangleMesh::getSelectionMode, "Get selection mode")
@@ -80,16 +83,14 @@ void bind_simple_triangle_mesh(nb::module_& m) {
 
 
   // == Module-level functions
-  m.def("register_simple_triangle_mesh",
-        &ps::registerSimpleTriangleMesh<Eigen::MatrixXf, Eigen::MatrixXi>,
-        nb::arg("name"), nb::arg("vertices"), nb::arg("faces"),
-        "Register a simple triangle mesh", nb::rv_policy::reference);
+  m.def("register_simple_triangle_mesh", &ps::registerSimpleTriangleMesh<Eigen::MatrixXf, Eigen::MatrixXi>,
+        nb::arg("name"), nb::arg("vertices"), nb::arg("faces"), "Register a simple triangle mesh",
+        nb::rv_policy::reference);
 
-  m.def("remove_simple_triangle_mesh", &ps::removeSimpleTriangleMesh,
-        nb::arg("name"), nb::arg("error_if_absent") = false,
-        "Remove a simple triangle mesh by name");
-  m.def("get_simple_triangle_mesh", &ps::getSimpleTriangleMesh,
-        nb::arg("name") = "", "Get a simple triangle mesh by name", nb::rv_policy::reference);
-  m.def("has_simple_triangle_mesh", &ps::hasSimpleTriangleMesh,
-        nb::arg("name") = "", "Check for a simple triangle mesh by name");
+  m.def("remove_simple_triangle_mesh", &ps::removeSimpleTriangleMesh, nb::arg("name"),
+        nb::arg("error_if_absent") = false, "Remove a simple triangle mesh by name");
+  m.def("get_simple_triangle_mesh", &ps::getSimpleTriangleMesh, nb::arg("name") = "",
+        "Get a simple triangle mesh by name", nb::rv_policy::reference);
+  m.def("has_simple_triangle_mesh", &ps::hasSimpleTriangleMesh, nb::arg("name") = "",
+        "Check for a simple triangle mesh by name");
 }

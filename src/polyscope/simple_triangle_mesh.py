@@ -123,7 +123,7 @@ class SimpleTriangleMesh(Structure):
 
     def reserve_mesh_capacity(self, n_verts: int, n_faces: int) -> None:
         """
-        Reserve capacity so that future calls to update_mesh() do not reallocate. This does not 
+        Reserve capacity so that future calls to update_mesh() do not reallocate. This does not
         change the current mesh size, and is optional (otherwise amortized doubling will be used).
         """
         self.bound_instance.reserve_mesh_capacity(n_verts, n_faces)
@@ -306,6 +306,4 @@ def has_simple_triangle_mesh(name: str = "") -> bool:
     return psb.has_simple_triangle_mesh(name)
 
 
-_register_structure_type(
-    psb.SimpleTriangleMesh, "Simple Triangle Mesh", lambda inst: SimpleTriangleMesh(instance=inst)
-)
+_register_structure_type(psb.SimpleTriangleMesh, "Simple Triangle Mesh", lambda inst: SimpleTriangleMesh(instance=inst))
