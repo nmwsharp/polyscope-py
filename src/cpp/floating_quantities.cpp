@@ -35,10 +35,17 @@ void bind_floating_quantities(nb::module_& m) {
 
   // this should really be bindColorQuantity, but currently ColorImageQuantity does not inherit from it
   // (same below as well)
-  bindQuantity<ps::ColorImageQuantity, ps::ImageQuantity>(m, "ColorImageQuantity")
+  bindQuantity<ps::ColorImageQuantityBase, ps::ImageQuantity>(m, "ColorImageQuantityBase");
+
+  bindQuantity<ps::ColorImageQuantity, ps::ColorImageQuantityBase>(m, "ColorImageQuantity")
       .def_ro("colors", &ps::ColorImageQuantity::colors, nb::rv_policy::reference)
-      .def("set_is_premultiplied", &ps::ColorImageQuantity::setIsPremultiplied)
-      .def("get_is_premultiplied", &ps::ColorImageQuantity::getIsPremultiplied);
+      .def("update_data", &ps::ColorImageQuantity::updateData<Eigen::MatrixXf>, nb::arg("values"));
+
+  bindQuantity<ps::ColorAlphaImageQuantity, ps::ColorImageQuantityBase>(m, "ColorAlphaImageQuantity")
+      .def_ro("colors", &ps::ColorAlphaImageQuantity::colors, nb::rv_policy::reference)
+      .def("update_data", &ps::ColorAlphaImageQuantity::updateData<Eigen::MatrixXf>, nb::arg("values"))
+      .def("set_is_premultiplied", &ps::ColorAlphaImageQuantity::setIsPremultiplied)
+      .def("get_is_premultiplied", &ps::ColorAlphaImageQuantity::getIsPremultiplied);
 
   // global / free-floating adders
   m.def("add_scalar_image_quantity", &ps::addScalarImageQuantity<Eigen::VectorXf>, 
@@ -79,28 +86,43 @@ void bind_floating_quantities(nb::module_& m) {
   // == Render image floating quantities
 
   bindQuantity<ps::RenderImageQuantityBase>(m, "RenderImageQuantityBase")
+      .def_ro("depths", &ps::RenderImageQuantityBase::depths, nb::rv_policy::reference)
+      .def_ro("normals", &ps::RenderImageQuantityBase::normals, nb::rv_policy::reference)
       .def("set_transparency", &ps::RenderImageQuantityBase::setTransparency, "Set transparency", nb::rv_policy::reference)
       .def("get_transparency", &ps::RenderImageQuantityBase::getTransparency, "Get transparency")
       .def("set_allow_fullscreen_compositing", &ps::RenderImageQuantityBase::setAllowFullscreenCompositing, nb::rv_policy::reference)
       .def("get_allow_fullscreen_compositing", &ps::RenderImageQuantityBase::getAllowFullscreenCompositing);
 
   bindQuantity<ps::DepthRenderImageQuantity, ps::RenderImageQuantityBase>(m, "DepthRenderImageQuantity")
+      .def("update_buffers", &ps::DepthRenderImageQuantity::updateBuffers<Eigen::VectorXf, Eigen::MatrixXf>,
+           nb::arg("depth_values"), nb::arg("normal_values"))
       .def("set_material", &ps::DepthRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
       .def("get_material", &ps::DepthRenderImageQuantity::getMaterial, "Get material")
       .def("set_color", &ps::DepthRenderImageQuantity::setColor, "Set color", nb::rv_policy::reference)
       .def("get_color", &ps::DepthRenderImageQuantity::getColor, "Get color");
 
   bindQuantity<ps::ColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "ColorRenderImageQuantity")
+      .def_ro("colors", &ps::ColorRenderImageQuantity::colors, nb::rv_policy::reference)
+      .def("update_buffers", &ps::ColorRenderImageQuantity::updateBuffers<Eigen::VectorXf, Eigen::MatrixXf, Eigen::MatrixXf>,
+           nb::arg("depth_values"), nb::arg("normal_values"), nb::arg("color_values"))
       .def("set_material", &ps::ColorRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
       .def("get_material", &ps::ColorRenderImageQuantity::getMaterial, "Get material");
 
   bindScalarQuantity<ps::ScalarRenderImageQuantity, ps::RenderImageQuantityBase>(m, "ScalarRenderImageQuantity")
+      .def("update_buffers", &ps::ScalarRenderImageQuantity::updateBuffers<Eigen::VectorXf, Eigen::MatrixXf, Eigen::VectorXf>,
+           nb::arg("depth_values"), nb::arg("normal_values"), nb::arg("scalar_values"))
       .def("set_material", &ps::ScalarRenderImageQuantity::setMaterial, "Set material", nb::rv_policy::reference)
       .def("get_material", &ps::ScalarRenderImageQuantity::getMaterial, "Get material");
 
-  bindQuantity<ps::RawColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorRenderImageQuantity");
+  bindQuantity<ps::RawColorRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorRenderImageQuantity")
+      .def_ro("colors", &ps::RawColorRenderImageQuantity::colors, nb::rv_policy::reference)
+      .def("update_buffers", &ps::RawColorRenderImageQuantity::updateBuffers<Eigen::VectorXf, Eigen::MatrixXf>,
+           nb::arg("depth_values"), nb::arg("color_values"));
 
   bindQuantity<ps::RawColorAlphaRenderImageQuantity, ps::RenderImageQuantityBase>(m, "RawColorAlphaRenderImageQuantity")
+      .def_ro("colors", &ps::RawColorAlphaRenderImageQuantity::colors, nb::rv_policy::reference)
+      .def("update_buffers", &ps::RawColorAlphaRenderImageQuantity::updateBuffers<Eigen::VectorXf, Eigen::MatrixXf>,
+           nb::arg("depth_values"), nb::arg("color_values"))
       .def("set_is_premultiplied", &ps::RawColorAlphaRenderImageQuantity::setIsPremultiplied)
       .def("get_is_premultiplied", &ps::RawColorAlphaRenderImageQuantity::getIsPremultiplied);
   
