@@ -393,6 +393,71 @@ class TestFloatingQuantities(unittest.TestCase):
         ps.show(3)
         ps.remove_all_structures()
 
+    def test_floating_image_and_render_image_updates(self):
+        dimX, dimY = 12, 8
+
+        # ScalarImageQuantity & ColorImageQuantity
+        sq = ps.add_scalar_image_quantity("u_scalar", np.zeros((dimY, dimX), dtype=np.float32), enabled=True)
+        s1 = np.arange(dimY * dimX, dtype=np.float32).reshape(dimY, dimX)
+        sq.update_data(s1)
+        self.assertAlmostEqual(sq.values.get_value(2 * dimX + 3), float(s1[2, 3]))
+        with self.assertRaises(ValueError):
+            sq.update_data(np.zeros((dimX, dimY), dtype=np.float32))
+
+        cq = ps.add_color_image_quantity("u_color", np.zeros((dimY, dimX, 3), dtype=np.float32), enabled=True)
+        rgb = np.full((dimY, dimX, 3), 0.25, dtype=np.float32)
+        rgba = np.full((dimY, dimX, 4), 0.5, dtype=np.float32)
+        rgba[1, 2] = (0.1, 0.2, 0.3, 0.4)
+        cq.update_data(rgb)
+        self.assertTrue(np.allclose(cq.colors.get_value(0).as_tuple(), (0.25, 0.25, 0.25)))
+        with self.assertRaises(ValueError):
+            cq.update_data(rgba)
+
+        caq = ps.add_color_alpha_image_quantity("u_color_a", np.zeros((dimY, dimX, 4), dtype=np.float32), enabled=True)
+        caq.update_data(rgba)
+        self.assertTrue(np.allclose(caq.colors.get_value(1 * dimX + 2).as_tuple(), (0.1, 0.2, 0.3, 0.4)))
+        with self.assertRaises(ValueError):
+            caq.update_data(rgb)
+
+        # RenderImageQuantity subclasses
+        depths = np.full((dimY, dimX), 1.5, dtype=np.float32)
+        normals = np.zeros((dimY, dimX, 3), dtype=np.float32)
+        normals[..., 2] = 1.0
+
+        dq = ps.add_depth_render_image_quantity("u_depth", depths, normals, enabled=True)
+        dq.update_buffers(depths + 1.0, normals * 0.5)
+        self.assertAlmostEqual(dq.depths.get_value(0), 2.5)
+        self.assertTrue(np.allclose(dq.normals.get_value(0).as_tuple(), (0.0, 0.0, 0.5)))
+
+        dq_no_n = ps.add_depth_render_image_quantity("u_depth_nonorm", depths, None)
+        dq_no_n.update_buffers(depths + 2.0)
+        self.assertAlmostEqual(dq_no_n.depths.get_value(0), 3.5)
+        with self.assertRaises(ValueError):
+            dq_no_n.update_buffers(depths, normals)
+
+        crq = ps.add_color_render_image_quantity("u_crender", depths, normals, rgb)
+        crq.update_buffers(depths + 1.0, None, rgb * 2.0)
+        crq.update_data(rgb * 3.0)
+        self.assertTrue(np.allclose(crq.colors.get_value(0).as_tuple(), (0.75, 0.75, 0.75)))
+
+        srq = ps.add_scalar_render_image_quantity("u_srender", depths, normals, s1)
+        srq.update_buffers(depths + 1.0, normals, s1 + 5.0)
+        srq.update_data(s1 + 10.0)
+        self.assertAlmostEqual(srq.values.get_value(0), 10.0)
+
+        rcq = ps.add_raw_color_render_image_quantity("u_rawc", depths, rgb)
+        rcq.update_buffers(depths + 1.0, rgb * 2.0)
+        rcq.update_data(rgb * 3.0)
+        self.assertTrue(np.allclose(rcq.colors.get_value(0).as_tuple(), (0.75, 0.75, 0.75)))
+
+        rcaq = ps.add_raw_color_alpha_render_image_quantity("u_rawca", depths, rgba)
+        rcaq.update_buffers(depths + 1.0, rgba)
+        rcaq.update_data(rgba * 0.5)
+        self.assertTrue(np.allclose(rcaq.colors.get_value(1 * dimX + 2).as_tuple(), (0.05, 0.1, 0.15, 0.2)))
+
+        ps.show(2)
+        ps.remove_all_structures()
+
     def test_floating_implicit_surface_render(self):
         # this can be called free-floating or on a camera view, but we will test them here
 

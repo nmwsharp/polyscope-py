@@ -381,3 +381,60 @@ class TestCUDADeviceInterop(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             q_node.update_data_zyx(torch.zeros(node_dim, dtype=torch.float32, device="cuda"))
+
+    def test_cuda_floating_image_and_render_image_updates(self):
+        assert torch is not None
+        dimX, dimY = 12, 8
+
+        # ScalarImage (1-ch R32F direct) & ColorImage (4-ch RGBA32F direct + 3-ch RGB host fallback)
+        sq = ps.add_scalar_image_quantity("cuda_sq", np.zeros((dimY, dimX), dtype=np.float32), enabled=True)
+        caq = ps.add_color_alpha_image_quantity("cuda_caq", np.zeros((dimY, dimX, 4), dtype=np.float32), enabled=True)
+        cq = ps.add_color_image_quantity("cuda_cq", np.zeros((dimY, dimX, 3), dtype=np.float32))
+        ps.show(2)
+
+        s_dev = torch.arange(dimY * dimX, dtype=torch.float32, device="cuda").reshape(dimY, dimX)
+        sq.update_data(s_dev)
+        self.assertAlmostEqual(sq.values.get_value(2 * dimX + 3), float(2 * dimX + 3))
+
+        rgba_dev = torch.full((dimY, dimX, 4), 0.25, dtype=torch.float32, device="cuda")
+        rgba_dev[1, 2] = torch.tensor([0.1, 0.2, 0.3, 0.4], device="cuda")
+        rgb_dev = torch.full((dimY, dimX, 3), 0.6, dtype=torch.float32, device="cuda")
+        caq.update_data(rgba_dev)
+        self.assertTrue(np.allclose(caq.colors.get_value(1 * dimX + 2).as_tuple(), (0.1, 0.2, 0.3, 0.4)))
+        with self.assertRaises(ValueError):
+            caq.update_data(rgb_dev)
+        cq.update_data(rgb_dev)
+        self.assertTrue(np.allclose(cq.colors.get_value(0).as_tuple(), (0.6, 0.6, 0.6)))
+        with self.assertRaises(ValueError):
+            cq.update_data(rgba_dev)
+
+        # RenderImage quantities (1-ch depths/values + 4-ch RGBA direct; 3-ch normals/RGB host fallback)
+        d0 = np.ones((dimY, dimX), dtype=np.float32)
+        n0 = np.zeros((dimY, dimX, 3), dtype=np.float32)
+        c0 = np.zeros((dimY, dimX, 3), dtype=np.float32)
+        ca0 = np.zeros((dimY, dimX, 4), dtype=np.float32)
+        dq = ps.add_depth_render_image_quantity("cuda_dq", d0, n0)
+        crq = ps.add_color_render_image_quantity("cuda_crq", d0, n0, c0)
+        srq = ps.add_scalar_render_image_quantity("cuda_srq", d0, n0, d0)
+        rcq = ps.add_raw_color_render_image_quantity("cuda_rcq", d0, c0)
+        rcaq = ps.add_raw_color_alpha_render_image_quantity("cuda_rcaq", d0, ca0, enabled=True)
+        ps.show(2)
+
+        d_dev = torch.full((dimY, dimX), 2.5, dtype=torch.float32, device="cuda")
+        n_dev = torch.full((dimY, dimX, 3), 0.5, dtype=torch.float32, device="cuda")
+        c_dev = torch.full((dimY, dimX, 3), 0.75, dtype=torch.float32, device="cuda")
+        dq.update_buffers(d_dev, n_dev)
+        crq.update_buffers(d_dev, n_dev, c_dev)
+        srq.update_buffers(d_dev, n_dev, s_dev)
+        rcq.update_buffers(d_dev, c_dev)
+        rcaq.update_buffers(d_dev, rgba_dev)
+        ps.show(2)
+
+        self.assertAlmostEqual(srq.depths.get_value(0), 2.5)
+        self.assertAlmostEqual(srq.values.get_value(2 * dimX + 3), float(2 * dimX + 3))
+        self.assertTrue(np.allclose(rcaq.colors.get_value(1 * dimX + 2).as_tuple(), (0.1, 0.2, 0.3, 0.4)))
+
+        with self.assertRaises(ValueError):
+            sq.update_data(torch.zeros((dimY, dimX), dtype=torch.int32, device="cuda"))
+        with self.assertRaises(ValueError):
+            rcaq.update_data(torch.zeros((dimY, dimX, 3), dtype=torch.float32, device="cuda"))

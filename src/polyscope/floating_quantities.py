@@ -4,6 +4,7 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3, glm4_rgba
+from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum
 from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import Quantity, ScalarQuantity, ColorQuantity, _register_quantity_type
@@ -42,6 +43,54 @@ else:
     from typing_extensions import Unpack
 
 
+def _update_texture_2d_scalar(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:
+    """Update a 2D R32F ManagedBuffer from a (dimY, dimX) numpy-like or CUDA-resident array."""
+    dimX, dimY, _ = buf.get_texture_size()
+    if use_device_interop_for(values):
+        _, arr_shape, arr_dtype, _ = get_device_array_info(values)
+        if arr_dtype is not None and arr_dtype != np.dtype(np.float32):
+            raise ValueError(f"{label} GPU array must have float32 dtype; got {arr_dtype}")
+        if arr_shape is not None and arr_shape != (dimY, dimX):
+            raise ValueError(f"{label} should have shape {(dimY, dimX)}; got {arr_shape}")
+        buf.update_data_from_device(values)
+    else:
+        arr = as_numpy_array(values, dtype=np.float32)
+        check_is_scalar_image(arr)
+        if arr.shape != (dimY, dimX):
+            raise ValueError(f"{label} should have shape {(dimY, dimX)}; got {arr.shape}")
+        buf.update_data_from_host(arr.flatten())
+
+
+def _update_texture_2d_rgb(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:
+    """Update a 2D RGB32F ManagedBuffer from a (dimY, dimX, 3) numpy-like or CUDA-resident array."""
+    # CUDA-GL image interop does not support 3-channel RGB32F textures directly, so CUDA-resident
+    # arrays fall back through as_numpy_array().
+    dimX, dimY, _ = buf.get_texture_size()
+    arr = as_numpy_array(values, dtype=np.float32)
+    check_is_image3(arr)
+    if arr.shape[:2] != (dimY, dimX):
+        raise ValueError(f"{label} should have shape {(dimY, dimX, 3)}; got {arr.shape}")
+    buf.update_data_from_host(arr.reshape(-1, 3))
+
+
+def _update_texture_2d_rgba(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:
+    """Update a 2D RGBA32F ManagedBuffer from a (dimY, dimX, 4) numpy-like or CUDA-resident array."""
+    dimX, dimY, _ = buf.get_texture_size()
+    if use_device_interop_for(values):
+        _, arr_shape, arr_dtype, _ = get_device_array_info(values)
+        if arr_dtype is not None and arr_dtype != np.dtype(np.float32):
+            raise ValueError(f"{label} GPU array must have float32 dtype; got {arr_dtype}")
+        if arr_shape is not None and arr_shape != (dimY, dimX, 4):
+            raise ValueError(f"{label} should have shape {(dimY, dimX, 4)}; got {arr_shape}")
+        buf.update_data_from_device(values)
+    else:
+        arr = as_numpy_array(values, dtype=np.float32)
+        check_is_image4(arr)
+        if arr.shape[:2] != (dimY, dimX):
+            raise ValueError(f"{label} should have shape {(dimY, dimX, 4)}; got {arr.shape}")
+        buf.update_data_from_host(arr.reshape(-1, 4))
+
+
 class ImageQuantity(Quantity):
     def set_show_fullscreen(self, val: bool) -> None:
         self.bound_instance.set_show_fullscreen(val)
@@ -69,10 +118,22 @@ class ImageQuantity(Quantity):
 
 
 class ScalarImageQuantity(ImageQuantity, ScalarQuantity):
-    pass
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D scalar image values from a numpy-like or CUDA-resident array of shape (dimY, dimX)."""
+        _update_texture_2d_scalar(self.values, values, "scalar image values")
 
 
 class ColorImageQuantity(ImageQuantity, ColorQuantity):
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D RGB color image values from a numpy-like or CUDA-resident array of shape (dimY, dimX, 3)."""
+        _update_texture_2d_rgb(self.colors, values, "color image values")
+
+
+class ColorAlphaImageQuantity(ImageQuantity, ColorQuantity):
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D RGBA color image values from a numpy-like or CUDA-resident array of shape (dimY, dimX, 4)."""
+        _update_texture_2d_rgba(self.colors, values, "color alpha image values")
+
     def set_is_premultiplied(self, val: bool) -> None:
         self.bound_instance.set_is_premultiplied(val)
 
@@ -81,6 +142,10 @@ class ColorImageQuantity(ImageQuantity, ColorQuantity):
 
 
 class RenderImageQuantity(Quantity):
+    @property
+    def depths(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.depths)
+
     def set_transparency(self, val: float) -> None:
         self.bound_instance.set_transparency(val)
 
@@ -95,6 +160,17 @@ class RenderImageQuantity(Quantity):
 
 
 class _ShadedRenderImageQuantity(RenderImageQuantity):
+    @property
+    def normals(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.normals)
+
+    def _update_normals(self, normal_values: ArrayLike | None) -> None:
+        if normal_values is None:
+            return
+        if self.normals.size() == 0:
+            raise ValueError(f"cannot update normals on render image '{self.get_name()}' created without normals")
+        _update_texture_2d_rgb(self.normals, normal_values, "render image normal values")
+
     def set_material(self, mat: str) -> None:
         self.bound_instance.set_material(mat)
 
@@ -103,6 +179,11 @@ class _ShadedRenderImageQuantity(RenderImageQuantity):
 
 
 class DepthRenderImageQuantity(_ShadedRenderImageQuantity):
+    def update_buffers(self, depth_values: ArrayLike, normal_values: ArrayLike | None = None) -> None:
+        """Update depth (and optional normal) buffers from numpy-like or CUDA-resident arrays."""
+        _update_texture_2d_scalar(self.depths, depth_values, "render image depth values")
+        self._update_normals(normal_values)
+
     def set_color(self, val: ArrayLike) -> None:
         self.bound_instance.set_color(glm3(val))
 
@@ -111,18 +192,52 @@ class DepthRenderImageQuantity(_ShadedRenderImageQuantity):
 
 
 class ColorRenderImageQuantity(_ShadedRenderImageQuantity, ColorQuantity):
-    pass
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D color values from a numpy-like or CUDA-resident array of shape (dimY, dimX, 3)."""
+        _update_texture_2d_rgb(self.colors, values, "render image color values")
+
+    def update_buffers(self, depth_values: ArrayLike, normal_values: ArrayLike | None, color_values: ArrayLike) -> None:
+        """Update depth, optional normal, and color buffers from numpy-like or CUDA-resident arrays."""
+        _update_texture_2d_scalar(self.depths, depth_values, "render image depth values")
+        self._update_normals(normal_values)
+        self.update_data(color_values)
 
 
 class ScalarRenderImageQuantity(_ShadedRenderImageQuantity, ScalarQuantity):
-    pass
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D scalar values from a numpy-like or CUDA-resident array of shape (dimY, dimX)."""
+        _update_texture_2d_scalar(self.values, values, "render image scalar values")
+
+    def update_buffers(
+        self, depth_values: ArrayLike, normal_values: ArrayLike | None, scalar_values: ArrayLike
+    ) -> None:
+        """Update depth, optional normal, and scalar buffers from numpy-like or CUDA-resident arrays."""
+        _update_texture_2d_scalar(self.depths, depth_values, "render image depth values")
+        self._update_normals(normal_values)
+        self.update_data(scalar_values)
 
 
 class RawColorRenderImageQuantity(RenderImageQuantity, ColorQuantity):
-    pass
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D color values from a numpy-like or CUDA-resident array of shape (dimY, dimX, 3)."""
+        _update_texture_2d_rgb(self.colors, values, "render image color values")
+
+    def update_buffers(self, depth_values: ArrayLike, color_values: ArrayLike) -> None:
+        """Update depth and color buffers from numpy-like or CUDA-resident arrays."""
+        _update_texture_2d_scalar(self.depths, depth_values, "render image depth values")
+        self.update_data(color_values)
 
 
 class RawColorAlphaRenderImageQuantity(RenderImageQuantity, ColorQuantity):
+    def update_data(self, values: ArrayLike) -> None:
+        """Update 2D RGBA color values from a numpy-like or CUDA-resident array of shape (dimY, dimX, 4)."""
+        _update_texture_2d_rgba(self.colors, values, "render image color values")
+
+    def update_buffers(self, depth_values: ArrayLike, color_values: ArrayLike) -> None:
+        """Update depth and RGBA color buffers from numpy-like or CUDA-resident arrays."""
+        _update_texture_2d_scalar(self.depths, depth_values, "render image depth values")
+        self.update_data(color_values)
+
     def set_is_premultiplied(self, val: bool) -> None:
         self.bound_instance.set_is_premultiplied(val)
 
@@ -211,6 +326,7 @@ class IntegerLabelQuantity(Quantity):
 
 _register_quantity_type(psb.ScalarImageQuantity, ScalarImageQuantity)
 _register_quantity_type(psb.ColorImageQuantity, ColorImageQuantity)
+_register_quantity_type(psb.ColorAlphaImageQuantity, ColorAlphaImageQuantity)
 _register_quantity_type(psb.DepthRenderImageQuantity, DepthRenderImageQuantity)
 _register_quantity_type(psb.ColorRenderImageQuantity, ColorRenderImageQuantity)
 _register_quantity_type(psb.ScalarRenderImageQuantity, ScalarRenderImageQuantity)
@@ -324,7 +440,7 @@ def add_color_alpha_image_quantity(
     image_origin: Literal["upper_left", "lower_left"] | str = "upper_left",
     struct_ref: Any = None,
     **option_args: Unpack[ColorImageArgs],
-) -> ColorImageQuantity:
+) -> ColorAlphaImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
     values_arr = as_numpy_array(values)
@@ -337,7 +453,7 @@ def add_color_alpha_image_quantity(
     raw_q = struct_instance_ref.add_color_alpha_image_quantity(
         name, dimX, dimY, values_flat, to_enum(psb.ImageOrigin, image_origin)
     )
-    q = ColorImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
+    q = ColorAlphaImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
     # process and act on additional arguments
     # note: each step modifies the option_args dict and removes processed args
