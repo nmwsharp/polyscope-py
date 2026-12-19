@@ -228,10 +228,16 @@ class TestSurfaceMesh(unittest.TestCase):
         tcq.update_data(np.ones((8, 6, 3), dtype=np.float32))
         vvq.update_data(np.ones((nV, 3), dtype=np.float32))
         ftq.update_data(np.ones((nF, 2), dtype=np.float32))
+        ftq.update_tangent_basis(
+            np.tile(np.array([0.0, 1.0, 0.0], dtype=np.float32), (nF, 1)),
+            np.tile(np.array([0.0, 0.0, 1.0], dtype=np.float32), (nF, 1)),
+        )
         ps.show(2)
 
         with self.assertRaises(RuntimeError):
             p.update_vertex_positions(np.zeros((nV + 1, 3), dtype=np.float32))
+        with self.assertRaises(RuntimeError):
+            ftq.update_tangent_basis(np.zeros((nF + 1, 3), dtype=np.float32), by)
         with self.assertRaises(ValueError):
             tsq.update_data(np.zeros((6, 8), dtype=np.float32))
         with self.assertRaises(ValueError):
@@ -575,7 +581,7 @@ class TestSurfaceMesh(unittest.TestCase):
         vals = np.random.rand(p.n_edges())
         orients = np.random.rand(p.n_edges()) > 0.5
 
-        p.add_one_form_vector_quantity("test_vals1", vals, orients)
+        q1 = p.add_one_form_vector_quantity("test_vals1", vals, orients)
         p.add_one_form_vector_quantity("test_vals2", vals, orients, enabled=True)
         p.add_one_form_vector_quantity("test_vals3", vals, orients, enabled=True)
         p.add_one_form_vector_quantity("test_vals4", vals, orients, enabled=True, length=0.005)
@@ -584,6 +590,12 @@ class TestSurfaceMesh(unittest.TestCase):
         p.add_one_form_vector_quantity("test_vals7", vals, orients, enabled=True, radius=0.001)
 
         ps.show(3)
+
+        q1.update_data(np.random.rand(p.n_edges()))
+        q1.update_data(np.random.rand(p.n_edges()), orientations=~orients)
+        with self.assertRaises(RuntimeError):
+            q1.update_data(np.zeros(p.n_edges() + 1))
+        ps.show(2)
         p.remove_all_quantities()
 
         ps.remove_all_structures()
