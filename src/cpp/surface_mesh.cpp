@@ -48,7 +48,13 @@ void bind_surface_mesh(nb::module_& m) {
   bindVectorQuantity<ps::SurfaceFaceVectorQuantity>(m, "SurfaceFaceVectorQuantity");
   bindTangentVectorQuantity<ps::SurfaceVertexTangentVectorQuantity>(m, "SurfaceVertexTangentVectorQuantity");
   bindTangentVectorQuantity<ps::SurfaceFaceTangentVectorQuantity>(m, "SurfaceFaceTangentVectorQuantity");
-  bindTangentVectorQuantity<ps::SurfaceOneFormTangentVectorQuantity>(m, "SurfaceOneFormTangentVectorQuantity");
+  bindVectorQuantityBase<ps::SurfaceOneFormTangentVectorQuantity>(m, "SurfaceOneFormTangentVectorQuantity")
+      .def_ro("values", &ps::SurfaceOneFormTangentVectorQuantity::tangentVectors, nb::rv_policy::reference)
+      .def("update_data", &ps::SurfaceOneFormTangentVectorQuantity::updateData<Eigen::VectorXf>, nb::arg("values"))
+      .def(
+          "update_data",
+          &ps::SurfaceOneFormTangentVectorQuantity::updateData<Eigen::VectorXf, Eigen::Matrix<bool, Eigen::Dynamic, 1>>,
+          nb::arg("values"), nb::arg("orientations"));
 
 
   // == Main class

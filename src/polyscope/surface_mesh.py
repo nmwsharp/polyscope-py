@@ -117,6 +117,51 @@ class SurfaceMeshVectorQuantity(VectorQuantity):
     pass
 
 
+class SurfaceMeshTangentVectorQuantity(SurfaceMeshVectorQuantity):
+    @property
+    def tangent_basis_x(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.tangent_basis_x)
+
+    @property
+    def tangent_basis_y(self) -> ManagedBuffer:
+        return ManagedBuffer(self.bound_instance.tangent_basis_y)
+
+    def update_tangent_basis(self, basis_x: ArrayLike, basis_y: ArrayLike) -> None:
+        """Update tangent basis directions from numpy-like or CUDA-resident (N, 3) arrays."""
+        x_dev = use_device_interop_for(basis_x)
+        y_dev = use_device_interop_for(basis_y)
+        if x_dev and y_dev:
+            self.tangent_basis_x.update_data_from_device(basis_x)
+            self.tangent_basis_y.update_data_from_device(basis_y)
+            return
+
+        arr_x = as_numpy_array(basis_x, dtype=np.float32)
+        arr_y = as_numpy_array(basis_y, dtype=np.float32)
+        if arr_x.ndim != 2 or arr_x.shape[1] != 3:
+            raise ValueError("'basis_x' should have shape (N, 3); got " + str(arr_x.shape))
+        if arr_y.ndim != 2 or arr_y.shape[1] != 3:
+            raise ValueError("'basis_y' should have shape (N, 3); got " + str(arr_y.shape))
+        self.bound_instance.update_tangent_basis(arr_x, arr_y)
+
+
+class SurfaceMeshOneFormVectorQuantity(SurfaceMeshVectorQuantity):
+    def update_data(self, values: ArrayLike, orientations: ArrayLike | None = None) -> None:
+        """Update 1-form edge values (and optionally edge orientations)."""
+        values_arr = as_numpy_array(values, dtype=np.float32)
+        if values_arr.ndim != 1:
+            raise ValueError("'values' should be a 1D array of length n_edges; got shape " + str(values_arr.shape))
+        if orientations is None:
+            self.bound_instance.update_data(values_arr)
+        else:
+            orientations_arr = as_numpy_array(orientations, dtype=bool)
+            if orientations_arr.ndim != 1:
+                raise ValueError(
+                    "'orientations' should be a 1D boolean array of length n_edges; got shape "
+                    + str(orientations_arr.shape)
+                )
+            self.bound_instance.update_data(values_arr, orientations_arr)
+
+
 _register_quantity_type(psb.SurfaceVertexScalarQuantity, SurfaceMeshScalarQuantity)
 _register_quantity_type(psb.SurfaceFaceScalarQuantity, SurfaceMeshScalarQuantity)
 _register_quantity_type(psb.SurfaceEdgeScalarQuantity, SurfaceMeshScalarQuantity)
@@ -130,9 +175,9 @@ _register_quantity_type(psb.SurfaceCornerParameterizationQuantity, SurfaceMeshPa
 _register_quantity_type(psb.SurfaceVertexParameterizationQuantity, SurfaceMeshParameterizationQuantity)
 _register_quantity_type(psb.SurfaceVertexVectorQuantity, SurfaceMeshVectorQuantity)
 _register_quantity_type(psb.SurfaceFaceVectorQuantity, SurfaceMeshVectorQuantity)
-_register_quantity_type(psb.SurfaceVertexTangentVectorQuantity, SurfaceMeshVectorQuantity)
-_register_quantity_type(psb.SurfaceFaceTangentVectorQuantity, SurfaceMeshVectorQuantity)
-_register_quantity_type(psb.SurfaceOneFormTangentVectorQuantity, SurfaceMeshVectorQuantity)
+_register_quantity_type(psb.SurfaceVertexTangentVectorQuantity, SurfaceMeshTangentVectorQuantity)
+_register_quantity_type(psb.SurfaceFaceTangentVectorQuantity, SurfaceMeshTangentVectorQuantity)
+_register_quantity_type(psb.SurfaceOneFormTangentVectorQuantity, SurfaceMeshOneFormVectorQuantity)
 
 
 class SurfaceMesh(Structure):
@@ -720,7 +765,7 @@ class SurfaceMesh(Structure):
         defined_on: Literal["vertices", "faces"] | str = "vertices",
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
-    ) -> SurfaceMeshVectorQuantity:
+    ) -> SurfaceMeshTangentVectorQuantity:
         values_arr = as_numpy_array(values)
         basisX_arr = as_numpy_array(basisX)
         basisY_arr = as_numpy_array(basisY)
@@ -758,7 +803,7 @@ class SurfaceMesh(Structure):
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'faces']".format(defined_on))
 
-        q = SurfaceMeshVectorQuantity(raw_q, self)
+        q = SurfaceMeshTangentVectorQuantity(raw_q, self)
 
         # process and act on additional arguments
         # note: each step modifies the args dict and removes processed args
@@ -769,7 +814,7 @@ class SurfaceMesh(Structure):
 
     def add_one_form_vector_quantity(
         self, name: str, values: ArrayLike, orientations: ArrayLike, **vector_args: Any
-    ) -> SurfaceMeshVectorQuantity:
+    ) -> SurfaceMeshOneFormVectorQuantity:
         values_arr = as_numpy_array(values)
         orientations_arr = as_numpy_array(orientations)
         if len(values_arr.shape) != 1 or values_arr.shape[0] != self.n_edges():
@@ -777,7 +822,7 @@ class SurfaceMesh(Structure):
         if len(orientations_arr.shape) != 1 or orientations_arr.shape[0] != self.n_edges():
             raise ValueError("'orientations' should be length n_edges array")
 
-        q = SurfaceMeshVectorQuantity(
+        q = SurfaceMeshOneFormVectorQuantity(
             self.bound_instance.add_one_form_tangent_vector_quantity(name, values_arr, orientations_arr), self
         )
 

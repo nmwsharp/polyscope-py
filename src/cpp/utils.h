@@ -292,7 +292,11 @@ template <typename VectorQ>
 nb::class_<VectorQ, ps::Quantity> bindTangentVectorQuantity(nb::module_& m, std::string name) {
   return bindVectorQuantityBase<VectorQ>(m, name.c_str())
       .def_ro("values", &VectorQ::tangentVectors, nb::rv_policy::reference)
-      .def("update_data", &VectorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"));
+      .def_ro("tangent_basis_x", &VectorQ::tangentBasisX, nb::rv_policy::reference)
+      .def_ro("tangent_basis_y", &VectorQ::tangentBasisY, nb::rv_policy::reference)
+      .def("update_data", &VectorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"))
+      .def("update_tangent_basis", &VectorQ::template updateTangentBasis<Eigen::MatrixXf, Eigen::MatrixXf>,
+           nb::arg("basis_x"), nb::arg("basis_y"));
 }
 
 // Add common bindings for all parameterization quantities
