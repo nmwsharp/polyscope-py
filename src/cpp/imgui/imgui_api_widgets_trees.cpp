@@ -106,5 +106,12 @@ void bind_imgui_api_widgets_trees(nb::module_& m) {
         [](ImGuiID storage_id) { ImGui::SetNextItemStorageID(storage_id); },
         nb::arg("storage_id"));
 
+    // IMGUI_API bool          TreeNodeGetOpen(ImGuiID storage_id, ImGuiTreeNodeFlags flags = 0);
+    m.def(
+        "TreeNodeGetOpen",
+        [](ImGuiID storage_id, ImGuiTreeNodeFlags flags) { return ImGui::TreeNodeGetOpen(storage_id, flags); },
+        nb::arg("storage_id"),
+        nb::arg("flags") = 0);
+
 }
 // clang-format on

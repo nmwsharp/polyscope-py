@@ -42,6 +42,16 @@ void bind_imgui_fonts(nb::module_& m) {
             return atlas.AddFontDefault(nullptr);
         }, nb::rv_policy::reference, "Add default font")
 
+        // IMGUI_API ImFont*           AddFontDefaultBitmap(const ImFontConfig* font_cfg = NULL);
+        .def("AddFontDefaultBitmap", [](ImFontAtlas& atlas) {
+            return atlas.AddFontDefaultBitmap(nullptr);
+        }, nb::rv_policy::reference, "Add default bitmap font")
+
+        // IMGUI_API ImFont*           AddFontDefaultVector(const ImFontConfig* font_cfg = NULL);
+        .def("AddFontDefaultVector", [](ImFontAtlas& atlas) {
+            return atlas.AddFontDefaultVector(nullptr);
+        }, nb::rv_policy::reference, "Add default vector font")
+
         // IMGUI_API ImFont*           AddFontFromFileTTF(const char* filename, float size_pixels, const ImFontConfig* font_cfg = NULL, const ImWchar* glyph_ranges = NULL);
         .def("AddFontFromFileTTF", [](ImFontAtlas& atlas, const std::string& filename, float size_pixels) {
             return atlas.AddFontFromFileTTF(filename.c_str(), size_pixels, nullptr, nullptr);
@@ -58,6 +68,9 @@ void bind_imgui_fonts(nb::module_& m) {
         // IMGUI_API void              Clear();                    // Clear all input and output.
         .def("Clear", &ImFontAtlas::Clear, "Clear all")
 
+        // IMGUI_API void              ClearFonts();
+        .def("ClearFonts", &ImFontAtlas::ClearFonts, "Clear fonts")
+
         // IMGUI_API void              CompactCache();             // Compact cached glyphs and texture.
         .def("CompactCache", &ImFontAtlas::CompactCache, "Compact cache")
 
@@ -65,7 +78,6 @@ void bind_imgui_fonts(nb::module_& m) {
         .def("Build", &ImFontAtlas::Build, "Build atlas")
 
         // Properties
-        .def_rw("Flags", &ImFontAtlas::Flags, "Build flags")
         .def_rw("Flags", &ImFontAtlas::Flags, "Build flags")
         .def_rw("TexGlyphPadding", &ImFontAtlas::TexGlyphPadding, "Padding between glyphs within texture in pixels")
         .def_prop_ro("TexUvScale", [](const ImFontAtlas& atlas) { return from_vec2(atlas.TexUvScale); }, "Texture UV scale")

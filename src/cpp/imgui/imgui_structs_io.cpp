@@ -23,7 +23,6 @@ void bind_imgui_io(nb::module_& m) {
         .def_rw("Fonts", &ImGuiIO::Fonts)
         .def_rw("FontDefault", &ImGuiIO::FontDefault, nb::arg().none())
         .def_rw("FontAllowUserScaling", &ImGuiIO::FontAllowUserScaling)
-        .def_rw("FontDefault", &ImGuiIO::FontDefault)
         .def_prop_rw("DisplayFramebufferScale",
             [](ImGuiIO& o) { return from_vec2(o.DisplayFramebufferScale); },
             [](ImGuiIO& o, const Vec2T& v) { o.DisplayFramebufferScale = to_vec2(v); })
@@ -37,22 +36,26 @@ void bind_imgui_io(nb::module_& m) {
         .def_rw("ConfigNavCursorVisibleAuto", &ImGuiIO::ConfigNavCursorVisibleAuto)
         .def_rw("ConfigNavCursorVisibleAlways", &ImGuiIO::ConfigNavCursorVisibleAlways)
 
-        // Miscellaneous options
+        // Widget / Miscellaneous options
         .def_rw("MouseDrawCursor", &ImGuiIO::MouseDrawCursor)
         .def_rw("ConfigMacOSXBehaviors", &ImGuiIO::ConfigMacOSXBehaviors)
         .def_rw("ConfigInputTrickleEventQueue", &ImGuiIO::ConfigInputTrickleEventQueue)
         .def_rw("ConfigInputTextCursorBlink", &ImGuiIO::ConfigInputTextCursorBlink)
         .def_rw("ConfigInputTextEnterKeepActive", &ImGuiIO::ConfigInputTextEnterKeepActive)
+        .def_rw("ConfigColorEditFlags", &ImGuiIO::ConfigColorEditFlags)
         .def_rw("ConfigDragClickToInputText", &ImGuiIO::ConfigDragClickToInputText)
         .def_rw("ConfigWindowsResizeFromEdges", &ImGuiIO::ConfigWindowsResizeFromEdges)
         .def_rw("ConfigWindowsMoveFromTitleBarOnly", &ImGuiIO::ConfigWindowsMoveFromTitleBarOnly)
         .def_rw("ConfigWindowsCopyContentsWithCtrlC", &ImGuiIO::ConfigWindowsCopyContentsWithCtrlC)
         .def_rw("ConfigScrollbarScrollByPage", &ImGuiIO::ConfigScrollbarScrollByPage)
+        .def_rw("ConfigIniSettingsSaveLastUsedDate", &ImGuiIO::ConfigIniSettingsSaveLastUsedDate)
+        .def_rw("ConfigIniSettingsAutoDiscardMonths", &ImGuiIO::ConfigIniSettingsAutoDiscardMonths)
         .def_rw("ConfigMemoryCompactTimer", &ImGuiIO::ConfigMemoryCompactTimer)
 
         // Input Behaviors
         .def_rw("MouseDoubleClickTime", &ImGuiIO::MouseDoubleClickTime)
         .def_rw("MouseDoubleClickMaxDist", &ImGuiIO::MouseDoubleClickMaxDist)
+        .def_rw("MouseSingleClickDelay", &ImGuiIO::MouseSingleClickDelay)
         .def_rw("MouseDragThreshold", &ImGuiIO::MouseDragThreshold)
         .def_rw("KeyRepeatDelay", &ImGuiIO::KeyRepeatDelay)
         .def_rw("KeyRepeatRate", &ImGuiIO::KeyRepeatRate)
@@ -69,6 +72,7 @@ void bind_imgui_io(nb::module_& m) {
         .def_rw("ConfigDebugBeginReturnValueLoop", &ImGuiIO::ConfigDebugBeginReturnValueLoop)
         .def_rw("ConfigDebugIgnoreFocusLoss", &ImGuiIO::ConfigDebugIgnoreFocusLoss)
         .def_rw("ConfigDebugIniSettings", &ImGuiIO::ConfigDebugIniSettings)
+        .def_rw("ConfigDebugDrawListDefaultsToStrokeLegacy", &ImGuiIO::ConfigDebugDrawListDefaultsToStrokeLegacy)
 
         // Platform Identifiers
         .def_rw("BackendPlatformName", &ImGuiIO::BackendPlatformName)

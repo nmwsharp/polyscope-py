@@ -139,6 +139,12 @@ class TestImGuiBindings(unittest.TestCase):
             is_chord = psim.IsKeyChordPressed(psim.ImGuiMod_Ctrl | psim.ImGuiKey_S)
             self.assertIsInstance(is_chord, bool)
 
+            # Test Shortcut / SetNextItemShortcut / SetItemKeyOwner
+            self.assertIsInstance(psim.Shortcut(psim.ImGuiMod_Ctrl | psim.ImGuiKey_K), bool)
+            psim.SetNextItemShortcut(psim.ImGuiMod_Ctrl | psim.ImGuiKey_L)
+            psim.Button("ShortcutBtn")
+            self.assertIsInstance(psim.SetItemKeyOwner(psim.ImGuiKey_MouseWheelY), bool)
+
         ps.set_user_callback(imgui_callback)
         ps.show(3)
         ps.clear_user_callback()
@@ -180,6 +186,9 @@ class TestImGuiBindings(unittest.TestCase):
             # Test mouse cursor
             cursor = psim.GetMouseCursor()
             self.assertIsInstance(cursor, int)
+
+            # Test delayed release with default delay
+            self.assertIsInstance(psim.IsMouseReleasedWithDelay(psim.ImGuiMouseButton_Left), bool)
 
         ps.set_user_callback(imgui_callback)
         ps.show(3)
@@ -230,6 +239,10 @@ class TestImGuiBindings(unittest.TestCase):
             self.assertIsInstance(framerate, float)
             self.assertGreater(framerate, 0.0)
 
+            # Test newer IO config fields
+            self.assertIsInstance(io.ConfigColorEditFlags, int)
+            self.assertIsInstance(io.MouseSingleClickDelay, float)
+
         ps.set_user_callback(imgui_callback)
         ps.show(3)
         ps.clear_user_callback()
@@ -248,6 +261,11 @@ class TestImGuiBindings(unittest.TestCase):
             window_padding = style.WindowPadding
             self.assertIsInstance(window_padding, tuple)
             self.assertEqual(len(window_padding), 2)
+
+            self.assertIsInstance(style.CurveTessellationMaxError, float)
+            self.assertIsInstance(style.SeparatorSize, float)
+            self.assertEqual(len(style.SymbolArrowSizeFactor), 2)
+            self.assertEqual(len(style.Colors[psim.ImGuiCol_CheckboxSelectedBg]), 4)
 
             # Test Colors array (basic usage)
             text_color = style.Colors[psim.ImGuiCol_Text]  # get a color
@@ -389,7 +407,11 @@ class TestImGuiBindings(unittest.TestCase):
             self.assertIsNotNone(fg_list)
 
             # Test adding various primitives to background
-            bg_list.AddLine((10.0, 10.0), (100.0, 100.0), 0xFFFFFFFF, thickness=2.0)
+            bg_list.PushDrawFlag(psim.ImDrawFlags_AALineEnds, True)
+            bg_list.AddLine((10.0, 10.0), (100.0, 100.0), 0xFFFFFFFF, thickness=2.0, flags=psim.ImDrawFlags_StrokeCenter)
+            bg_list.PopDrawFlag()
+            bg_list.AddLineH(10.0, 100.0, 15.0, 0xFFFFFFFF, thickness=1.0)
+            bg_list.AddLineV(15.0, 10.0, 100.0, 0xFFFFFFFF, thickness=1.0)
             bg_list.AddRect((20.0, 20.0), (120.0, 120.0), 0xFF00FFFF, rounding=5.0, thickness=1.0)
             bg_list.AddRectFilled((30.0, 30.0), (130.0, 130.0), 0xFF00FF00, rounding=3.0)
             bg_list.AddCircle((200.0, 200.0), 50.0, 0xFFFF0000, num_segments=32, thickness=2.0)
@@ -411,7 +433,7 @@ class TestImGuiBindings(unittest.TestCase):
             # Test polylines
             points = np.array([(800.0, 400.0), (850.0, 420.0), (830.0, 460.0), (870.0, 480.0)])
             bg_list.AddPolyline(
-                points, psim.IM_COL32(255, 255, 255, 255), flags=psim.ImDrawFlags_RoundCornersAll, thickness=2.0
+                points, psim.IM_COL32(255, 255, 255, 255), thickness=2.0, flags=psim.ImDrawFlags_Closed
             )
             bg_list.AddConvexPolyFilled(points, psim.IM_COL32(0, 255, 255, 255))
 
@@ -420,7 +442,7 @@ class TestImGuiBindings(unittest.TestCase):
             fg_list.PathLineTo((100.0, 600.0))
             fg_list.PathLineTo((150.0, 650.0))
             fg_list.PathLineTo((200.0, 600.0))
-            fg_list.PathStroke(psim.IM_COL32(255, 0, 0, 255), flags=psim.ImDrawFlags_Closed, thickness=2.0)
+            fg_list.PathStroke(psim.IM_COL32(255, 0, 0, 255), thickness=2.0, flags=psim.ImDrawFlags_Closed)
 
         ps.set_user_callback(imgui_callback)
         ps.show(3)
@@ -705,6 +727,16 @@ class TestImGuiBindings(unittest.TestCase):
             if psim.CollapsingHeader("Header with Flags", psim.ImGuiTreeNodeFlags_DefaultOpen):
                 psim.TextUnformatted("Content")
 
+            # Test TreeNodeGetOpen and item query helpers
+            storage_id = psim.GetID("Tree Node")
+            self.assertIsInstance(psim.TreeNodeGetOpen(storage_id), bool)
+            psim.BeginDisabled(True)
+            psim.Button("DisabledBtn")
+            self.assertTrue(psim.IsItemDisabled())
+            self.assertIsInstance(psim.GetItemFlags(), int)
+            self.assertIsInstance(psim.GetItemClickedCountWithSingleClickDelay(), int)
+            psim.EndDisabled()
+
         ps.set_user_callback(imgui_callback)
         ps.show(3)
         ps.clear_user_callback()
@@ -807,7 +839,9 @@ class TestImGuiBindings(unittest.TestCase):
 
             # Test popup
             if psim.Button("Open Popup"):
-                psim.OpenPopup("test_popup")
+                opened = psim.OpenPopup("test_popup")
+                self.assertIsInstance(opened, bool)
+            self.assertIsInstance(psim.OpenPopupOnItemClick("ctx_popup"), bool)
 
             if psim.BeginPopup("test_popup"):
                 psim.TextUnformatted("Popup content")

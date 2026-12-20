@@ -44,57 +44,59 @@ void bind_imgui_api_popups(nb::module_& m) {
     m.def("EndPopup", []() { ImGui::EndPopup(); });
 
     // Popups: open/close functions
-    // IMGUI_API void          OpenPopup(const char* str_id, ImGuiPopupFlags popup_flags = 0);
+    // IMGUI_API bool          OpenPopup(const char* str_id, ImGuiPopupFlags popup_flags = 0);
     m.def(
         "OpenPopup",
-        [](const char* str_id, ImGuiPopupFlags popup_flags) { ImGui::OpenPopup(str_id, popup_flags); },
+        [](const char* str_id, ImGuiPopupFlags popup_flags) { return ImGui::OpenPopup(str_id, popup_flags); },
         nb::arg("str_id"),
         nb::arg("popup_flags") = 0);
 
-    // IMGUI_API void          OpenPopup(ImGuiID id, ImGuiPopupFlags popup_flags = 0);
+    // IMGUI_API bool          OpenPopup(ImGuiID id, ImGuiPopupFlags popup_flags = 0);
     m.def(
         "OpenPopup",
-        [](ImGuiID id, ImGuiPopupFlags popup_flags) { ImGui::OpenPopup(id, popup_flags); },
+        [](ImGuiID id, ImGuiPopupFlags popup_flags) { return ImGui::OpenPopup(id, popup_flags); },
         nb::arg("id"),
         nb::arg("popup_flags") = 0);
 
-    // IMGUI_API void          OpenPopupOnItemClick(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 1);
+    // IMGUI_API bool          OpenPopupOnItemClick(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 0);
     m.def(
         "OpenPopupOnItemClick",
-        [](std::optional<std::string> str_id, ImGuiPopupFlags popup_flags) { ImGui::OpenPopupOnItemClick(to_char_ptr(str_id), popup_flags); },
+        [](std::optional<std::string> str_id, ImGuiPopupFlags popup_flags) {
+            return ImGui::OpenPopupOnItemClick(to_char_ptr(str_id), popup_flags);
+        },
         nb::arg("str_id") = nb::none(),
-        nb::arg("popup_flags") = 1);
+        nb::arg("popup_flags") = 0);
 
     // IMGUI_API void          CloseCurrentPopup();
     m.def("CloseCurrentPopup", []() { ImGui::CloseCurrentPopup(); });
 
     // Popups: open+begin combined functions helpers
-    // IMGUI_API bool          BeginPopupContextItem(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 1);
+    // IMGUI_API bool          BeginPopupContextItem(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 0);
     m.def(
         "BeginPopupContextItem",
         [](std::optional<std::string> str_id, ImGuiPopupFlags popup_flags) {
             return ImGui::BeginPopupContextItem(to_char_ptr(str_id), popup_flags);
         },
         nb::arg("str_id") = nb::none(),
-        nb::arg("popup_flags") = 1);
+        nb::arg("popup_flags") = 0);
 
-    // IMGUI_API bool          BeginPopupContextWindow(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 1);
+    // IMGUI_API bool          BeginPopupContextWindow(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 0);
     m.def(
         "BeginPopupContextWindow",
         [](std::optional<std::string> str_id, ImGuiPopupFlags popup_flags) {
             return ImGui::BeginPopupContextWindow(to_char_ptr(str_id), popup_flags);
         },
         nb::arg("str_id") = nb::none(),
-        nb::arg("popup_flags") = 1);
+        nb::arg("popup_flags") = 0);
 
-    // IMGUI_API bool          BeginPopupContextVoid(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 1);
+    // IMGUI_API bool          BeginPopupContextVoid(const char* str_id = NULL, ImGuiPopupFlags popup_flags = 0);
     m.def(
         "BeginPopupContextVoid",
         [](std::optional<std::string> str_id, ImGuiPopupFlags popup_flags) {
             return ImGui::BeginPopupContextVoid(to_char_ptr(str_id), popup_flags);
         },
         nb::arg("str_id") = nb::none(),
-        nb::arg("popup_flags") = 1);
+        nb::arg("popup_flags") = 0);
 
     // Popups: query functions
     // IMGUI_API bool          IsPopupOpen(const char* str_id, ImGuiPopupFlags flags = 0);

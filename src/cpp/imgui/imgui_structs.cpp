@@ -56,6 +56,7 @@ void bind_imgui_structs(nb::module_& m) {
     // Draw data
     nb::class_<ImDrawData>(m, "ImDrawData")
     .def_ro("Valid", &ImDrawData::Valid)
+    .def_ro("FrameCount", &ImDrawData::FrameCount)
     .def_ro("CmdListsCount", &ImDrawData::CmdListsCount)
     .def_ro("TotalIdxCount", &ImDrawData::TotalIdxCount)
     .def_ro("TotalVtxCount", &ImDrawData::TotalVtxCount)

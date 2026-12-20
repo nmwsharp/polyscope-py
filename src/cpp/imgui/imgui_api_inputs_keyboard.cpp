@@ -26,14 +26,14 @@ void bind_imgui_api_inputs_keyboard(nb::module_& m) {
     // IMGUI_API void          SetNextFrameWantCaptureKeyboard(bool want_capture_keyboard);        // Override io.WantCaptureKeyboard flag next frame (said flag is left for your application to handle, typically when true it instructs your app to ignore inputs). e.g. force capture keyboard when your widget is being hovered. This is equivalent to setting "io.WantCaptureKeyboard = want_capture_keyboard"; after the next NewFrame() call.
     m.def("SetNextFrameWantCaptureKeyboard", &ImGui::SetNextFrameWantCaptureKeyboard, nb::arg("want_capture_keyboard"));
 
-    // Shortcut Testing & Routing [BETA]
+    // Shortcut Testing & Routing
     // IMGUI_API bool          Shortcut(ImGuiKeyChord key_chord, ImGuiInputFlags flags = 0);
-    // m.def("Shortcut", &ImGui::Shortcut, nb::arg("key_chord"), nb::arg("flags") = 0);
+    m.def("Shortcut", &ImGui::Shortcut, nb::arg("key_chord"), nb::arg("flags") = 0);
 
     // IMGUI_API void          SetNextItemShortcut(ImGuiKeyChord key_chord, ImGuiInputFlags flags = 0);
-    // m.def("SetNextItemShortcut", &ImGui::SetNextItemShortcut, nb::arg("key_chord"), nb::arg("flags") = 0);
+    m.def("SetNextItemShortcut", &ImGui::SetNextItemShortcut, nb::arg("key_chord"), nb::arg("flags") = 0);
 
-    // Key Ownership [BETA]
-    // IMGUI_API void          SetItemKeyOwner(ImGuiKey key);                                      // Set key owner to last item ID if it is hovered or active. Equivalent to 'if (IsItemHovered() || IsItemActive()) { SetKeyOwner(key, GetItemID());'.
-    // m.def("SetItemKeyOwner", &ImGui::SetItemKeyOwner, nb::arg("key"));
+    // Key Ownership
+    // IMGUI_API bool          SetItemKeyOwner(ImGuiKey key);
+    m.def("SetItemKeyOwner", &ImGui::SetItemKeyOwner, nb::arg("key"));
 }

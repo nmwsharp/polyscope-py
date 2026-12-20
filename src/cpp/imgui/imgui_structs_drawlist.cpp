@@ -23,29 +23,56 @@ void bind_imgui_drawlist(nb::module_& m) {
         .def("PopClipRect", &ImDrawList::PopClipRect)
         .def("GetClipRectMin", [](ImDrawList& self) { return from_vec2(self.GetClipRectMin()); })
         .def("GetClipRectMax", [](ImDrawList& self) { return from_vec2(self.GetClipRectMax()); })
+        .def("PushDrawFlag", &ImDrawList::PushDrawFlag, nb::arg("flags"), nb::arg("enabled"))
+        .def("PopDrawFlag", &ImDrawList::PopDrawFlag)
 
         // Primitives - Lines and Shapes
         .def(
             "AddLine",
-            [](ImDrawList& draw_list, const Vec2T& p1, const Vec2T& p2, ImU32 col, float thickness) {
-                draw_list.AddLine(to_vec2(p1), to_vec2(p2), col, thickness);
+            [](ImDrawList& draw_list, const Vec2T& p1, const Vec2T& p2, ImU32 col, float thickness, ImDrawFlags flags) {
+                draw_list.AddLine(to_vec2(p1), to_vec2(p2), col, thickness, flags);
             },
             nb::arg("p1"),
             nb::arg("p2"),
             nb::arg("col"),
-            nb::arg("thickness") = 1.0f
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
+        )
+        .def(
+            "AddLineH",
+            [](ImDrawList& self, float min_x, float max_x, float y, ImU32 col, float thickness, ImDrawFlags flags) {
+                self.AddLineH(min_x, max_x, y, col, thickness, flags);
+            },
+            nb::arg("min_x"),
+            nb::arg("max_x"),
+            nb::arg("y"),
+            nb::arg("col"),
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
+        )
+        .def(
+            "AddLineV",
+            [](ImDrawList& self, float x, float min_y, float max_y, ImU32 col, float thickness, ImDrawFlags flags) {
+                self.AddLineV(x, min_y, max_y, col, thickness, flags);
+            },
+            nb::arg("x"),
+            nb::arg("min_y"),
+            nb::arg("max_y"),
+            nb::arg("col"),
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
         )
         .def(
             "AddRect",
-            [](ImDrawList& self, const Vec2T& p_min, const Vec2T& p_max, ImU32 col, float rounding, ImDrawFlags flags, float thickness) {
-                self.AddRect(to_vec2(p_min), to_vec2(p_max), col, rounding, flags, thickness);
+            [](ImDrawList& self, const Vec2T& p_min, const Vec2T& p_max, ImU32 col, float rounding, float thickness, ImDrawFlags flags) {
+                self.AddRect(to_vec2(p_min), to_vec2(p_max), col, rounding, thickness, flags);
             },
             nb::arg("p_min"),
             nb::arg("p_max"),
             nb::arg("col"),
             nb::arg("rounding") = 0.0f,
-            nb::arg("flags") = 0,
-            nb::arg("thickness") = 1.0f
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
         )
         .def(
             "AddRectFilled",
@@ -72,15 +99,16 @@ void bind_imgui_drawlist(nb::module_& m) {
         )
         .def(
             "AddQuad",
-            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, const Vec2T& p4, ImU32 col, float thickness) {
-                self.AddQuad(to_vec2(p1), to_vec2(p2), to_vec2(p3), to_vec2(p4), col, thickness);
+            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, const Vec2T& p4, ImU32 col, float thickness, ImDrawFlags flags) {
+                self.AddQuad(to_vec2(p1), to_vec2(p2), to_vec2(p3), to_vec2(p4), col, thickness, flags);
             },
             nb::arg("p1"),
             nb::arg("p2"),
             nb::arg("p3"),
             nb::arg("p4"),
             nb::arg("col"),
-            nb::arg("thickness") = 1.0f
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
         )
         .def(
             "AddQuadFilled",
@@ -95,14 +123,15 @@ void bind_imgui_drawlist(nb::module_& m) {
         )
         .def(
             "AddTriangle",
-            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, ImU32 col, float thickness) {
-                self.AddTriangle(to_vec2(p1), to_vec2(p2), to_vec2(p3), col, thickness);
+            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, ImU32 col, float thickness, ImDrawFlags flags) {
+                self.AddTriangle(to_vec2(p1), to_vec2(p2), to_vec2(p3), col, thickness, flags);
             },
             nb::arg("p1"),
             nb::arg("p2"),
             nb::arg("p3"),
             nb::arg("col"),
-            nb::arg("thickness") = 1.0f
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
         )
         .def(
             "AddTriangleFilled",
@@ -116,14 +145,15 @@ void bind_imgui_drawlist(nb::module_& m) {
         )
         .def(
             "AddCircle",
-            [](ImDrawList& self, const Vec2T& center, const float radius, ImU32 col, int num_segments, float thickness) {
-                self.AddCircle(to_vec2(center), radius, col, num_segments, thickness);
+            [](ImDrawList& self, const Vec2T& center, const float radius, ImU32 col, int num_segments, float thickness, ImDrawFlags flags) {
+                self.AddCircle(to_vec2(center), radius, col, num_segments, thickness, flags);
             },
             nb::arg("center"),
             nb::arg("radius"),
             nb::arg("col"),
             nb::arg("num_segments") = 0,
-            nb::arg("thickness") = 1.0f
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
         )
         .def(
             "AddCircleFilled",
@@ -137,14 +167,15 @@ void bind_imgui_drawlist(nb::module_& m) {
         )
         .def(
             "AddNgon",
-            [](ImDrawList& self, const Vec2T& center, const float radius, ImU32 col, int num_segments, float thickness) {
-                self.AddNgon(to_vec2(center), radius, col, num_segments, thickness);
+            [](ImDrawList& self, const Vec2T& center, const float radius, ImU32 col, int num_segments, float thickness, ImDrawFlags flags) {
+                self.AddNgon(to_vec2(center), radius, col, num_segments, thickness, flags);
             },
             nb::arg("center"),
             nb::arg("radius"),
             nb::arg("col"),
             nb::arg("num_segments"),
-            nb::arg("thickness") = 1.0f
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
         )
         .def(
             "AddNgonFilled",
@@ -158,15 +189,16 @@ void bind_imgui_drawlist(nb::module_& m) {
         )
         .def(
             "AddEllipse",
-            [](ImDrawList& self, const Vec2T& center, const Vec2T& radius, ImU32 col, float rot, int num_segments, float thickness) {
-                self.AddEllipse(to_vec2(center), to_vec2(radius), col, rot, num_segments, thickness);
+            [](ImDrawList& self, const Vec2T& center, const Vec2T& radius, ImU32 col, float rot, int num_segments, float thickness, ImDrawFlags flags) {
+                self.AddEllipse(to_vec2(center), to_vec2(radius), col, rot, num_segments, thickness, flags);
             },
             nb::arg("center"),
             nb::arg("radius"),
             nb::arg("col"),
             nb::arg("rot") = 0.0f,
             nb::arg("num_segments") = 0,
-            nb::arg("thickness") = 1.0f
+            nb::arg("thickness") = 1.0f,
+            nb::arg("flags") = 0
         )
         .def(
             "AddEllipseFilled",
@@ -207,8 +239,8 @@ void bind_imgui_drawlist(nb::module_& m) {
         // Bezier curves
         .def(
             "AddBezierCubic",
-            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, const Vec2T& p4, ImU32 col, float thickness, int num_segments) {
-                self.AddBezierCubic(to_vec2(p1), to_vec2(p2), to_vec2(p3), to_vec2(p4), col, thickness, num_segments);
+            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, const Vec2T& p4, ImU32 col, float thickness, int num_segments, ImDrawFlags flags) {
+                self.AddBezierCubic(to_vec2(p1), to_vec2(p2), to_vec2(p3), to_vec2(p4), col, thickness, num_segments, flags);
             },
             nb::arg("p1"),
             nb::arg("p2"),
@@ -216,59 +248,62 @@ void bind_imgui_drawlist(nb::module_& m) {
             nb::arg("p4"),
             nb::arg("col"),
             nb::arg("thickness"),
-            nb::arg("num_segments") = 0
+            nb::arg("num_segments") = 0,
+            nb::arg("flags") = 0
         )
         .def(
             "AddBezierQuadratic",
-            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, ImU32 col, float thickness, int num_segments) {
-                self.AddBezierQuadratic(to_vec2(p1), to_vec2(p2), to_vec2(p3), col, thickness, num_segments);
+            [](ImDrawList& self, const Vec2T& p1, const Vec2T& p2, const Vec2T& p3, ImU32 col, float thickness, int num_segments, ImDrawFlags flags) {
+                self.AddBezierQuadratic(to_vec2(p1), to_vec2(p2), to_vec2(p3), col, thickness, num_segments, flags);
             },
             nb::arg("p1"),
             nb::arg("p2"),
             nb::arg("p3"),
             nb::arg("col"),
             nb::arg("thickness"),
-            nb::arg("num_segments") = 0
+            nb::arg("num_segments") = 0,
+            nb::arg("flags") = 0
         )
 
         // General Polygon
         .def(
             "AddPolyline",
-            [](ImDrawList& self, const Eigen::MatrixXf& points, ImU32 col, ImDrawFlags flags, float thickness) {
+            [](ImDrawList& self, const Eigen::MatrixXf& points, ImU32 col, float thickness, ImDrawFlags flags) {
                 if(points.cols() != 2) throw std::runtime_error("Points array must have shape (N, 2)");
                 std::vector<ImVec2> points_vec2(points.rows());
-                for (size_t i = 0; i < points.rows(); i++) {
+                for (Eigen::Index i = 0; i < points.rows(); i++) {
                     points_vec2[i] = {points(i, 0), points(i, 1)};
                 }
-                self.AddPolyline(points_vec2.data(), static_cast<int>(points.rows()), col, flags, thickness);
+                self.AddPolyline(points_vec2.data(), static_cast<int>(points.rows()), col, thickness, flags);
             },
             nb::arg("points"),
             nb::arg("col"),
-            nb::arg("flags"),
-            nb::arg("thickness")
+            nb::arg("thickness"),
+            nb::arg("flags") = 0
         )
         .def(
             "AddConvexPolyFilled",
-            [](ImDrawList& self, const Eigen::MatrixXf& points, ImU32 col) {
+            [](ImDrawList& self, const Eigen::MatrixXf& points, ImU32 col, ImDrawFlags flags) {
                 if(points.cols() != 2) throw std::runtime_error("Points array must have shape (N, 2)");
                 std::vector<ImVec2> points_vec2(points.rows());
-                for (size_t i = 0; i < points.rows(); i++) {
+                for (Eigen::Index i = 0; i < points.rows(); i++) {
                     points_vec2[i] = {points(i, 0), points(i, 1)};
                 }
-                self.AddConvexPolyFilled(points_vec2.data(), static_cast<int>(points.size()), col);
+                self.AddConvexPolyFilled(points_vec2.data(), static_cast<int>(points.rows()), col, flags);
             },
             nb::arg("points"),
-            nb::arg("col")
+            nb::arg("col"),
+            nb::arg("flags") = 0
         )
         .def(
             "AddConcavePolyFilled",
             [](ImDrawList& self, const Eigen::MatrixXf& points, ImU32 col) {
                 if(points.cols() != 2) throw std::runtime_error("Points array must have shape (N, 2)");
                 std::vector<ImVec2> points_vec2(points.rows());
-                for (size_t i = 0; i < points.rows(); i++) {
+                for (Eigen::Index i = 0; i < points.rows(); i++) {
                     points_vec2[i] = {points(i, 0), points(i, 1)};
                 }
-                self.AddConcavePolyFilled(points_vec2.data(), static_cast<int>(points.size()), col);
+                self.AddConcavePolyFilled(points_vec2.data(), static_cast<int>(points.rows()), col);
             },
             nb::arg("points"),
             nb::arg("col")
@@ -325,10 +360,10 @@ void bind_imgui_drawlist(nb::module_& m) {
         .def("PathClear", [](ImDrawList& self) { self.PathClear(); })
         .def("PathLineTo", [](ImDrawList& self, const Vec2T& pos) { self.PathLineTo(to_vec2(pos)); }, nb::arg("pos"))
         .def("PathLineToMergeDuplicate", [](ImDrawList& self, const Vec2T& pos) { self.PathLineToMergeDuplicate(to_vec2(pos)); }, nb::arg("pos"))
-        .def("PathFillConvex", [](ImDrawList& self, ImU32 col) { self.PathFillConvex(col); }, nb::arg("col"))
+        .def("PathFillConvex", [](ImDrawList& self, ImU32 col, ImDrawFlags flags) { self.PathFillConvex(col, flags); }, nb::arg("col"), nb::arg("flags") = 0)
         .def("PathFillConcave", [](ImDrawList& self, ImU32 col) { self.PathFillConcave(col); }, nb::arg("col"))
-        .def("PathStroke", [](ImDrawList& self, ImU32 col, ImDrawFlags flags, float thickness) { self.PathStroke(col, flags, thickness); },
-            nb::arg("col"), nb::arg("flags") = 0, nb::arg("thickness") = 1.0f)
+        .def("PathStroke", [](ImDrawList& self, ImU32 col, float thickness, ImDrawFlags flags) { self.PathStroke(col, thickness, flags); },
+            nb::arg("col"), nb::arg("thickness") = 1.0f, nb::arg("flags") = 0)
         .def(
             "PathArcTo",
             [](ImDrawList& self, const Vec2T& center, float radius, float a_min, float a_max, int num_segments) {
