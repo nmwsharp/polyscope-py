@@ -4,7 +4,7 @@ build-verbosity = 3
 [tool.cibuildwheel.linux]
 before-all = [
     "yum remove -y cmake",
-    "yum install -y libX11-devel libXcursor-devel libXrandr-devel libXinerama-devel mesa-libGL-devel mesa-libGL libXi-devel freeglut-devel mesa-libEGL-devel"
+    "yum install -y libX11-devel libXcursor-devel libXrandr-devel libXinerama-devel mesa-libGL-devel mesa-libGL libXi-devel freeglut-devel mesa-libEGL-devel wayland-devel libxkbcommon-devel"
 ]
 # Tell auditwheel _not_ to bundle libEGL, as it is platform/driver specific won't work (segfaults). We need to use the system libEGL.
 # Fortunately almost all linux systems should have this, but might cause linking errors at runtime if not
@@ -23,7 +23,7 @@ MACOSX_DEPLOYMENT_TARGET = "10.14"
 # musllinux builds on an Alpinx Linux image, need different package names
 [[tool.cibuildwheel.overrides]]
 select = "*-musllinux*"
-before-all = "apk add libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev freeglut-dev mesa-dev mesa-gl mesa-egl"
+before-all = "apk add libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev freeglut-dev mesa-dev mesa-gl mesa-egl wayland-dev libxkbcommon-dev"
 
 # skip 32-bit builds on windows, 64bit only. As of Feb 2026 32bit are failing in CI for unclear reasons.
 # maybe platform bugs? it looks like it's trying to link with the 64bit linker chain for some reason

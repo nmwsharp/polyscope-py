@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15.0) # minimum imposed by scikit-build-core
+cmake_minimum_required(VERSION 3.16.0...3.22)
 project(polyscope LANGUAGES CXX)
 
 # Default to release build
