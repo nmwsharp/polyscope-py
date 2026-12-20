@@ -231,7 +231,7 @@ nb::class_<ScalarQ, BaseT> bindScalarQuantity(nb::module_& m, std::string name) 
       .def("set_isoline_contour_thickness", &ScalarQ::setIsolineContourThickness, "Set isoline contour thickness")
       .def("get_isoline_contour_thickness", &ScalarQ::getIsolineContourThickness, "Get isoline contour thickness")
       .def_ro("values", &ScalarQ::values, nb::rv_policy::reference)
-      .def("update_data", &ScalarQ::template updateData<Eigen::VectorXf>, nb::arg("values"))
+      .def("update_data", [](ScalarQ& q, const Eigen::VectorXf& vals) { q.updateData(vals); }, nb::arg("values"))
       .def("reserve_capacity", &ScalarQ::reserveCapacity, nb::arg("new_capacity"));
 }
 
@@ -256,7 +256,7 @@ template <typename ColorQ, typename BaseT = ps::Quantity>
 nb::class_<ColorQ, BaseT> bindColorQuantity(nb::module_& m, std::string name) {
   return bindQuantity<ColorQ, BaseT>(m, name.c_str())
       .def_ro("colors", &ColorQ::colors, nb::rv_policy::reference)
-      .def("update_data", &ColorQ::template updateData<Eigen::MatrixXf>, nb::arg("values"))
+      .def("update_data", [](ColorQ& q, const Eigen::MatrixXf& vals) { q.updateData(vals); }, nb::arg("values"))
       .def("reserve_capacity", &ColorQ::reserveCapacity, nb::arg("new_capacity"));
 }
 
