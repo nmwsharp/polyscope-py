@@ -163,6 +163,20 @@ class ManagedBuffer:
 
         # NOTE: this method calls mark_host_buffer_updated() internally, so there is no need to call it again
         new_vals_arr = as_numpy_array(new_vals)
+        if self.device_buffer_type in (psb.DeviceBufferType.texture2d, psb.DeviceBufferType.texture3d):
+            spec = _ATTRIBUTE_BUFFER_SPECS.get(self.buffer_type)
+            trailing = spec[1] if spec is not None else ()
+            if new_vals_arr.ndim > 1 + len(trailing):
+                dimX, dimY, dimZ = self.bound_buffer.get_texture_size()
+                spatial = (
+                    (dimY, dimX) if self.device_buffer_type == psb.DeviceBufferType.texture2d else (dimZ, dimY, dimX)
+                )
+                expected_shape = spatial + trailing
+                if new_vals_arr.shape != expected_shape:
+                    raise ValueError(
+                        f"Texture buffer update has wrong shape: expected {expected_shape}, got {new_vals_arr.shape}."
+                    )
+                new_vals_arr = new_vals_arr.reshape((-1,) + trailing)
         if require_same_size and (new_vals_arr.ndim == 0 or new_vals_arr.shape[0] != self.bound_buffer.size()):
             got = new_vals_arr.shape[0] if new_vals_arr.ndim > 0 else "scalar"
             raise ValueError(

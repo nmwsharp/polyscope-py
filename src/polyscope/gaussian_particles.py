@@ -156,8 +156,8 @@ class GaussianParticles(Structure):
             render_depth = torch.where(render_alpha[..., 0] > 1e-4, render_depth, torch.full_like(render_depth, 1e30))
 
             # copy to the image buffer
-            color_buffer.update_data_from_device(render_coloralpha.contiguous())
-            depth_buffer.update_data_from_device(render_depth.contiguous())
+            color_buffer.update_data(render_coloralpha.contiguous())
+            depth_buffer.update_data(render_depth.contiguous())
 
     def set_subsample_factor(self, factor: int) -> None:
         self.bound_instance.set_subsample_factor(factor)
