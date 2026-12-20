@@ -73,4 +73,5 @@ if __name__ == "__main__":
 
     # unittest.main()# Run the discovered tests
     runner = unittest.TextTestRunner(verbosity=2 if args.verbose else 1, failfast=args.failfast)
-    runner.run(suite)
+    result = runner.run(suite)
+    sys.exit(0 if result.wasSuccessful() else 1)
