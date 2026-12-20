@@ -50,7 +50,6 @@ dev = [
   "ruff<0.16", # 0.16 enables many more rules by default
   "ty",
   # used by test/scripts/polyscope_demo.py
-  "imageio",
   "libigl",
   "potpourri3d",
 ]
