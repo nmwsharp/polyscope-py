@@ -21,18 +21,22 @@ void bind_sparse_volume_grid(nb::module_& m) {
 
   bindScalarQuantity<ps::SparseVolumeGridNodeScalarQuantity>(m, "SparseVolumeGridNodeScalarQuantity")
       .def("get_node_indices_are_canonical", &ps::SparseVolumeGridNodeScalarQuantity::getNodeIndicesAreCanonical)
-      .def("update_data_with_indices",
-           &ps::SparseVolumeGridNodeScalarQuantity::updateData<Eigen::MatrixXi, Eigen::VectorXf>,
-           nb::arg("node_indices"), nb::arg("values"));
+      .def(
+          "update_data_with_indices",
+          [](ps::SparseVolumeGridNodeScalarQuantity& q, const Eigen::MatrixXi& nodeIndices,
+             const Eigen::VectorXf& values) { q.updateData(nodeIndices, values); },
+          nb::arg("node_indices"), nb::arg("values"));
 
   // Color quantities
   bindColorQuantity<ps::SparseVolumeGridCellColorQuantity>(m, "SparseVolumeGridCellColorQuantity");
 
   bindColorQuantity<ps::SparseVolumeGridNodeColorQuantity>(m, "SparseVolumeGridNodeColorQuantity")
       .def("get_node_indices_are_canonical", &ps::SparseVolumeGridNodeColorQuantity::getNodeIndicesAreCanonical)
-      .def("update_data_with_indices",
-           &ps::SparseVolumeGridNodeColorQuantity::updateData<Eigen::MatrixXi, Eigen::MatrixXf>,
-           nb::arg("node_indices"), nb::arg("colors"));
+      .def(
+          "update_data_with_indices",
+          [](ps::SparseVolumeGridNodeColorQuantity& q, const Eigen::MatrixXi& nodeIndices,
+             const Eigen::MatrixXf& colors) { q.updateData(nodeIndices, colors); },
+          nb::arg("node_indices"), nb::arg("colors"));
 
   // == Main class
   bindStructure<ps::SparseVolumeGrid>(m, "SparseVolumeGrid")

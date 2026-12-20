@@ -284,8 +284,8 @@ void bind_imgui_drawlist(nb::module_& m) {
             nb::arg("user_texture_ref"),
             nb::arg("p_min"),
             nb::arg("p_max"),
-            nb::arg("uv_min") = Vec2T{0, 0},
-            nb::arg("uv_max") = Vec2T{1, 1},
+            nb::arg("uv_min") = Vec2T{0.0f, 0.0f},
+            nb::arg("uv_max") = Vec2T{1.0f, 1.0f},
             nb::arg("col") = IM_COL32_WHITE
         )
         // IMGUI_API void  AddImageQuad(ImTextureRef tex_ref, const ImVec2& p1, const ImVec2& p2, const ImVec2& p3, const ImVec2& p4, const ImVec2& uv1 = ImVec2(0, 0), const ImVec2& uv2 = ImVec2(1, 0), const ImVec2& uv3 = ImVec2(1, 1), const ImVec2& uv4 = ImVec2(0, 1), ImU32 col = IM_COL32_WHITE);
@@ -299,10 +299,10 @@ void bind_imgui_drawlist(nb::module_& m) {
             nb::arg("p2"),
             nb::arg("p3"),
             nb::arg("p4"),
-            nb::arg("uv1") = Vec2T{0, 0},
-            nb::arg("uv2") = Vec2T{1, 0},
-            nb::arg("uv3") = Vec2T{1, 1},
-            nb::arg("uv4") = Vec2T{0, 1},
+            nb::arg("uv1") = Vec2T{0.0f, 0.0f},
+            nb::arg("uv2") = Vec2T{1.0f, 0.0f},
+            nb::arg("uv3") = Vec2T{1.0f, 1.0f},
+            nb::arg("uv4") = Vec2T{0.0f, 1.0f},
             nb::arg("col") = IM_COL32_WHITE
         )
         // IMGUI_API void  AddImageRounded(ImTextureRef tex_ref, const ImVec2& p_min, const ImVec2& p_max, const ImVec2& uv_min, const ImVec2& uv_max, ImU32 col, float rounding, ImDrawFlags flags = 0);
