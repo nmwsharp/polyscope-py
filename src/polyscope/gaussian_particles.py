@@ -142,9 +142,9 @@ class GaussianParticles(Structure):
                 render_mode="RGB+ED",
             )
 
-            # unbatchify
-            render_color = render_color[0, ...]
-            render_alpha = render_alpha[0, ...]
+            # unbatchify (handles both unbatched (1, H, W, C) and batched (1, 1, H, W, C) outputs)
+            render_color = render_color.reshape(render_h, render_w, 4)
+            render_alpha = render_alpha.reshape(render_h, render_w, 1)
 
             # depth component is extra channel of color
             render_depth = render_color[..., 3]
