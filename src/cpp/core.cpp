@@ -125,6 +125,7 @@ NB_MODULE(polyscope_bindings, m) {
   // === Small options
   m.def("set_program_name", [](std::string x) { ps::options::programName = x; });
   m.def("set_verbosity", [](int x) { ps::options::verbosity = x; });
+  m.def("get_verbosity", []() { return ps::options::verbosity; });
   m.def("set_print_prefix", [](std::string x) { ps::options::printPrefix = x; });
   m.def("set_errors_throw_exceptions", [](bool x) { ps::options::errorsThrowExceptions = x; });
   m.def("set_max_fps", [](int x) { ps::options::maxFPS = x; });
