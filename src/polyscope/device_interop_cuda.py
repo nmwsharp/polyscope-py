@@ -421,7 +421,12 @@ def build_cuda_device_interop_funcs() -> dict[str, Callable]:
                     f"Active OpenGL context is '{gl_desc}', not an NVIDIA OpenGL context. "
                     "CUDA-OpenGL interop requires OpenGL to be running on the NVIDIA driver."
                 )
-                if psb.get_render_engine_backend_name() == "openGL3_egl":
+                if "d3d12" in renderer.lower():
+                    hint += (
+                        " CUDA-OpenGL interop is not supported under WSL2 (where OpenGL runs via Mesa D3D12 rather "
+                        "than the NVIDIA driver); use native Windows or native Linux instead."
+                    )
+                elif psb.get_render_engine_backend_name() == "openGL3_egl":
                     hint += (
                         " A common cause on headless Linux servers is EGL falling back to Mesa when NVIDIA's "
                         "OpenGL/EGL userspace libraries (e.g. libnvidia-gl-<driver_version> providing "
