@@ -23,7 +23,7 @@ else()
 endif()
 
 # find python version to target for bindings
-find_package(Python 3.9 COMPONENTS Interpreter ${DEV_MODULE} REQUIRED)
+find_package(Python 3.10 COMPONENTS Interpreter ${DEV_MODULE} REQUIRED)
 
 # recurse into nanobind
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/deps/nanobind)
