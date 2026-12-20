@@ -5,9 +5,8 @@ from numpy.typing import ArrayLike
 
 import polyscope_bindings as psb
 
-from polyscope.common import as_numpy_array
+from polyscope.common import ShapeSpec, as_numpy_array, validate_input
 from polyscope.core import glm2, glm3
-from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.managed_buffer import ManagedBuffer
 
@@ -53,13 +52,11 @@ class ScalarQuantity(Quantity):
 
     def update_data(self, values: ArrayLike) -> None:
         """Update scalar values from a numpy-like or CUDA-resident array."""
-        if use_device_interop_for(values):
+        is_gpu = validate_input(values, (None,), name="scalar quantity values")
+        if is_gpu:
             self.values.update_data_from_device(values)
         else:
-            arr = as_numpy_array(values, dtype=np.float32)
-            if arr.ndim != 1:
-                raise ValueError("scalar quantity values should have shape (N,); got " + str(arr.shape))
-            self.bound_instance.update_data(arr)
+            self.bound_instance.update_data(as_numpy_array(values, dtype=np.float32))
 
     def reserve_capacity(self, n: int) -> None:
         """
@@ -153,15 +150,15 @@ class ColorQuantity(Quantity):
 
     def update_data(self, values: ArrayLike) -> None:
         """Update color values from a numpy-like or CUDA-resident array."""
-        if use_device_interop_for(values):
+        is_gpu = validate_input(values, (None, 3), name="color quantity values")
+        if is_gpu:
             self.colors.update_data_from_device(values)
-        elif hasattr(self.bound_instance, "update_data"):
-            arr = as_numpy_array(values, dtype=np.float32)
-            if arr.ndim != 2 or arr.shape[1] != 3:
-                raise ValueError("color quantity values should have shape (N, 3); got " + str(arr.shape))
-            self.bound_instance.update_data(arr)
         else:
-            self.colors.update_data_from_host(values)
+            arr = as_numpy_array(values, dtype=np.float32)
+            if hasattr(self.bound_instance, "update_data"):
+                self.bound_instance.update_data(arr)
+            else:
+                self.colors.update_data_from_host(arr)
 
     def reserve_capacity(self, n: int) -> None:
         """
@@ -183,25 +180,24 @@ class VectorQuantity(Quantity):
 
     def update_data(self, values: ArrayLike) -> None:
         """Update vector values from a numpy-like or CUDA-resident array."""
-        if use_device_interop_for(values):
-            _, arr_shape, _, _ = get_device_array_info(values)
-            is_2d_for_3d_vec = (
-                hasattr(self.bound_instance, "update_data_2d")
-                and arr_shape is not None
-                and len(arr_shape) == 2
-                and arr_shape[1] == 2
-            )
-            if not is_2d_for_3d_vec:
-                self.values.update_data_from_device(values)
-                return
-
-        arr = as_numpy_array(values, dtype=np.float32)
-        if arr.ndim != 2 or arr.shape[1] not in (2, 3):
-            raise ValueError("vector quantity values should have shape (N, 2) or (N, 3); got " + str(arr.shape))
-        if arr.shape[1] == 2 and hasattr(self.bound_instance, "update_data_2d"):
-            self.bound_instance.update_data_2d(arr)
+        has_2d = hasattr(self.bound_instance, "update_data_2d")
+        expected_shape: ShapeSpec = (
+            (None, (2, 3)) if has_2d else (None, 2 if self.values.buffer_type == psb.ManagedBufferType.Vec2 else 3)
+        )
+        is_gpu = validate_input(
+            values,
+            expected_shape,
+            device_shape=(None, 3) if has_2d else None,
+            name="vector quantity values",
+        )
+        if is_gpu:
+            self.values.update_data_from_device(values)
         else:
-            self.bound_instance.update_data(arr)
+            arr = as_numpy_array(values, dtype=np.float32)
+            if has_2d and arr.shape[1] == 2:
+                self.bound_instance.update_data_2d(arr)
+            else:
+                self.bound_instance.update_data(arr)
 
     def reserve_capacity(self, n: int) -> None:
         """
@@ -255,13 +251,11 @@ class ParameterizationQuantity(Quantity):
 
     def update_data(self, values: ArrayLike) -> None:
         """Update parameterization coordinates from a numpy-like or CUDA-resident array."""
-        if use_device_interop_for(values):
+        is_gpu = validate_input(values, (None, 2), name="parameterization quantity values")
+        if is_gpu:
             self.coords.update_data_from_device(values)
         else:
-            arr = as_numpy_array(values, dtype=np.float32)
-            if arr.ndim != 2 or arr.shape[1] != 2:
-                raise ValueError("parameterization quantity values should have shape (N, 2); got " + str(arr.shape))
-            self.bound_instance.update_coords(arr)
+            self.bound_instance.update_coords(as_numpy_array(values, dtype=np.float32))
 
     def reserve_capacity(self, n: int) -> None:
         """

@@ -4,15 +4,14 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3, glm4_rgba
-from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum
 from polyscope.managed_buffer import ManagedBuffer
 from polyscope.quantity import Quantity, ScalarQuantity, ColorQuantity, _register_quantity_type
 from polyscope.common import (
+    ShapeSpec,
     as_numpy_array,
-    check_is_scalar_image,
-    check_is_image3,
-    check_is_image4,
+    as_validated_array,
+    validate_input,
     check_image_dims_compatible,
     QuantityArgsBase,
     process_quantity_args,
@@ -43,52 +42,31 @@ else:
     from typing_extensions import Unpack
 
 
-def _update_texture_2d_scalar(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:
-    """Update a 2D R32F ManagedBuffer from a (dimY, dimX) numpy-like or CUDA-resident array."""
+def _update_texture_2d(
+    buf: ManagedBuffer, values: ArrayLike, n_channels: int, label: str, *, allow_device: bool = True
+) -> None:
+    """Update a 2D float texture ManagedBuffer from a (dimY, dimX) or (dimY, dimX, C) host or GPU array."""
     dimX, dimY, _ = buf.get_texture_size()
-    if use_device_interop_for(values):
-        _, arr_shape, arr_dtype, _ = get_device_array_info(values)
-        if arr_dtype is not None and arr_dtype != np.dtype(np.float32):
-            raise ValueError(f"{label} GPU array must have float32 dtype; got {arr_dtype}")
-        if arr_shape is not None and arr_shape != (dimY, dimX):
-            raise ValueError(f"{label} should have shape {(dimY, dimX)}; got {arr_shape}")
+    shape: ShapeSpec = (dimY, dimX) if n_channels == 1 else (dimY, dimX, n_channels)
+    is_gpu = validate_input(values, shape, name=label, allow_device=allow_device)
+    if is_gpu:
         buf.update_data_from_device(values)
     else:
         arr = as_numpy_array(values, dtype=np.float32)
-        check_is_scalar_image(arr)
-        if arr.shape != (dimY, dimX):
-            raise ValueError(f"{label} should have shape {(dimY, dimX)}; got {arr.shape}")
-        buf.update_data_from_host(arr.flatten())
+        buf.update_data_from_host(arr.flatten() if n_channels == 1 else arr.reshape(-1, n_channels))
+
+
+def _update_texture_2d_scalar(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:
+    _update_texture_2d(buf, values, 1, label)
 
 
 def _update_texture_2d_rgb(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:
-    """Update a 2D RGB32F ManagedBuffer from a (dimY, dimX, 3) numpy-like or CUDA-resident array."""
-    # CUDA-GL image interop does not support 3-channel RGB32F textures directly, so CUDA-resident
-    # arrays fall back through as_numpy_array().
-    dimX, dimY, _ = buf.get_texture_size()
-    arr = as_numpy_array(values, dtype=np.float32)
-    check_is_image3(arr)
-    if arr.shape[:2] != (dimY, dimX):
-        raise ValueError(f"{label} should have shape {(dimY, dimX, 3)}; got {arr.shape}")
-    buf.update_data_from_host(arr.reshape(-1, 3))
+    # CUDA-GL image interop does not support 3-channel RGB32F textures directly, so fall back through host copy.
+    _update_texture_2d(buf, values, 3, label, allow_device=False)
 
 
 def _update_texture_2d_rgba(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:
-    """Update a 2D RGBA32F ManagedBuffer from a (dimY, dimX, 4) numpy-like or CUDA-resident array."""
-    dimX, dimY, _ = buf.get_texture_size()
-    if use_device_interop_for(values):
-        _, arr_shape, arr_dtype, _ = get_device_array_info(values)
-        if arr_dtype is not None and arr_dtype != np.dtype(np.float32):
-            raise ValueError(f"{label} GPU array must have float32 dtype; got {arr_dtype}")
-        if arr_shape is not None and arr_shape != (dimY, dimX, 4):
-            raise ValueError(f"{label} should have shape {(dimY, dimX, 4)}; got {arr_shape}")
-        buf.update_data_from_device(values)
-    else:
-        arr = as_numpy_array(values, dtype=np.float32)
-        check_is_image4(arr)
-        if arr.shape[:2] != (dimY, dimX):
-            raise ValueError(f"{label} should have shape {(dimY, dimX, 4)}; got {arr.shape}")
-        buf.update_data_from_host(arr.reshape(-1, 4))
+    _update_texture_2d(buf, values, 4, label)
 
 
 class ImageQuantity(Quantity):
@@ -383,15 +361,11 @@ def add_scalar_image_quantity(
 ) -> ScalarImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    values_arr = as_numpy_array(values)
-    check_is_scalar_image(values_arr)
-    dimY = values_arr.shape[0]
-    dimX = values_arr.shape[1]
-
-    values_flat = values_arr.flatten().astype(np.float32)
+    values_arr = as_validated_array(values, (None, None), name="values", dtype=np.float32)
+    dimY, dimX = values_arr.shape
 
     raw_q = struct_instance_ref.add_scalar_image_quantity(
-        name, dimX, dimY, values_flat, to_enum(psb.ImageOrigin, image_origin), to_enum(psb.DataType, datatype)
+        name, dimX, dimY, values_arr.flatten(), to_enum(psb.ImageOrigin, image_origin), to_enum(psb.DataType, datatype)
     )
     q = ScalarImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
@@ -413,15 +387,11 @@ def add_color_image_quantity(
 ) -> ColorImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    values_arr = as_numpy_array(values)
-    check_is_image3(values_arr)
-    dimY = values_arr.shape[0]
-    dimX = values_arr.shape[1]
-
-    values_flat = values_arr.reshape(-1, 3).astype(np.float32)
+    values_arr = as_validated_array(values, (None, None, 3), name="values", dtype=np.float32)
+    dimY, dimX = values_arr.shape[:2]
 
     raw_q = struct_instance_ref.add_color_image_quantity(
-        name, dimX, dimY, values_flat, to_enum(psb.ImageOrigin, image_origin)
+        name, dimX, dimY, values_arr.reshape(-1, 3), to_enum(psb.ImageOrigin, image_origin)
     )
     q = ColorImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
@@ -443,15 +413,11 @@ def add_color_alpha_image_quantity(
 ) -> ColorAlphaImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    values_arr = as_numpy_array(values)
-    check_is_image4(values_arr)
-    dimY = values_arr.shape[0]
-    dimX = values_arr.shape[1]
-
-    values_flat = values_arr.reshape(-1, 4).astype(np.float32)
+    values_arr = as_validated_array(values, (None, None, 4), name="values", dtype=np.float32)
+    dimY, dimX = values_arr.shape[:2]
 
     raw_q = struct_instance_ref.add_color_alpha_image_quantity(
-        name, dimX, dimY, values_flat, to_enum(psb.ImageOrigin, image_origin)
+        name, dimX, dimY, values_arr.reshape(-1, 4), to_enum(psb.ImageOrigin, image_origin)
     )
     q = ColorAlphaImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
@@ -475,22 +441,21 @@ def add_depth_render_image_quantity(
 ) -> DepthRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = as_numpy_array(depth_values)
-    check_is_scalar_image(depth_values_arr)
+    depth_values_arr = as_validated_array(depth_values, (None, None), name="depth_values", dtype=np.float32)
     if normal_values is None:
-        normal_values_arr = np.zeros((0, 0, 3))
+        normal_values_arr = np.zeros((0, 0, 3), dtype=np.float32)
     else:
-        normal_values_arr = as_numpy_array(normal_values)
-        check_is_image3(normal_values_arr)
+        normal_values_arr = as_validated_array(normal_values, (None, None, 3), name="normal_values", dtype=np.float32)
         check_image_dims_compatible([depth_values_arr, normal_values_arr])
-    dimY = depth_values_arr.shape[0]
-    dimX = depth_values_arr.shape[1]
-
-    depth_values_flat = depth_values_arr.flatten().astype(np.float32)
-    normal_values_flat = normal_values_arr.reshape(-1, 3).astype(np.float32)
+    dimY, dimX = depth_values_arr.shape
 
     raw_q = struct_instance_ref.add_depth_render_image_quantity(
-        name, dimX, dimY, depth_values_flat, normal_values_flat, to_enum(psb.ImageOrigin, image_origin)
+        name,
+        dimX,
+        dimY,
+        depth_values_arr.flatten(),
+        normal_values_arr.reshape(-1, 3),
+        to_enum(psb.ImageOrigin, image_origin),
     )
     q = DepthRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
@@ -516,31 +481,23 @@ def add_color_render_image_quantity(
 ) -> ColorRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = as_numpy_array(depth_values)
-    color_values_arr = as_numpy_array(color_values)
-    check_is_scalar_image(depth_values_arr)
-    check_is_image3(color_values_arr)
+    depth_values_arr = as_validated_array(depth_values, (None, None), name="depth_values", dtype=np.float32)
+    color_values_arr = as_validated_array(color_values, (None, None, 3), name="color_values", dtype=np.float32)
     if normal_values is None:
-        normal_values_arr = np.zeros((0, 0, 3))
+        normal_values_arr = np.zeros((0, 0, 3), dtype=np.float32)
         check_image_dims_compatible([depth_values_arr, color_values_arr])
     else:
-        normal_values_arr = as_numpy_array(normal_values)
-        check_is_image3(normal_values_arr)
+        normal_values_arr = as_validated_array(normal_values, (None, None, 3), name="normal_values", dtype=np.float32)
         check_image_dims_compatible([depth_values_arr, normal_values_arr, color_values_arr])
-    dimY = depth_values_arr.shape[0]
-    dimX = depth_values_arr.shape[1]
-
-    depth_values_flat = depth_values_arr.flatten()
-    normal_values_flat = normal_values_arr.reshape(-1, 3)
-    color_values_flat = color_values_arr.reshape(-1, 3)
+    dimY, dimX = depth_values_arr.shape
 
     raw_q = struct_instance_ref.add_color_render_image_quantity(
         name,
         dimX,
         dimY,
-        depth_values_flat,
-        normal_values_flat,
-        color_values_flat,
+        depth_values_arr.flatten(),
+        normal_values_arr.reshape(-1, 3),
+        color_values_arr.reshape(-1, 3),
         to_enum(psb.ImageOrigin, image_origin),
     )
     q = ColorRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
@@ -565,31 +522,23 @@ def add_scalar_render_image_quantity(
 ) -> ScalarRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = as_numpy_array(depth_values)
-    scalar_values_arr = as_numpy_array(scalar_values)
-    check_is_scalar_image(depth_values_arr)
-    check_is_scalar_image(scalar_values_arr)
+    depth_values_arr = as_validated_array(depth_values, (None, None), name="depth_values", dtype=np.float32)
+    scalar_values_arr = as_validated_array(scalar_values, (None, None), name="scalar_values", dtype=np.float32)
     if normal_values is None:
-        normal_values_arr = np.zeros((0, 0, 3))
+        normal_values_arr = np.zeros((0, 0, 3), dtype=np.float32)
         check_image_dims_compatible([depth_values_arr, scalar_values_arr])
     else:
-        normal_values_arr = as_numpy_array(normal_values)
-        check_is_image3(normal_values_arr)
+        normal_values_arr = as_validated_array(normal_values, (None, None, 3), name="normal_values", dtype=np.float32)
         check_image_dims_compatible([depth_values_arr, normal_values_arr, scalar_values_arr])
-    dimY = depth_values_arr.shape[0]
-    dimX = depth_values_arr.shape[1]
-
-    depth_values_flat = depth_values_arr.flatten().astype(np.float32)
-    normal_values_flat = normal_values_arr.reshape(-1, 3).astype(np.float32)
-    scalar_values_flat = scalar_values_arr.flatten().astype(np.float32)
+    dimY, dimX = depth_values_arr.shape
 
     raw_q = struct_instance_ref.add_scalar_render_image_quantity(
         name,
         dimX,
         dimY,
-        depth_values_flat,
-        normal_values_flat,
-        scalar_values_flat,
+        depth_values_arr.flatten(),
+        normal_values_arr.reshape(-1, 3),
+        scalar_values_arr.flatten(),
         to_enum(psb.ImageOrigin, image_origin),
     )
     q = ScalarRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
@@ -613,19 +562,18 @@ def add_raw_color_render_image_quantity(
 ) -> RawColorRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = as_numpy_array(depth_values)
-    color_values_arr = as_numpy_array(color_values)
-    check_is_scalar_image(depth_values_arr)
-    check_is_image3(color_values_arr)
+    depth_values_arr = as_validated_array(depth_values, (None, None), name="depth_values", dtype=np.float32)
+    color_values_arr = as_validated_array(color_values, (None, None, 3), name="color_values", dtype=np.float32)
     check_image_dims_compatible([depth_values_arr, color_values_arr])
-    dimY = depth_values_arr.shape[0]
-    dimX = depth_values_arr.shape[1]
-
-    depth_values_flat = depth_values_arr.flatten().astype(np.float32)
-    color_values_flat = color_values_arr.reshape(-1, 3).astype(np.float32)
+    dimY, dimX = depth_values_arr.shape
 
     raw_q = struct_instance_ref.add_raw_color_render_image_quantity(
-        name, dimX, dimY, depth_values_flat, color_values_flat, to_enum(psb.ImageOrigin, image_origin)
+        name,
+        dimX,
+        dimY,
+        depth_values_arr.flatten(),
+        color_values_arr.reshape(-1, 3),
+        to_enum(psb.ImageOrigin, image_origin),
     )
     q = RawColorRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
@@ -648,19 +596,18 @@ def add_raw_color_alpha_render_image_quantity(
 ) -> RawColorAlphaRenderImageQuantity:
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    depth_values_arr = as_numpy_array(depth_values)
-    color_values_arr = as_numpy_array(color_values)
-    check_is_scalar_image(depth_values_arr)
-    check_is_image4(color_values_arr)
+    depth_values_arr = as_validated_array(depth_values, (None, None), name="depth_values", dtype=np.float32)
+    color_values_arr = as_validated_array(color_values, (None, None, 4), name="color_values", dtype=np.float32)
     check_image_dims_compatible([depth_values_arr, color_values_arr])
-    dimY = depth_values_arr.shape[0]
-    dimX = depth_values_arr.shape[1]
-
-    depth_values_flat = depth_values_arr.flatten().astype(np.float32)
-    color_values_flat = color_values_arr.reshape(-1, 4).astype(np.float32)
+    dimY, dimX = depth_values_arr.shape
 
     raw_q = struct_instance_ref.add_raw_color_alpha_render_image_quantity(
-        name, dimX, dimY, depth_values_flat, color_values_flat, to_enum(psb.ImageOrigin, image_origin)
+        name,
+        dimX,
+        dimY,
+        depth_values_arr.flatten(),
+        color_values_arr.reshape(-1, 4),
+        to_enum(psb.ImageOrigin, image_origin),
     )
     q = RawColorAlphaRenderImageQuantity(raw_q, _resolve_floating_parent(struct_ref))
 
@@ -687,18 +634,11 @@ def add_integer_label_quantity(
     """
     struct_instance_ref = _resolve_floating_struct_instance(struct_ref)
 
-    positions_arr = as_numpy_array(positions, dtype=np.float32)
-    values_arr = as_numpy_array(values)
-    if positions_arr.ndim != 2 or positions_arr.shape[1] != 3:
-        raise ValueError("positions should be an [N,3] array. Got shape " + str(positions_arr.shape))
-    if values_arr.shape != (positions_arr.shape[0],):
-        raise ValueError(
-            f"values should be a length-{positions_arr.shape[0]} array, one integer per position. Got shape "
-            + str(values_arr.shape)
-        )
+    positions_arr = as_validated_array(positions, (None, 3), name="positions", dtype=np.float32)
+    values_arr = as_validated_array(values, (positions_arr.shape[0],), name="values", dtype=np.int32)
 
     q = IntegerLabelQuantity(
-        struct_instance_ref.add_integer_label_quantity(name, positions_arr, values_arr.astype(np.int32)),
+        struct_instance_ref.add_integer_label_quantity(name, positions_arr, values_arr),
         _resolve_floating_parent(struct_ref),
     )
 

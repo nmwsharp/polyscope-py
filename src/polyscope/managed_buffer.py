@@ -172,47 +172,36 @@ class ManagedBuffer:
         self.bound_buffer.update_data(new_vals_arr)
 
     def _validate_device_attribute_array(
-        self, arr_shape: tuple[int, ...] | None, arr_dtype: np.dtype | None, arr_nbytes: int | None
+        self, arr_shape: tuple[int, ...], arr_dtype: np.dtype, arr_nbytes: int
     ) -> tuple[int, int]:
         """Validate device array shape/dtype for this attribute buffer and return (new_size, elem_nbytes)."""
         spec = _ATTRIBUTE_BUFFER_SPECS.get(self.buffer_type)
         if spec is None:
             elem_nbytes = self.bound_buffer.get_device_buffer_element_size_in_bytes()
-            if arr_nbytes is not None:
-                if arr_nbytes % elem_nbytes != 0:
-                    raise ValueError(
-                        f"GPU array byte size ({arr_nbytes}) is not divisible by element size ({elem_nbytes})"
-                    )
-                return arr_nbytes // elem_nbytes, elem_nbytes
-            return self.bound_buffer.size(), elem_nbytes
+            if arr_nbytes % elem_nbytes != 0:
+                raise ValueError(f"GPU array byte size ({arr_nbytes}) is not divisible by element size ({elem_nbytes})")
+            return arr_nbytes // elem_nbytes, elem_nbytes
 
         allowed_dtypes, trailing_shape, elem_nbytes = spec
 
-        if arr_dtype is not None and arr_dtype not in allowed_dtypes:
+        if arr_dtype not in allowed_dtypes:
             expected_str = "/".join(str(dt) for dt in allowed_dtypes)
             raise ValueError(
                 f"GPU array has incompatible dtype '{arr_dtype}'; expected '{expected_str}' for {self.buffer_type}"
             )
 
-        if arr_shape is not None:
-            trailing_count = 1
-            for d in trailing_shape:
-                trailing_count *= d
+        trailing_count = 1
+        for d in trailing_shape:
+            trailing_count *= d
 
-            if len(arr_shape) == 1 + len(trailing_shape) and arr_shape[1:] == trailing_shape:
-                new_size = arr_shape[0]
-            elif len(trailing_shape) > 0 and len(arr_shape) == 1 and arr_shape[0] % trailing_count == 0:
-                # Also allow flat 1D buffer of length N * prod(trailing_shape)
-                new_size = arr_shape[0] // trailing_count
-            else:
-                expected_shape = ("N",) + trailing_shape
-                raise ValueError(f"GPU array has shape {arr_shape}; expected shape {expected_shape}")
-        elif arr_nbytes is not None:
-            if arr_nbytes % elem_nbytes != 0:
-                raise ValueError(f"GPU array byte size ({arr_nbytes}) is not divisible by element size ({elem_nbytes})")
-            new_size = arr_nbytes // elem_nbytes
+        if len(arr_shape) == 1 + len(trailing_shape) and arr_shape[1:] == trailing_shape:
+            new_size = arr_shape[0]
+        elif len(trailing_shape) > 0 and len(arr_shape) == 1 and arr_shape[0] % trailing_count == 0:
+            # Also allow flat 1D buffer of length N * prod(trailing_shape)
+            new_size = arr_shape[0] // trailing_count
         else:
-            new_size = self.bound_buffer.size()
+            expected_shape = ("N",) + trailing_shape
+            raise ValueError(f"GPU array has shape {arr_shape}; expected shape {expected_shape}")
 
         return new_size, elem_nbytes
 
@@ -239,6 +228,14 @@ class ManagedBuffer:
             self.bound_buffer.mark_device_buffer_updated()
 
         else:  # texture
+            _, _, arr_dtype, _ = get_device_array_info(new_vals_device)
+            spec = _ATTRIBUTE_BUFFER_SPECS.get(self.buffer_type)
+            if spec is not None and arr_dtype not in spec[0]:
+                expected_str = "/".join(str(dt) for dt in spec[0])
+                raise ValueError(
+                    f"GPU texture array has incompatible dtype '{arr_dtype}'; expected '{expected_str}' for {self.buffer_type}"
+                )
+
             mapped_buffer = self.get_mapped_buffer_CUDAOpenGL()
             assert isinstance(mapped_buffer, CUDAOpenGLMappedTextureBuffer)
 

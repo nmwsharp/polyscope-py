@@ -4,7 +4,7 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3
-from polyscope.device_interop import get_device_array_info, use_device_interop_for
+from polyscope.device_interop import get_device_array_info
 from polyscope.enums import to_enum, from_enum
 from polyscope.floating_quantities import IntegerLabelQuantity
 from polyscope.managed_buffer import ManagedBuffer
@@ -12,6 +12,8 @@ from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _r
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
     as_numpy_array,
+    as_validated_array,
+    validate_input,
     QuantityArgsBase,
     process_quantity_args,
     ScalarQuantityArgs,
@@ -88,10 +90,7 @@ class CurveNetwork(Structure):
             assert nodes is not None
             assert edges is not None
 
-            nodes_arr = as_numpy_array(nodes)
-
-            # Create a new instance
-            self.check_shape(nodes_arr)
+            nodes_arr = as_validated_array(nodes, (None, (2, 3)), name="nodes")
 
             if isinstance(edges, str):
                 # Special case: edges as a string key
@@ -109,7 +108,7 @@ class CurveNetwork(Structure):
                         self.bound_instance = psb.register_curve_network_loop(name, nodes_arr)
                     elif edges == "segments":
                         self.bound_instance = psb.register_curve_network_segments(name, nodes_arr)
-                elif nodes_arr.shape[1] == 2:
+                else:
                     if edges == "line":
                         self.bound_instance = psb.register_curve_network_line2D(name, nodes_arr)
                     elif edges == "loop":
@@ -118,23 +117,12 @@ class CurveNetwork(Structure):
                         self.bound_instance = psb.register_curve_network_segments2D(name, nodes_arr)
             else:
                 # Common case: process edges as numpy array
-
-                edges_arr = as_numpy_array(edges)
-
-                if (len(edges_arr.shape) != 2) or (edges_arr.shape[1] != 2):
-                    raise ValueError(
-                        "curve network edges_arr should have shape (N_edge,2); shape is " + str(edges_arr.shape)
-                    )
+                edges_arr = as_validated_array(edges, (None, 2), name="edges")
 
                 if nodes_arr.shape[1] == 3:
                     self.bound_instance = psb.register_curve_network(name, nodes_arr, edges_arr)
-                elif nodes_arr.shape[1] == 2:
+                else:
                     self.bound_instance = psb.register_curve_network2D(name, nodes_arr, edges_arr)
-
-    def check_shape(self, points):
-        # Helper to validate arrays
-        if (len(points.shape) != 2) or (points.shape[1] not in (2, 3)):
-            raise ValueError("curve network node positions should have shape (N,3); shape is " + str(points.shape))
 
     def n_nodes(self) -> int:
         return self.bound_instance.n_nodes()
@@ -156,32 +144,21 @@ class CurveNetwork(Structure):
         Update node positions from a numpy-like or CUDA-resident array. Node count must stay the same
         (use `update_curve_network()` to change node or edge counts).
         """
-        if use_device_interop_for(nodes):
-            _, arr_shape, _, _ = get_device_array_info(nodes)
-            if arr_shape is None or len(arr_shape) != 2 or arr_shape[1] != 2:
-                if arr_shape is not None and len(arr_shape) == 2 and arr_shape[0] != self.n_nodes():
-                    raise ValueError(
-                        f"CurveNetwork update_node_positions() size mismatch: expected {self.n_nodes()} nodes, "
-                        f"got {arr_shape[0]}. Use update_curve_network() to change node or edge counts."
-                    )
-                self.node_positions.update_data_from_device(nodes, require_same_size=True)
-                return
-
-        nodes_arr = as_numpy_array(nodes, dtype=np.float32)
-        self.check_shape(nodes_arr)
-
-        if nodes_arr.shape[0] != self.n_nodes():
-            raise ValueError(
-                f"CurveNetwork update_node_positions() size mismatch: expected {self.n_nodes()} nodes, "
-                f"got {nodes_arr.shape[0]}. Use update_curve_network() to change node or edge counts."
-            )
-
-        if nodes_arr.shape[1] == 3:
-            self.bound_instance.update_node_positions(nodes_arr)
-        elif nodes_arr.shape[1] == 2:
-            self.bound_instance.update_node_positions2D(nodes_arr)
+        is_gpu = validate_input(
+            nodes,
+            (self.n_nodes(), (2, 3)),
+            device_shape=(None, 3),
+            name="nodes",
+            hint="Use update_curve_network() to change node or edge counts.",
+        )
+        if is_gpu:
+            self.node_positions.update_data_from_device(nodes, require_same_size=True)
         else:
-            raise ValueError("bad node shape")
+            nodes_arr = as_numpy_array(nodes, dtype=np.float32)
+            if nodes_arr.shape[1] == 3:
+                self.bound_instance.update_node_positions(nodes_arr)
+            else:
+                self.bound_instance.update_node_positions2D(nodes_arr)
 
     def update_curve_network(
         self, nodes: ArrayLike, edges: ArrayLike | Literal["line", "loop", "segments"] | str
@@ -197,36 +174,34 @@ class CurveNetwork(Structure):
             raise ValueError(
                 "bad edges setting, must either be an array or one of ['line', 'loop', 'segments'], got " + str(edges)
             )
-        is_segments = isinstance(edges, str) and edges == "segments"
 
-        # 1. Update node_positions (3D CUDA fast path, else numpy-like 2D/3D)
-        nodes_dev = False
-        if use_device_interop_for(nodes):
-            _, n_shape, _, _ = get_device_array_info(nodes)
-            if n_shape is None or len(n_shape) != 2 or n_shape[1] != 2:
-                nodes_dev = True
-                if is_segments and n_shape is not None and len(n_shape) == 2 and n_shape[0] % 2 != 0:
-                    raise ValueError("curve network 'segments' mode requires an even number of nodes")
-                self.node_positions.update_data_from_device(nodes)
-
-        if not nodes_dev:
-            nodes_arr = as_numpy_array(nodes, dtype=np.float32)
-            self.check_shape(nodes_arr)
-            if is_segments and nodes_arr.shape[0] % 2 != 0:
+        nodes_gpu = validate_input(nodes, (None, (2, 3)), device_shape=(None, 3), name="nodes")
+        if isinstance(edges, str) and edges == "segments":
+            n_shape = (
+                get_device_array_info(nodes)[1]
+                if nodes_gpu
+                else (tuple(nodes.shape) if hasattr(nodes, "shape") else as_numpy_array(nodes).shape)
+            )
+            if n_shape[0] % 2 != 0:
                 raise ValueError("curve network 'segments' mode requires an even number of nodes")
+        edges_gpu = False if isinstance(edges, str) else validate_input(edges, (None, 2), name="edges")
+
+        # 1. Update node_positions (3D GPU fast path, else host 2D/3D)
+        if nodes_gpu:
+            self.node_positions.update_data_from_device(nodes)
+        else:
+            nodes_arr = as_numpy_array(nodes, dtype=np.float32)
             if nodes_arr.shape[1] == 2:
                 nodes_arr = np.column_stack((nodes_arr, np.zeros(nodes_arr.shape[0], dtype=np.float32)))
             self.node_positions.update_data_from_host(nodes_arr)
 
-        # 2. Update edge_inds (preset via transform feedback, CUDA fast path, or numpy-like)
+        # 2. Update edge_inds (preset via transform feedback, GPU fast path, or host)
         if isinstance(edges, str):
             preset_funcs[edges]()
-        elif use_device_interop_for(edges):
+        elif edges_gpu:
             self.edge_inds.update_data_from_device(edges)
         else:
             edges_arr = as_numpy_array(edges, dtype=np.int32)
-            if edges_arr.ndim != 2 or edges_arr.shape[1] != 2:
-                raise ValueError("curve network edges should have shape (N_edge, 2); shape is " + str(edges_arr.shape))
             if edges_arr.size > 0 and (edges_arr.min() < 0 or edges_arr.max() >= self.n_nodes()):
                 raise ValueError(f"curve network edge index out of bounds for {self.n_nodes()} nodes")
             self.edge_inds.update_data_from_host(edges_arr.astype(np.uint32, copy=False))
@@ -306,17 +281,11 @@ class CurveNetwork(Structure):
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> CurveNetworkScalarQuantity:
-        values_arr = as_numpy_array(values)
-        if len(values_arr.shape) != 1:
-            raise ValueError("'values' should be a length-N array")
-
         if defined_on == "nodes":
-            if values_arr.shape[0] != self.n_nodes():
-                raise ValueError("'values' should be a length n_nodes array")
+            values_arr = as_validated_array(values, (self.n_nodes(),), name="values")
             raw_q = self.bound_instance.add_node_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
         elif defined_on == "edges":
-            if values_arr.shape[0] != self.n_edges():
-                raise ValueError("'values' should be a length n_edges array")
+            values_arr = as_validated_array(values, (self.n_edges(),), name="values")
             raw_q = self.bound_instance.add_edge_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
@@ -338,17 +307,11 @@ class CurveNetwork(Structure):
         defined_on: Literal["nodes", "edges"] | str = "nodes",
         **color_args: Unpack[ColorQuantityArgs],
     ) -> CurveNetworkColorQuantity:
-        values_arr = as_numpy_array(values)
-        if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
-            raise ValueError("'values' should be an Nx3 array")
-
         if defined_on == "nodes":
-            if values_arr.shape[0] != self.n_nodes():
-                raise ValueError("'values' should be a length n_nodes array")
+            values_arr = as_validated_array(values, (self.n_nodes(), 3), name="values")
             raw_q = self.bound_instance.add_node_color_quantity(name, values_arr)
         elif defined_on == "edges":
-            if values_arr.shape[0] != self.n_edges():
-                raise ValueError("'values' should be a length n_edges array")
+            values_arr = as_validated_array(values, (self.n_edges(), 3), name="values")
             raw_q = self.bound_instance.add_edge_color_quantity(name, values_arr)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
@@ -371,40 +334,19 @@ class CurveNetwork(Structure):
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
     ) -> CurveNetworkVectorQuantity:
-        values_arr = as_numpy_array(values)
-        if len(values_arr.shape) != 2 or values_arr.shape[1] not in [2, 3]:
-            raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
-
+        vec_type = to_enum(psb.VectorType, vectortype)
         if defined_on == "nodes":
-            if values_arr.shape[0] != self.n_nodes():
-                raise ValueError("'values' should be a length n_nodes array")
-
+            values_arr = as_validated_array(values, (self.n_nodes(), (2, 3)), name="values")
             if values_arr.shape[1] == 2:
-                raw_q = self.bound_instance.add_node_vector_quantity2D(
-                    name, values_arr, to_enum(psb.VectorType, vectortype)
-                )
-            elif values_arr.shape[1] == 3:
-                raw_q = self.bound_instance.add_node_vector_quantity(
-                    name, values_arr, to_enum(psb.VectorType, vectortype)
-                )
+                raw_q = self.bound_instance.add_node_vector_quantity2D(name, values_arr, vec_type)
             else:
-                raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
-
+                raw_q = self.bound_instance.add_node_vector_quantity(name, values_arr, vec_type)
         elif defined_on == "edges":
-            if values_arr.shape[0] != self.n_edges():
-                raise ValueError("'values' should be a length n_edges array")
-
+            values_arr = as_validated_array(values, (self.n_edges(), (2, 3)), name="values")
             if values_arr.shape[1] == 2:
-                raw_q = self.bound_instance.add_edge_vector_quantity2D(
-                    name, values_arr, to_enum(psb.VectorType, vectortype)
-                )
-            elif values_arr.shape[1] == 3:
-                raw_q = self.bound_instance.add_edge_vector_quantity(
-                    name, values_arr, to_enum(psb.VectorType, vectortype)
-                )
+                raw_q = self.bound_instance.add_edge_vector_quantity2D(name, values_arr, vec_type)
             else:
-                raise ValueError("'values' should be an Nx3 array (or Nx2 for 2D)")
-
+                raw_q = self.bound_instance.add_edge_vector_quantity(name, values_arr, vec_type)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['nodes', 'edges']".format(defined_on))
 
