@@ -4,18 +4,20 @@ name: Test Build
 
 # Run on the master branch commit push and PRs to master (note conditional below)
 on:
+  workflow_dispatch:
   push:
     branches:    
       - master
   pull_request:
     branches:
       - master
+    types: [opened, synchronize, reopened, edited]
 
 jobs:
   build_wheels:
 
-    # Only run if the commit message contains '[ci build]'
-    if: "contains(toJSON(github.event.commits.*.message), '[ci build]') || contains(toJSON(github.event.pull_request.title), '[ci build]')"
+    # Run on manual dispatch, or if the commit message / PR title contains '[ci build]'
+    if: "github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits.*.message), '[ci build]') || contains(github.event.pull_request.title, '[ci build]')"
 
     strategy:
       fail-fast: false
@@ -62,8 +64,8 @@ jobs:
   prep_upload:
     name: Prep release upload
 
-    # Only run if the commit message contains '[ci build]'
-    if: "contains(toJSON(github.event.commits.*.message), '[ci build]') || contains(toJSON(github.event.pull_request.title), '[ci build]')"
+    # Run on manual dispatch, or if the commit message / PR title contains '[ci build]'
+    if: "github.event_name == 'workflow_dispatch' || contains(toJSON(github.event.commits.*.message), '[ci build]') || contains(github.event.pull_request.title, '[ci build]')"
 
     needs: [build_wheels]
     runs-on: ubuntu-latest
