@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from typing import Any, Callable
 
 import numpy as np
+import polyscope_bindings as psb
 
 #############################################################################
 ### Default CUDA Driver API + DLPack implementation of interop functions
@@ -405,6 +406,30 @@ def build_cuda_device_interop_funcs() -> dict[str, Callable]:
     def check_cu_err(err: int) -> None:
         _check_cu_err(lib, err)
 
+    def check_cu_gl_register_err(err: int) -> None:
+        if err == 0:
+            return
+        try:
+            _check_cu_err(lib, err)
+        except RuntimeError as exc:
+            vendor = psb.get_render_engine_vendor_name()
+            renderer = psb.get_render_engine_renderer_name()
+            if vendor and "nvidia" not in vendor.lower():
+                gl_desc = f"{vendor} / {renderer}" if renderer else vendor
+                hint = (
+                    f"{exc}\n"
+                    f"Active OpenGL context is '{gl_desc}', not an NVIDIA OpenGL context. "
+                    "CUDA-OpenGL interop requires OpenGL to be running on the NVIDIA driver."
+                )
+                if psb.get_render_engine_backend_name() == "openGL3_egl":
+                    hint += (
+                        " A common cause on headless Linux servers is EGL falling back to Mesa when NVIDIA's "
+                        "OpenGL/EGL userspace libraries (e.g. libnvidia-gl-<driver_version> providing "
+                        "/usr/share/glvnd/egl_vendor.d/10_nvidia.json) are not installed."
+                    )
+                raise RuntimeError(hint) from None
+            raise
+
     def ensure_cuda_context() -> None:
         _ensure_cuda_context(lib)
 
@@ -414,7 +439,7 @@ def build_cuda_device_interop_funcs() -> dict[str, Callable]:
     def register_gl_buffer(native_id: int) -> ctypes.c_void_p:
         ensure_cuda_context()
         handle = ctypes.c_void_p()
-        check_cu_err(
+        check_cu_gl_register_err(
             lib.cuGraphicsGLRegisterBuffer(
                 ctypes.byref(handle),
                 ctypes.c_uint(native_id),
@@ -426,7 +451,7 @@ def build_cuda_device_interop_funcs() -> dict[str, Callable]:
     def register_gl_image_2d(native_id: int) -> ctypes.c_void_p:
         ensure_cuda_context()
         handle = ctypes.c_void_p()
-        check_cu_err(
+        check_cu_gl_register_err(
             lib.cuGraphicsGLRegisterImage(
                 ctypes.byref(handle),
                 ctypes.c_uint(native_id),
@@ -439,7 +464,7 @@ def build_cuda_device_interop_funcs() -> dict[str, Callable]:
     def register_gl_image_3d(native_id: int) -> ctypes.c_void_p:
         ensure_cuda_context()
         handle = ctypes.c_void_p()
-        check_cu_err(
+        check_cu_gl_register_err(
             lib.cuGraphicsGLRegisterImage(
                 ctypes.byref(handle),
                 ctypes.c_uint(native_id),
