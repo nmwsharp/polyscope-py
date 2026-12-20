@@ -52,8 +52,7 @@ def _update_texture_2d(
     if is_gpu:
         buf.update_data_from_device(values)
     else:
-        arr = as_numpy_array(values, dtype=np.float32)
-        buf.update_data_from_host(arr.flatten() if n_channels == 1 else arr.reshape(-1, n_channels))
+        buf.update_data_from_host(as_numpy_array(values, dtype=np.float32))
 
 
 def _update_texture_2d_scalar(buf: ManagedBuffer, values: ArrayLike, label: str) -> None:

@@ -49,6 +49,15 @@ class TestManagedBuffers(unittest.TestCase):
         img_buf.summary_string()
         img_buf.get_value(3)
         img_buf.update_data(np.zeros(dimX * dimY))
+        img_buf.update_data(np.ones((dimY, dimX), dtype=np.float32))
+        self.assertAlmostEqual(img_buf.get_value(3), 1.0)
+        with self.assertRaises(ValueError):
+            img_buf.update_data(np.zeros((dimX, dimY), dtype=np.float32))
+
+        ps.add_color_alpha_image_quantity("test_float_rgba", np.zeros((dimY, dimX, 4)))
+        rgba_buf = ps.get_quantity_buffer("test_float_rgba", "colors")
+        rgba_buf.update_data(np.full((dimY, dimX, 4), 0.5, dtype=np.float32))
+        self.assertTrue(np.allclose(rgba_buf.get_value(3).as_tuple(), (0.5, 0.5, 0.5, 0.5)))
 
         # test key presses
         # if psim.IsKeyPressed(psim.ImGuiKey_A):
