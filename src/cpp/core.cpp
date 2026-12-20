@@ -97,6 +97,8 @@ NB_MODULE(polyscope_bindings, m) {
 
   // === Render engine related things
   m.def("get_render_engine_backend_name", &ps::render::getRenderEngineBackendName);
+  m.def("get_render_engine_vendor_name", &ps::render::getRenderEngineVendorName);
+  m.def("get_render_engine_renderer_name", &ps::render::getRenderEngineRendererName);
   m.def("is_headless", &ps::isHeadless);
   m.def("set_allow_headless_backends", [](bool x) { ps::options::allowHeadlessBackends = x; });
 
