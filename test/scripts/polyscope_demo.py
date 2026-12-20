@@ -16,7 +16,7 @@ import polyscope.imgui as psim
 from polyscope import imgui as psim
 import potpourri3d as pp3d
 import igl
-import imageio
+# import imageio
 
 import sys
 import argparse
