@@ -1,6 +1,6 @@
 // AUTO-GENERATED FILE - DO NOT EDIT
-// Generated: 2026-02-01 17:13:16
-// implot version: 0.17
+// Generated: 2026-12-20 16:18:47
+// implot version: 1.1
 // Generator: python3 scripts/generate_imgui_enums.py
 
 #include "implot.h"
@@ -19,6 +19,28 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImAxis_Y2",                                    ImAxis_Y2);                                    m.attr("ImAxis_Y2")                                    = ImAxis_::ImAxis_Y2;
     e.value("ImAxis_Y3",                                    ImAxis_Y3);                                    m.attr("ImAxis_Y3")                                    = ImAxis_::ImAxis_Y3;
     e.value("ImAxis_COUNT",                                 ImAxis_COUNT);                                 m.attr("ImAxis_COUNT")                                 = ImAxis_::ImAxis_COUNT;
+  ;
+  }
+
+  { // ImPlotProp_
+  auto e = nb::enum_<ImPlotProp_>(m, "ImPlotProp_", nb::is_arithmetic(), nb::is_flag());
+    e.value("ImPlotProp_LineColor",                         ImPlotProp_LineColor);                         m.attr("ImPlotProp_LineColor")                         = ImPlotProp_::ImPlotProp_LineColor;
+    e.value("ImPlotProp_LineColors",                        ImPlotProp_LineColors);                        m.attr("ImPlotProp_LineColors")                        = ImPlotProp_::ImPlotProp_LineColors;
+    e.value("ImPlotProp_LineWeight",                        ImPlotProp_LineWeight);                        m.attr("ImPlotProp_LineWeight")                        = ImPlotProp_::ImPlotProp_LineWeight;
+    e.value("ImPlotProp_FillColor",                         ImPlotProp_FillColor);                         m.attr("ImPlotProp_FillColor")                         = ImPlotProp_::ImPlotProp_FillColor;
+    e.value("ImPlotProp_FillColors",                        ImPlotProp_FillColors);                        m.attr("ImPlotProp_FillColors")                        = ImPlotProp_::ImPlotProp_FillColors;
+    e.value("ImPlotProp_FillAlpha",                         ImPlotProp_FillAlpha);                         m.attr("ImPlotProp_FillAlpha")                         = ImPlotProp_::ImPlotProp_FillAlpha;
+    e.value("ImPlotProp_Marker",                            ImPlotProp_Marker);                            m.attr("ImPlotProp_Marker")                            = ImPlotProp_::ImPlotProp_Marker;
+    e.value("ImPlotProp_MarkerSize",                        ImPlotProp_MarkerSize);                        m.attr("ImPlotProp_MarkerSize")                        = ImPlotProp_::ImPlotProp_MarkerSize;
+    e.value("ImPlotProp_MarkerSizes",                       ImPlotProp_MarkerSizes);                       m.attr("ImPlotProp_MarkerSizes")                       = ImPlotProp_::ImPlotProp_MarkerSizes;
+    e.value("ImPlotProp_MarkerLineColor",                   ImPlotProp_MarkerLineColor);                   m.attr("ImPlotProp_MarkerLineColor")                   = ImPlotProp_::ImPlotProp_MarkerLineColor;
+    e.value("ImPlotProp_MarkerLineColors",                  ImPlotProp_MarkerLineColors);                  m.attr("ImPlotProp_MarkerLineColors")                  = ImPlotProp_::ImPlotProp_MarkerLineColors;
+    e.value("ImPlotProp_MarkerFillColor",                   ImPlotProp_MarkerFillColor);                   m.attr("ImPlotProp_MarkerFillColor")                   = ImPlotProp_::ImPlotProp_MarkerFillColor;
+    e.value("ImPlotProp_MarkerFillColors",                  ImPlotProp_MarkerFillColors);                  m.attr("ImPlotProp_MarkerFillColors")                  = ImPlotProp_::ImPlotProp_MarkerFillColors;
+    e.value("ImPlotProp_Size",                              ImPlotProp_Size);                              m.attr("ImPlotProp_Size")                              = ImPlotProp_::ImPlotProp_Size;
+    e.value("ImPlotProp_Offset",                            ImPlotProp_Offset);                            m.attr("ImPlotProp_Offset")                            = ImPlotProp_::ImPlotProp_Offset;
+    e.value("ImPlotProp_Stride",                            ImPlotProp_Stride);                            m.attr("ImPlotProp_Stride")                            = ImPlotProp_::ImPlotProp_Stride;
+    e.value("ImPlotProp_Flags",                             ImPlotProp_Flags);                             m.attr("ImPlotProp_Flags")                             = ImPlotProp_::ImPlotProp_Flags;
   ;
   }
 
@@ -57,6 +79,7 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImPlotAxisFlags_PanStretch",                   ImPlotAxisFlags_PanStretch);                   m.attr("ImPlotAxisFlags_PanStretch")                   = ImPlotAxisFlags_::ImPlotAxisFlags_PanStretch;
     e.value("ImPlotAxisFlags_LockMin",                      ImPlotAxisFlags_LockMin);                      m.attr("ImPlotAxisFlags_LockMin")                      = ImPlotAxisFlags_::ImPlotAxisFlags_LockMin;
     e.value("ImPlotAxisFlags_LockMax",                      ImPlotAxisFlags_LockMax);                      m.attr("ImPlotAxisFlags_LockMax")                      = ImPlotAxisFlags_::ImPlotAxisFlags_LockMax;
+    e.value("ImPlotAxisFlags_TickLabelsInside",             ImPlotAxisFlags_TickLabelsInside);             m.attr("ImPlotAxisFlags_TickLabelsInside")             = ImPlotAxisFlags_::ImPlotAxisFlags_TickLabelsInside;
     e.value("ImPlotAxisFlags_Lock",                         ImPlotAxisFlags_Lock);                         m.attr("ImPlotAxisFlags_Lock")                         = ImPlotAxisFlags_::ImPlotAxisFlags_Lock;
     e.value("ImPlotAxisFlags_NoDecorations",                ImPlotAxisFlags_NoDecorations);                m.attr("ImPlotAxisFlags_NoDecorations")                = ImPlotAxisFlags_::ImPlotAxisFlags_NoDecorations;
     e.value("ImPlotAxisFlags_AuxDefault",                   ImPlotAxisFlags_AuxDefault);                   m.attr("ImPlotAxisFlags_AuxDefault")                   = ImPlotAxisFlags_::ImPlotAxisFlags_AuxDefault;
@@ -90,6 +113,7 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImPlotLegendFlags_Outside",                    ImPlotLegendFlags_Outside);                    m.attr("ImPlotLegendFlags_Outside")                    = ImPlotLegendFlags_::ImPlotLegendFlags_Outside;
     e.value("ImPlotLegendFlags_Horizontal",                 ImPlotLegendFlags_Horizontal);                 m.attr("ImPlotLegendFlags_Horizontal")                 = ImPlotLegendFlags_::ImPlotLegendFlags_Horizontal;
     e.value("ImPlotLegendFlags_Sort",                       ImPlotLegendFlags_Sort);                       m.attr("ImPlotLegendFlags_Sort")                       = ImPlotLegendFlags_::ImPlotLegendFlags_Sort;
+    e.value("ImPlotLegendFlags_Reverse",                    ImPlotLegendFlags_Reverse);                    m.attr("ImPlotLegendFlags_Reverse")                    = ImPlotLegendFlags_::ImPlotLegendFlags_Reverse;
   ;
   }
 
@@ -109,6 +133,8 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImPlotDragToolFlags_NoFit",                    ImPlotDragToolFlags_NoFit);                    m.attr("ImPlotDragToolFlags_NoFit")                    = ImPlotDragToolFlags_::ImPlotDragToolFlags_NoFit;
     e.value("ImPlotDragToolFlags_NoInputs",                 ImPlotDragToolFlags_NoInputs);                 m.attr("ImPlotDragToolFlags_NoInputs")                 = ImPlotDragToolFlags_::ImPlotDragToolFlags_NoInputs;
     e.value("ImPlotDragToolFlags_Delayed",                  ImPlotDragToolFlags_Delayed);                  m.attr("ImPlotDragToolFlags_Delayed")                  = ImPlotDragToolFlags_::ImPlotDragToolFlags_Delayed;
+    e.value("ImPlotDragToolFlags_NoMove",                   ImPlotDragToolFlags_NoMove);                   m.attr("ImPlotDragToolFlags_NoMove")                   = ImPlotDragToolFlags_::ImPlotDragToolFlags_NoMove;
+    e.value("ImPlotDragToolFlags_NoResize",                 ImPlotDragToolFlags_NoResize);                 m.attr("ImPlotDragToolFlags_NoResize")                 = ImPlotDragToolFlags_::ImPlotDragToolFlags_NoResize;
   ;
   }
 
@@ -144,6 +170,19 @@ void bind_implot_enums(nb::module_& m) {
   auto e = nb::enum_<ImPlotScatterFlags_>(m, "ImPlotScatterFlags_", nb::is_arithmetic(), nb::is_flag());
     e.value("ImPlotScatterFlags_None",                      ImPlotScatterFlags_None);                      m.attr("ImPlotScatterFlags_None")                      = ImPlotScatterFlags_::ImPlotScatterFlags_None;
     e.value("ImPlotScatterFlags_NoClip",                    ImPlotScatterFlags_NoClip);                    m.attr("ImPlotScatterFlags_NoClip")                    = ImPlotScatterFlags_::ImPlotScatterFlags_NoClip;
+  ;
+  }
+
+  { // ImPlotBubblesFlags_
+  auto e = nb::enum_<ImPlotBubblesFlags_>(m, "ImPlotBubblesFlags_", nb::is_arithmetic(), nb::is_flag());
+    e.value("ImPlotBubblesFlags_None",                      ImPlotBubblesFlags_None);                      m.attr("ImPlotBubblesFlags_None")                      = ImPlotBubblesFlags_::ImPlotBubblesFlags_None;
+  ;
+  }
+
+  { // ImPlotPolygonFlags_
+  auto e = nb::enum_<ImPlotPolygonFlags_>(m, "ImPlotPolygonFlags_", nb::is_arithmetic(), nb::is_flag());
+    e.value("ImPlotPolygonFlags_None",                      ImPlotPolygonFlags_None);                      m.attr("ImPlotPolygonFlags_None")                      = ImPlotPolygonFlags_::ImPlotPolygonFlags_None;
+    e.value("ImPlotPolygonFlags_Concave",                   ImPlotPolygonFlags_Concave);                   m.attr("ImPlotPolygonFlags_Concave")                   = ImPlotPolygonFlags_::ImPlotPolygonFlags_Concave;
   ;
   }
 
@@ -203,6 +242,7 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImPlotPieChartFlags_Normalize",                ImPlotPieChartFlags_Normalize);                m.attr("ImPlotPieChartFlags_Normalize")                = ImPlotPieChartFlags_::ImPlotPieChartFlags_Normalize;
     e.value("ImPlotPieChartFlags_IgnoreHidden",             ImPlotPieChartFlags_IgnoreHidden);             m.attr("ImPlotPieChartFlags_IgnoreHidden")             = ImPlotPieChartFlags_::ImPlotPieChartFlags_IgnoreHidden;
     e.value("ImPlotPieChartFlags_Exploding",                ImPlotPieChartFlags_Exploding);                m.attr("ImPlotPieChartFlags_Exploding")                = ImPlotPieChartFlags_::ImPlotPieChartFlags_Exploding;
+    e.value("ImPlotPieChartFlags_NoSliceBorder",            ImPlotPieChartFlags_NoSliceBorder);            m.attr("ImPlotPieChartFlags_NoSliceBorder")            = ImPlotPieChartFlags_::ImPlotPieChartFlags_NoSliceBorder;
   ;
   }
 
@@ -259,11 +299,6 @@ void bind_implot_enums(nb::module_& m) {
 
   { // ImPlotCol_
   auto e = nb::enum_<ImPlotCol_>(m, "ImPlotCol_", nb::is_arithmetic(), nb::is_flag());
-    e.value("ImPlotCol_Line",                               ImPlotCol_Line);                               m.attr("ImPlotCol_Line")                               = ImPlotCol_::ImPlotCol_Line;
-    e.value("ImPlotCol_Fill",                               ImPlotCol_Fill);                               m.attr("ImPlotCol_Fill")                               = ImPlotCol_::ImPlotCol_Fill;
-    e.value("ImPlotCol_MarkerOutline",                      ImPlotCol_MarkerOutline);                      m.attr("ImPlotCol_MarkerOutline")                      = ImPlotCol_::ImPlotCol_MarkerOutline;
-    e.value("ImPlotCol_MarkerFill",                         ImPlotCol_MarkerFill);                         m.attr("ImPlotCol_MarkerFill")                         = ImPlotCol_::ImPlotCol_MarkerFill;
-    e.value("ImPlotCol_ErrorBar",                           ImPlotCol_ErrorBar);                           m.attr("ImPlotCol_ErrorBar")                           = ImPlotCol_::ImPlotCol_ErrorBar;
     e.value("ImPlotCol_FrameBg",                            ImPlotCol_FrameBg);                            m.attr("ImPlotCol_FrameBg")                            = ImPlotCol_::ImPlotCol_FrameBg;
     e.value("ImPlotCol_PlotBg",                             ImPlotCol_PlotBg);                             m.attr("ImPlotCol_PlotBg")                             = ImPlotCol_::ImPlotCol_PlotBg;
     e.value("ImPlotCol_PlotBorder",                         ImPlotCol_PlotBorder);                         m.attr("ImPlotCol_PlotBorder")                         = ImPlotCol_::ImPlotCol_PlotBorder;
@@ -286,15 +321,8 @@ void bind_implot_enums(nb::module_& m) {
 
   { // ImPlotStyleVar_
   auto e = nb::enum_<ImPlotStyleVar_>(m, "ImPlotStyleVar_", nb::is_arithmetic(), nb::is_flag());
-    e.value("ImPlotStyleVar_LineWeight",                    ImPlotStyleVar_LineWeight);                    m.attr("ImPlotStyleVar_LineWeight")                    = ImPlotStyleVar_::ImPlotStyleVar_LineWeight;
-    e.value("ImPlotStyleVar_Marker",                        ImPlotStyleVar_Marker);                        m.attr("ImPlotStyleVar_Marker")                        = ImPlotStyleVar_::ImPlotStyleVar_Marker;
-    e.value("ImPlotStyleVar_MarkerSize",                    ImPlotStyleVar_MarkerSize);                    m.attr("ImPlotStyleVar_MarkerSize")                    = ImPlotStyleVar_::ImPlotStyleVar_MarkerSize;
-    e.value("ImPlotStyleVar_MarkerWeight",                  ImPlotStyleVar_MarkerWeight);                  m.attr("ImPlotStyleVar_MarkerWeight")                  = ImPlotStyleVar_::ImPlotStyleVar_MarkerWeight;
-    e.value("ImPlotStyleVar_FillAlpha",                     ImPlotStyleVar_FillAlpha);                     m.attr("ImPlotStyleVar_FillAlpha")                     = ImPlotStyleVar_::ImPlotStyleVar_FillAlpha;
-    e.value("ImPlotStyleVar_ErrorBarSize",                  ImPlotStyleVar_ErrorBarSize);                  m.attr("ImPlotStyleVar_ErrorBarSize")                  = ImPlotStyleVar_::ImPlotStyleVar_ErrorBarSize;
-    e.value("ImPlotStyleVar_ErrorBarWeight",                ImPlotStyleVar_ErrorBarWeight);                m.attr("ImPlotStyleVar_ErrorBarWeight")                = ImPlotStyleVar_::ImPlotStyleVar_ErrorBarWeight;
-    e.value("ImPlotStyleVar_DigitalBitHeight",              ImPlotStyleVar_DigitalBitHeight);              m.attr("ImPlotStyleVar_DigitalBitHeight")              = ImPlotStyleVar_::ImPlotStyleVar_DigitalBitHeight;
-    e.value("ImPlotStyleVar_DigitalBitGap",                 ImPlotStyleVar_DigitalBitGap);                 m.attr("ImPlotStyleVar_DigitalBitGap")                 = ImPlotStyleVar_::ImPlotStyleVar_DigitalBitGap;
+    e.value("ImPlotStyleVar_PlotDefaultSize",               ImPlotStyleVar_PlotDefaultSize);               m.attr("ImPlotStyleVar_PlotDefaultSize")               = ImPlotStyleVar_::ImPlotStyleVar_PlotDefaultSize;
+    e.value("ImPlotStyleVar_PlotMinSize",                   ImPlotStyleVar_PlotMinSize);                   m.attr("ImPlotStyleVar_PlotMinSize")                   = ImPlotStyleVar_::ImPlotStyleVar_PlotMinSize;
     e.value("ImPlotStyleVar_PlotBorderSize",                ImPlotStyleVar_PlotBorderSize);                m.attr("ImPlotStyleVar_PlotBorderSize")                = ImPlotStyleVar_::ImPlotStyleVar_PlotBorderSize;
     e.value("ImPlotStyleVar_MinorAlpha",                    ImPlotStyleVar_MinorAlpha);                    m.attr("ImPlotStyleVar_MinorAlpha")                    = ImPlotStyleVar_::ImPlotStyleVar_MinorAlpha;
     e.value("ImPlotStyleVar_MajorTickLen",                  ImPlotStyleVar_MajorTickLen);                  m.attr("ImPlotStyleVar_MajorTickLen")                  = ImPlotStyleVar_::ImPlotStyleVar_MajorTickLen;
@@ -311,8 +339,8 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImPlotStyleVar_MousePosPadding",               ImPlotStyleVar_MousePosPadding);               m.attr("ImPlotStyleVar_MousePosPadding")               = ImPlotStyleVar_::ImPlotStyleVar_MousePosPadding;
     e.value("ImPlotStyleVar_AnnotationPadding",             ImPlotStyleVar_AnnotationPadding);             m.attr("ImPlotStyleVar_AnnotationPadding")             = ImPlotStyleVar_::ImPlotStyleVar_AnnotationPadding;
     e.value("ImPlotStyleVar_FitPadding",                    ImPlotStyleVar_FitPadding);                    m.attr("ImPlotStyleVar_FitPadding")                    = ImPlotStyleVar_::ImPlotStyleVar_FitPadding;
-    e.value("ImPlotStyleVar_PlotDefaultSize",               ImPlotStyleVar_PlotDefaultSize);               m.attr("ImPlotStyleVar_PlotDefaultSize")               = ImPlotStyleVar_::ImPlotStyleVar_PlotDefaultSize;
-    e.value("ImPlotStyleVar_PlotMinSize",                   ImPlotStyleVar_PlotMinSize);                   m.attr("ImPlotStyleVar_PlotMinSize")                   = ImPlotStyleVar_::ImPlotStyleVar_PlotMinSize;
+    e.value("ImPlotStyleVar_DigitalPadding",                ImPlotStyleVar_DigitalPadding);                m.attr("ImPlotStyleVar_DigitalPadding")                = ImPlotStyleVar_::ImPlotStyleVar_DigitalPadding;
+    e.value("ImPlotStyleVar_DigitalSpacing",                ImPlotStyleVar_DigitalSpacing);                m.attr("ImPlotStyleVar_DigitalSpacing")                = ImPlotStyleVar_::ImPlotStyleVar_DigitalSpacing;
     e.value("ImPlotStyleVar_COUNT",                         ImPlotStyleVar_COUNT);                         m.attr("ImPlotStyleVar_COUNT")                         = ImPlotStyleVar_::ImPlotStyleVar_COUNT;
   ;
   }
@@ -329,6 +357,7 @@ void bind_implot_enums(nb::module_& m) {
   { // ImPlotMarker_
   auto e = nb::enum_<ImPlotMarker_>(m, "ImPlotMarker_", nb::is_arithmetic(), nb::is_flag());
     e.value("ImPlotMarker_None",                            ImPlotMarker_None);                            m.attr("ImPlotMarker_None")                            = ImPlotMarker_::ImPlotMarker_None;
+    e.value("ImPlotMarker_Auto",                            ImPlotMarker_Auto);                            m.attr("ImPlotMarker_Auto")                            = ImPlotMarker_::ImPlotMarker_Auto;
     e.value("ImPlotMarker_Circle",                          ImPlotMarker_Circle);                          m.attr("ImPlotMarker_Circle")                          = ImPlotMarker_::ImPlotMarker_Circle;
     e.value("ImPlotMarker_Square",                          ImPlotMarker_Square);                          m.attr("ImPlotMarker_Square")                          = ImPlotMarker_::ImPlotMarker_Square;
     e.value("ImPlotMarker_Diamond",                         ImPlotMarker_Diamond);                         m.attr("ImPlotMarker_Diamond")                         = ImPlotMarker_::ImPlotMarker_Diamond;
@@ -339,6 +368,8 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImPlotMarker_Cross",                           ImPlotMarker_Cross);                           m.attr("ImPlotMarker_Cross")                           = ImPlotMarker_::ImPlotMarker_Cross;
     e.value("ImPlotMarker_Plus",                            ImPlotMarker_Plus);                            m.attr("ImPlotMarker_Plus")                            = ImPlotMarker_::ImPlotMarker_Plus;
     e.value("ImPlotMarker_Asterisk",                        ImPlotMarker_Asterisk);                        m.attr("ImPlotMarker_Asterisk")                        = ImPlotMarker_::ImPlotMarker_Asterisk;
+    e.value("ImPlotMarker_Vertical",                        ImPlotMarker_Vertical);                        m.attr("ImPlotMarker_Vertical")                        = ImPlotMarker_::ImPlotMarker_Vertical;
+    e.value("ImPlotMarker_Horizontal",                      ImPlotMarker_Horizontal);                      m.attr("ImPlotMarker_Horizontal")                      = ImPlotMarker_::ImPlotMarker_Horizontal;
     e.value("ImPlotMarker_COUNT",                           ImPlotMarker_COUNT);                           m.attr("ImPlotMarker_COUNT")                           = ImPlotMarker_::ImPlotMarker_COUNT;
   ;
   }
@@ -384,13 +415,6 @@ void bind_implot_enums(nb::module_& m) {
     e.value("ImPlotBin_Sturges",                            ImPlotBin_Sturges);                            m.attr("ImPlotBin_Sturges")                            = ImPlotBin_::ImPlotBin_Sturges;
     e.value("ImPlotBin_Rice",                               ImPlotBin_Rice);                               m.attr("ImPlotBin_Rice")                               = ImPlotBin_::ImPlotBin_Rice;
     e.value("ImPlotBin_Scott",                              ImPlotBin_Scott);                              m.attr("ImPlotBin_Scott")                              = ImPlotBin_::ImPlotBin_Scott;
-  ;
-  }
-
-  { // ImPlotFlagsObsolete_
-  auto e = nb::enum_<ImPlotFlagsObsolete_>(m, "ImPlotFlagsObsolete_", nb::is_arithmetic(), nb::is_flag());
-    e.value("ImPlotFlags_YAxis2",                           ImPlotFlags_YAxis2);                           m.attr("ImPlotFlags_YAxis2")                           = ImPlotFlagsObsolete_::ImPlotFlags_YAxis2;
-    e.value("ImPlotFlags_YAxis3",                           ImPlotFlags_YAxis3);                           m.attr("ImPlotFlags_YAxis3")                           = ImPlotFlagsObsolete_::ImPlotFlags_YAxis3;
   ;
   }
 

@@ -1,6 +1,6 @@
 // AUTO-GENERATED FILE - DO NOT EDIT
-// Generated: 2026-02-01 17:13:16
-// imgui version: 1.92.6 WIP
+// Generated: 2026-12-20 16:18:47
+// imgui version: 1.93.1
 // Generator: python3 scripts/generate_imgui_enums.py
 
 #include "imgui.h"
@@ -68,6 +68,10 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiItemFlags_AutoClosePopups",               ImGuiItemFlags_AutoClosePopups);               m.attr("ImGuiItemFlags_AutoClosePopups")               = ImGuiItemFlags_::ImGuiItemFlags_AutoClosePopups;
     e.value("ImGuiItemFlags_AllowDuplicateId",              ImGuiItemFlags_AllowDuplicateId);              m.attr("ImGuiItemFlags_AllowDuplicateId")              = ImGuiItemFlags_::ImGuiItemFlags_AllowDuplicateId;
     e.value("ImGuiItemFlags_Disabled",                      ImGuiItemFlags_Disabled);                      m.attr("ImGuiItemFlags_Disabled")                      = ImGuiItemFlags_::ImGuiItemFlags_Disabled;
+    e.value("ImGuiItemFlags_LiveEditOnInputText",           ImGuiItemFlags_LiveEditOnInputText);           m.attr("ImGuiItemFlags_LiveEditOnInputText")           = ImGuiItemFlags_::ImGuiItemFlags_LiveEditOnInputText;
+    e.value("ImGuiItemFlags_LiveEditOnInputScalar",         ImGuiItemFlags_LiveEditOnInputScalar);         m.attr("ImGuiItemFlags_LiveEditOnInputScalar")         = ImGuiItemFlags_::ImGuiItemFlags_LiveEditOnInputScalar;
+    e.value("ImGuiItemFlags_LiveEditOnInput",               ImGuiItemFlags_LiveEditOnInput);               m.attr("ImGuiItemFlags_LiveEditOnInput")               = ImGuiItemFlags_::ImGuiItemFlags_LiveEditOnInput;
+    e.value("ImGuiItemFlags_MixedValue",                    ImGuiItemFlags_MixedValue);                    m.attr("ImGuiItemFlags_MixedValue")                    = ImGuiItemFlags_::ImGuiItemFlags_MixedValue;
   ;
   }
 
@@ -127,7 +131,6 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiTreeNodeFlags_DrawLinesFull",             ImGuiTreeNodeFlags_DrawLinesFull);             m.attr("ImGuiTreeNodeFlags_DrawLinesFull")             = ImGuiTreeNodeFlags_::ImGuiTreeNodeFlags_DrawLinesFull;
     e.value("ImGuiTreeNodeFlags_DrawLinesToNodes",          ImGuiTreeNodeFlags_DrawLinesToNodes);          m.attr("ImGuiTreeNodeFlags_DrawLinesToNodes")          = ImGuiTreeNodeFlags_::ImGuiTreeNodeFlags_DrawLinesToNodes;
     e.value("ImGuiTreeNodeFlags_NavLeftJumpsBackHere",      ImGuiTreeNodeFlags_NavLeftJumpsBackHere);      m.attr("ImGuiTreeNodeFlags_NavLeftJumpsBackHere")      = ImGuiTreeNodeFlags_::ImGuiTreeNodeFlags_NavLeftJumpsBackHere;
-    e.value("ImGuiTreeNodeFlags_SpanTextWidth",             ImGuiTreeNodeFlags_SpanTextWidth);             m.attr("ImGuiTreeNodeFlags_SpanTextWidth")             = ImGuiTreeNodeFlags_::ImGuiTreeNodeFlags_SpanTextWidth;
   ;
   }
 
@@ -137,14 +140,15 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiPopupFlags_MouseButtonLeft",              ImGuiPopupFlags_MouseButtonLeft);              m.attr("ImGuiPopupFlags_MouseButtonLeft")              = ImGuiPopupFlags_::ImGuiPopupFlags_MouseButtonLeft;
     e.value("ImGuiPopupFlags_MouseButtonRight",             ImGuiPopupFlags_MouseButtonRight);             m.attr("ImGuiPopupFlags_MouseButtonRight")             = ImGuiPopupFlags_::ImGuiPopupFlags_MouseButtonRight;
     e.value("ImGuiPopupFlags_MouseButtonMiddle",            ImGuiPopupFlags_MouseButtonMiddle);            m.attr("ImGuiPopupFlags_MouseButtonMiddle")            = ImGuiPopupFlags_::ImGuiPopupFlags_MouseButtonMiddle;
-    e.value("ImGuiPopupFlags_MouseButtonMask_",             ImGuiPopupFlags_MouseButtonMask_);             m.attr("ImGuiPopupFlags_MouseButtonMask_")             = ImGuiPopupFlags_::ImGuiPopupFlags_MouseButtonMask_;
-    e.value("ImGuiPopupFlags_MouseButtonDefault_",          ImGuiPopupFlags_MouseButtonDefault_);          m.attr("ImGuiPopupFlags_MouseButtonDefault_")          = ImGuiPopupFlags_::ImGuiPopupFlags_MouseButtonDefault_;
     e.value("ImGuiPopupFlags_NoReopen",                     ImGuiPopupFlags_NoReopen);                     m.attr("ImGuiPopupFlags_NoReopen")                     = ImGuiPopupFlags_::ImGuiPopupFlags_NoReopen;
     e.value("ImGuiPopupFlags_NoOpenOverExistingPopup",      ImGuiPopupFlags_NoOpenOverExistingPopup);      m.attr("ImGuiPopupFlags_NoOpenOverExistingPopup")      = ImGuiPopupFlags_::ImGuiPopupFlags_NoOpenOverExistingPopup;
     e.value("ImGuiPopupFlags_NoOpenOverItems",              ImGuiPopupFlags_NoOpenOverItems);              m.attr("ImGuiPopupFlags_NoOpenOverItems")              = ImGuiPopupFlags_::ImGuiPopupFlags_NoOpenOverItems;
     e.value("ImGuiPopupFlags_AnyPopupId",                   ImGuiPopupFlags_AnyPopupId);                   m.attr("ImGuiPopupFlags_AnyPopupId")                   = ImGuiPopupFlags_::ImGuiPopupFlags_AnyPopupId;
     e.value("ImGuiPopupFlags_AnyPopupLevel",                ImGuiPopupFlags_AnyPopupLevel);                m.attr("ImGuiPopupFlags_AnyPopupLevel")                = ImGuiPopupFlags_::ImGuiPopupFlags_AnyPopupLevel;
     e.value("ImGuiPopupFlags_AnyPopup",                     ImGuiPopupFlags_AnyPopup);                     m.attr("ImGuiPopupFlags_AnyPopup")                     = ImGuiPopupFlags_::ImGuiPopupFlags_AnyPopup;
+    e.value("ImGuiPopupFlags_MouseButtonShift_",            ImGuiPopupFlags_MouseButtonShift_);            m.attr("ImGuiPopupFlags_MouseButtonShift_")            = ImGuiPopupFlags_::ImGuiPopupFlags_MouseButtonShift_;
+    e.value("ImGuiPopupFlags_MouseButtonMask_",             ImGuiPopupFlags_MouseButtonMask_);             m.attr("ImGuiPopupFlags_MouseButtonMask_")             = ImGuiPopupFlags_::ImGuiPopupFlags_MouseButtonMask_;
+    e.value("ImGuiPopupFlags_InvalidMask_",                 ImGuiPopupFlags_InvalidMask_);                 m.attr("ImGuiPopupFlags_InvalidMask_")                 = ImGuiPopupFlags_::ImGuiPopupFlags_InvalidMask_;
   ;
   }
 
@@ -158,7 +162,6 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiSelectableFlags_AllowOverlap",            ImGuiSelectableFlags_AllowOverlap);            m.attr("ImGuiSelectableFlags_AllowOverlap")            = ImGuiSelectableFlags_::ImGuiSelectableFlags_AllowOverlap;
     e.value("ImGuiSelectableFlags_Highlight",               ImGuiSelectableFlags_Highlight);               m.attr("ImGuiSelectableFlags_Highlight")               = ImGuiSelectableFlags_::ImGuiSelectableFlags_Highlight;
     e.value("ImGuiSelectableFlags_SelectOnNav",             ImGuiSelectableFlags_SelectOnNav);             m.attr("ImGuiSelectableFlags_SelectOnNav")             = ImGuiSelectableFlags_::ImGuiSelectableFlags_SelectOnNav;
-    e.value("ImGuiSelectableFlags_DontClosePopups",         ImGuiSelectableFlags_DontClosePopups);         m.attr("ImGuiSelectableFlags_DontClosePopups")         = ImGuiSelectableFlags_::ImGuiSelectableFlags_DontClosePopups;
   ;
   }
 
@@ -263,7 +266,6 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiDragDropFlags_AcceptNoPreviewTooltip",    ImGuiDragDropFlags_AcceptNoPreviewTooltip);    m.attr("ImGuiDragDropFlags_AcceptNoPreviewTooltip")    = ImGuiDragDropFlags_::ImGuiDragDropFlags_AcceptNoPreviewTooltip;
     e.value("ImGuiDragDropFlags_AcceptDrawAsHovered",       ImGuiDragDropFlags_AcceptDrawAsHovered);       m.attr("ImGuiDragDropFlags_AcceptDrawAsHovered")       = ImGuiDragDropFlags_::ImGuiDragDropFlags_AcceptDrawAsHovered;
     e.value("ImGuiDragDropFlags_AcceptPeekOnly",            ImGuiDragDropFlags_AcceptPeekOnly);            m.attr("ImGuiDragDropFlags_AcceptPeekOnly")            = ImGuiDragDropFlags_::ImGuiDragDropFlags_AcceptPeekOnly;
-    e.value("ImGuiDragDropFlags_SourceAutoExpirePayload",   ImGuiDragDropFlags_SourceAutoExpirePayload);   m.attr("ImGuiDragDropFlags_SourceAutoExpirePayload")   = ImGuiDragDropFlags_::ImGuiDragDropFlags_SourceAutoExpirePayload;
   ;
   }
 
@@ -472,7 +474,6 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiMod_Super",                               ImGuiMod_Super);                               m.attr("ImGuiMod_Super")                               = ImGuiKey::ImGuiMod_Super;
     e.value("ImGuiMod_Mask_",                               ImGuiMod_Mask_);                               m.attr("ImGuiMod_Mask_")                               = ImGuiKey::ImGuiMod_Mask_;
     e.value("ImGuiKey_COUNT",                               ImGuiKey_COUNT);                               m.attr("ImGuiKey_COUNT")                               = ImGuiKey::ImGuiKey_COUNT;
-    e.value("ImGuiMod_Shortcut",                            ImGuiMod_Shortcut);                            m.attr("ImGuiMod_Shortcut")                            = ImGuiKey::ImGuiMod_Shortcut;
   ;
   }
 
@@ -539,6 +540,7 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiCol_ScrollbarGrabHovered",                ImGuiCol_ScrollbarGrabHovered);                m.attr("ImGuiCol_ScrollbarGrabHovered")                = ImGuiCol_::ImGuiCol_ScrollbarGrabHovered;
     e.value("ImGuiCol_ScrollbarGrabActive",                 ImGuiCol_ScrollbarGrabActive);                 m.attr("ImGuiCol_ScrollbarGrabActive")                 = ImGuiCol_::ImGuiCol_ScrollbarGrabActive;
     e.value("ImGuiCol_CheckMark",                           ImGuiCol_CheckMark);                           m.attr("ImGuiCol_CheckMark")                           = ImGuiCol_::ImGuiCol_CheckMark;
+    e.value("ImGuiCol_CheckboxSelectedBg",                  ImGuiCol_CheckboxSelectedBg);                  m.attr("ImGuiCol_CheckboxSelectedBg")                  = ImGuiCol_::ImGuiCol_CheckboxSelectedBg;
     e.value("ImGuiCol_SliderGrab",                          ImGuiCol_SliderGrab);                          m.attr("ImGuiCol_SliderGrab")                          = ImGuiCol_::ImGuiCol_SliderGrab;
     e.value("ImGuiCol_SliderGrabActive",                    ImGuiCol_SliderGrabActive);                    m.attr("ImGuiCol_SliderGrabActive")                    = ImGuiCol_::ImGuiCol_SliderGrabActive;
     e.value("ImGuiCol_Button",                              ImGuiCol_Button);                              m.attr("ImGuiCol_Button")                              = ImGuiCol_::ImGuiCol_Button;
@@ -581,9 +583,6 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiCol_NavWindowingDimBg",                   ImGuiCol_NavWindowingDimBg);                   m.attr("ImGuiCol_NavWindowingDimBg")                   = ImGuiCol_::ImGuiCol_NavWindowingDimBg;
     e.value("ImGuiCol_ModalWindowDimBg",                    ImGuiCol_ModalWindowDimBg);                    m.attr("ImGuiCol_ModalWindowDimBg")                    = ImGuiCol_::ImGuiCol_ModalWindowDimBg;
     e.value("ImGuiCol_COUNT",                               ImGuiCol_COUNT);                               m.attr("ImGuiCol_COUNT")                               = ImGuiCol_::ImGuiCol_COUNT;
-    e.value("ImGuiCol_TabActive",                           ImGuiCol_TabActive);                           m.attr("ImGuiCol_TabActive")                           = ImGuiCol_::ImGuiCol_TabActive;
-    e.value("ImGuiCol_TabUnfocused",                        ImGuiCol_TabUnfocused);                        m.attr("ImGuiCol_TabUnfocused")                        = ImGuiCol_::ImGuiCol_TabUnfocused;
-    e.value("ImGuiCol_TabUnfocusedActive",                  ImGuiCol_TabUnfocusedActive);                  m.attr("ImGuiCol_TabUnfocusedActive")                  = ImGuiCol_::ImGuiCol_TabUnfocusedActive;
     e.value("ImGuiCol_NavHighlight",                        ImGuiCol_NavHighlight);                        m.attr("ImGuiCol_NavHighlight")                        = ImGuiCol_::ImGuiCol_NavHighlight;
   ;
   }
@@ -613,6 +612,7 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiStyleVar_ScrollbarPadding",               ImGuiStyleVar_ScrollbarPadding);               m.attr("ImGuiStyleVar_ScrollbarPadding")               = ImGuiStyleVar_::ImGuiStyleVar_ScrollbarPadding;
     e.value("ImGuiStyleVar_GrabMinSize",                    ImGuiStyleVar_GrabMinSize);                    m.attr("ImGuiStyleVar_GrabMinSize")                    = ImGuiStyleVar_::ImGuiStyleVar_GrabMinSize;
     e.value("ImGuiStyleVar_GrabRounding",                   ImGuiStyleVar_GrabRounding);                   m.attr("ImGuiStyleVar_GrabRounding")                   = ImGuiStyleVar_::ImGuiStyleVar_GrabRounding;
+    e.value("ImGuiStyleVar_ImageRounding",                  ImGuiStyleVar_ImageRounding);                  m.attr("ImGuiStyleVar_ImageRounding")                  = ImGuiStyleVar_::ImGuiStyleVar_ImageRounding;
     e.value("ImGuiStyleVar_ImageBorderSize",                ImGuiStyleVar_ImageBorderSize);                m.attr("ImGuiStyleVar_ImageBorderSize")                = ImGuiStyleVar_::ImGuiStyleVar_ImageBorderSize;
     e.value("ImGuiStyleVar_TabRounding",                    ImGuiStyleVar_TabRounding);                    m.attr("ImGuiStyleVar_TabRounding")                    = ImGuiStyleVar_::ImGuiStyleVar_TabRounding;
     e.value("ImGuiStyleVar_TabBorderSize",                  ImGuiStyleVar_TabBorderSize);                  m.attr("ImGuiStyleVar_TabBorderSize")                  = ImGuiStyleVar_::ImGuiStyleVar_TabBorderSize;
@@ -624,8 +624,12 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiStyleVar_TableAngledHeadersTextAlign",    ImGuiStyleVar_TableAngledHeadersTextAlign);    m.attr("ImGuiStyleVar_TableAngledHeadersTextAlign")    = ImGuiStyleVar_::ImGuiStyleVar_TableAngledHeadersTextAlign;
     e.value("ImGuiStyleVar_TreeLinesSize",                  ImGuiStyleVar_TreeLinesSize);                  m.attr("ImGuiStyleVar_TreeLinesSize")                  = ImGuiStyleVar_::ImGuiStyleVar_TreeLinesSize;
     e.value("ImGuiStyleVar_TreeLinesRounding",              ImGuiStyleVar_TreeLinesRounding);              m.attr("ImGuiStyleVar_TreeLinesRounding")              = ImGuiStyleVar_::ImGuiStyleVar_TreeLinesRounding;
+    e.value("ImGuiStyleVar_MenuItemRounding",               ImGuiStyleVar_MenuItemRounding);               m.attr("ImGuiStyleVar_MenuItemRounding")               = ImGuiStyleVar_::ImGuiStyleVar_MenuItemRounding;
+    e.value("ImGuiStyleVar_SelectableRounding",             ImGuiStyleVar_SelectableRounding);             m.attr("ImGuiStyleVar_SelectableRounding")             = ImGuiStyleVar_::ImGuiStyleVar_SelectableRounding;
+    e.value("ImGuiStyleVar_DragDropTargetRounding",         ImGuiStyleVar_DragDropTargetRounding);         m.attr("ImGuiStyleVar_DragDropTargetRounding")         = ImGuiStyleVar_::ImGuiStyleVar_DragDropTargetRounding;
     e.value("ImGuiStyleVar_ButtonTextAlign",                ImGuiStyleVar_ButtonTextAlign);                m.attr("ImGuiStyleVar_ButtonTextAlign")                = ImGuiStyleVar_::ImGuiStyleVar_ButtonTextAlign;
     e.value("ImGuiStyleVar_SelectableTextAlign",            ImGuiStyleVar_SelectableTextAlign);            m.attr("ImGuiStyleVar_SelectableTextAlign")            = ImGuiStyleVar_::ImGuiStyleVar_SelectableTextAlign;
+    e.value("ImGuiStyleVar_SeparatorSize",                  ImGuiStyleVar_SeparatorSize);                  m.attr("ImGuiStyleVar_SeparatorSize")                  = ImGuiStyleVar_::ImGuiStyleVar_SeparatorSize;
     e.value("ImGuiStyleVar_SeparatorTextBorderSize",        ImGuiStyleVar_SeparatorTextBorderSize);        m.attr("ImGuiStyleVar_SeparatorTextBorderSize")        = ImGuiStyleVar_::ImGuiStyleVar_SeparatorTextBorderSize;
     e.value("ImGuiStyleVar_SeparatorTextAlign",             ImGuiStyleVar_SeparatorTextAlign);             m.attr("ImGuiStyleVar_SeparatorTextAlign")             = ImGuiStyleVar_::ImGuiStyleVar_SeparatorTextAlign;
     e.value("ImGuiStyleVar_SeparatorTextPadding",           ImGuiStyleVar_SeparatorTextPadding);           m.attr("ImGuiStyleVar_SeparatorTextPadding")           = ImGuiStyleVar_::ImGuiStyleVar_SeparatorTextPadding;
@@ -641,6 +645,7 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiButtonFlags_MouseButtonMiddle",           ImGuiButtonFlags_MouseButtonMiddle);           m.attr("ImGuiButtonFlags_MouseButtonMiddle")           = ImGuiButtonFlags_::ImGuiButtonFlags_MouseButtonMiddle;
     e.value("ImGuiButtonFlags_MouseButtonMask_",            ImGuiButtonFlags_MouseButtonMask_);            m.attr("ImGuiButtonFlags_MouseButtonMask_")            = ImGuiButtonFlags_::ImGuiButtonFlags_MouseButtonMask_;
     e.value("ImGuiButtonFlags_EnableNav",                   ImGuiButtonFlags_EnableNav);                   m.attr("ImGuiButtonFlags_EnableNav")                   = ImGuiButtonFlags_::ImGuiButtonFlags_EnableNav;
+    e.value("ImGuiButtonFlags_AllowOverlap",                ImGuiButtonFlags_AllowOverlap);                m.attr("ImGuiButtonFlags_AllowOverlap")                = ImGuiButtonFlags_::ImGuiButtonFlags_AllowOverlap;
   ;
   }
 
@@ -670,6 +675,7 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiColorEditFlags_Float",                    ImGuiColorEditFlags_Float);                    m.attr("ImGuiColorEditFlags_Float")                    = ImGuiColorEditFlags_::ImGuiColorEditFlags_Float;
     e.value("ImGuiColorEditFlags_PickerHueBar",             ImGuiColorEditFlags_PickerHueBar);             m.attr("ImGuiColorEditFlags_PickerHueBar")             = ImGuiColorEditFlags_::ImGuiColorEditFlags_PickerHueBar;
     e.value("ImGuiColorEditFlags_PickerHueWheel",           ImGuiColorEditFlags_PickerHueWheel);           m.attr("ImGuiColorEditFlags_PickerHueWheel")           = ImGuiColorEditFlags_::ImGuiColorEditFlags_PickerHueWheel;
+    e.value("ImGuiColorEditFlags_PickerNoRotate",           ImGuiColorEditFlags_PickerNoRotate);           m.attr("ImGuiColorEditFlags_PickerNoRotate")           = ImGuiColorEditFlags_::ImGuiColorEditFlags_PickerNoRotate;
     e.value("ImGuiColorEditFlags_InputRGB",                 ImGuiColorEditFlags_InputRGB);                 m.attr("ImGuiColorEditFlags_InputRGB")                 = ImGuiColorEditFlags_::ImGuiColorEditFlags_InputRGB;
     e.value("ImGuiColorEditFlags_InputHSV",                 ImGuiColorEditFlags_InputHSV);                 m.attr("ImGuiColorEditFlags_InputHSV")                 = ImGuiColorEditFlags_::ImGuiColorEditFlags_InputHSV;
     e.value("ImGuiColorEditFlags_DefaultOptions_",          ImGuiColorEditFlags_DefaultOptions_);          m.attr("ImGuiColorEditFlags_DefaultOptions_")          = ImGuiColorEditFlags_::ImGuiColorEditFlags_DefaultOptions_;
@@ -858,10 +864,14 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiMultiSelectFlags_ClearOnClickVoid",       ImGuiMultiSelectFlags_ClearOnClickVoid);       m.attr("ImGuiMultiSelectFlags_ClearOnClickVoid")       = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_ClearOnClickVoid;
     e.value("ImGuiMultiSelectFlags_ScopeWindow",            ImGuiMultiSelectFlags_ScopeWindow);            m.attr("ImGuiMultiSelectFlags_ScopeWindow")            = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_ScopeWindow;
     e.value("ImGuiMultiSelectFlags_ScopeRect",              ImGuiMultiSelectFlags_ScopeRect);              m.attr("ImGuiMultiSelectFlags_ScopeRect")              = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_ScopeRect;
-    e.value("ImGuiMultiSelectFlags_SelectOnClick",          ImGuiMultiSelectFlags_SelectOnClick);          m.attr("ImGuiMultiSelectFlags_SelectOnClick")          = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_SelectOnClick;
+    e.value("ImGuiMultiSelectFlags_SelectOnAuto",           ImGuiMultiSelectFlags_SelectOnAuto);           m.attr("ImGuiMultiSelectFlags_SelectOnAuto")           = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_SelectOnAuto;
+    e.value("ImGuiMultiSelectFlags_SelectOnClickAlways",    ImGuiMultiSelectFlags_SelectOnClickAlways);    m.attr("ImGuiMultiSelectFlags_SelectOnClickAlways")    = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_SelectOnClickAlways;
     e.value("ImGuiMultiSelectFlags_SelectOnClickRelease",   ImGuiMultiSelectFlags_SelectOnClickRelease);   m.attr("ImGuiMultiSelectFlags_SelectOnClickRelease")   = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_SelectOnClickRelease;
     e.value("ImGuiMultiSelectFlags_NavWrapX",               ImGuiMultiSelectFlags_NavWrapX);               m.attr("ImGuiMultiSelectFlags_NavWrapX")               = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_NavWrapX;
     e.value("ImGuiMultiSelectFlags_NoSelectOnRightClick",   ImGuiMultiSelectFlags_NoSelectOnRightClick);   m.attr("ImGuiMultiSelectFlags_NoSelectOnRightClick")   = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_NoSelectOnRightClick;
+    e.value("ImGuiMultiSelectFlags_SelectOnMask_",          ImGuiMultiSelectFlags_SelectOnMask_);          m.attr("ImGuiMultiSelectFlags_SelectOnMask_")          = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_SelectOnMask_;
+    e.value("ImGuiMultiSelectFlags_CheckboxMode_",          ImGuiMultiSelectFlags_CheckboxMode_);          m.attr("ImGuiMultiSelectFlags_CheckboxMode_")          = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_CheckboxMode_;
+    e.value("ImGuiMultiSelectFlags_SelectOnClick",          ImGuiMultiSelectFlags_SelectOnClick);          m.attr("ImGuiMultiSelectFlags_SelectOnClick")          = ImGuiMultiSelectFlags_::ImGuiMultiSelectFlags_SelectOnClick;
   ;
   }
 
@@ -876,29 +886,47 @@ void bind_imgui_enums(nb::module_& m) {
   { // ImDrawFlags_
   auto e = nb::enum_<ImDrawFlags_>(m, "ImDrawFlags_", nb::is_arithmetic(), nb::is_flag());
     e.value("ImDrawFlags_None",                             ImDrawFlags_None);                             m.attr("ImDrawFlags_None")                             = ImDrawFlags_::ImDrawFlags_None;
+    e.value("ImDrawFlags_RoundTopLeft",                     ImDrawFlags_RoundTopLeft);                     m.attr("ImDrawFlags_RoundTopLeft")                     = ImDrawFlags_::ImDrawFlags_RoundTopLeft;
+    e.value("ImDrawFlags_RoundTopRight",                    ImDrawFlags_RoundTopRight);                    m.attr("ImDrawFlags_RoundTopRight")                    = ImDrawFlags_::ImDrawFlags_RoundTopRight;
+    e.value("ImDrawFlags_RoundBottomLeft",                  ImDrawFlags_RoundBottomLeft);                  m.attr("ImDrawFlags_RoundBottomLeft")                  = ImDrawFlags_::ImDrawFlags_RoundBottomLeft;
+    e.value("ImDrawFlags_RoundBottomRight",                 ImDrawFlags_RoundBottomRight);                 m.attr("ImDrawFlags_RoundBottomRight")                 = ImDrawFlags_::ImDrawFlags_RoundBottomRight;
+    e.value("ImDrawFlags_RoundNone",                        ImDrawFlags_RoundNone);                        m.attr("ImDrawFlags_RoundNone")                        = ImDrawFlags_::ImDrawFlags_RoundNone;
+    e.value("ImDrawFlags_RoundAll",                         ImDrawFlags_RoundAll);                         m.attr("ImDrawFlags_RoundAll")                         = ImDrawFlags_::ImDrawFlags_RoundAll;
+    e.value("ImDrawFlags_RoundTop",                         ImDrawFlags_RoundTop);                         m.attr("ImDrawFlags_RoundTop")                         = ImDrawFlags_::ImDrawFlags_RoundTop;
+    e.value("ImDrawFlags_RoundBottom",                      ImDrawFlags_RoundBottom);                      m.attr("ImDrawFlags_RoundBottom")                      = ImDrawFlags_::ImDrawFlags_RoundBottom;
+    e.value("ImDrawFlags_RoundLeft",                        ImDrawFlags_RoundLeft);                        m.attr("ImDrawFlags_RoundLeft")                        = ImDrawFlags_::ImDrawFlags_RoundLeft;
+    e.value("ImDrawFlags_RoundRight",                       ImDrawFlags_RoundRight);                       m.attr("ImDrawFlags_RoundRight")                       = ImDrawFlags_::ImDrawFlags_RoundRight;
     e.value("ImDrawFlags_Closed",                           ImDrawFlags_Closed);                           m.attr("ImDrawFlags_Closed")                           = ImDrawFlags_::ImDrawFlags_Closed;
+    e.value("ImDrawFlags_JoinMiter",                        ImDrawFlags_JoinMiter);                        m.attr("ImDrawFlags_JoinMiter")                        = ImDrawFlags_::ImDrawFlags_JoinMiter;
+    e.value("ImDrawFlags_CapSquare",                        ImDrawFlags_CapSquare);                        m.attr("ImDrawFlags_CapSquare")                        = ImDrawFlags_::ImDrawFlags_CapSquare;
+    e.value("ImDrawFlags_AAFill",                           ImDrawFlags_AAFill);                           m.attr("ImDrawFlags_AAFill")                           = ImDrawFlags_::ImDrawFlags_AAFill;
+    e.value("ImDrawFlags_AALines",                          ImDrawFlags_AALines);                          m.attr("ImDrawFlags_AALines")                          = ImDrawFlags_::ImDrawFlags_AALines;
+    e.value("ImDrawFlags_AALineEnds",                       ImDrawFlags_AALineEnds);                       m.attr("ImDrawFlags_AALineEnds")                       = ImDrawFlags_::ImDrawFlags_AALineEnds;
+    e.value("ImDrawFlags_StrokeInside",                     ImDrawFlags_StrokeInside);                     m.attr("ImDrawFlags_StrokeInside")                     = ImDrawFlags_::ImDrawFlags_StrokeInside;
+    e.value("ImDrawFlags_StrokeCenter",                     ImDrawFlags_StrokeCenter);                     m.attr("ImDrawFlags_StrokeCenter")                     = ImDrawFlags_::ImDrawFlags_StrokeCenter;
+    e.value("ImDrawFlags_StrokeCenterBiased",               ImDrawFlags_StrokeCenterBiased);               m.attr("ImDrawFlags_StrokeCenterBiased")               = ImDrawFlags_::ImDrawFlags_StrokeCenterBiased;
+    e.value("ImDrawFlags_StrokeOutside",                    ImDrawFlags_StrokeOutside);                    m.attr("ImDrawFlags_StrokeOutside")                    = ImDrawFlags_::ImDrawFlags_StrokeOutside;
+    e.value("ImDrawFlags_StrokeLegacy",                     ImDrawFlags_StrokeLegacy);                     m.attr("ImDrawFlags_StrokeLegacy")                     = ImDrawFlags_::ImDrawFlags_StrokeLegacy;
+    e.value("ImDrawFlags_TextNoPixelSnap",                  ImDrawFlags_TextNoPixelSnap);                  m.attr("ImDrawFlags_TextNoPixelSnap")                  = ImDrawFlags_::ImDrawFlags_TextNoPixelSnap;
+    e.value("ImDrawFlags_UseTexForRoundCorners",            ImDrawFlags_UseTexForRoundCorners);            m.attr("ImDrawFlags_UseTexForRoundCorners")            = ImDrawFlags_::ImDrawFlags_UseTexForRoundCorners;
+    e.value("ImDrawFlags_UseVtxOffset",                     ImDrawFlags_UseVtxOffset);                     m.attr("ImDrawFlags_UseVtxOffset")                     = ImDrawFlags_::ImDrawFlags_UseVtxOffset;
+    e.value("ImDrawFlags_AllowTexForRoundCorners_",         ImDrawFlags_AllowTexForRoundCorners_);         m.attr("ImDrawFlags_AllowTexForRoundCorners_")         = ImDrawFlags_::ImDrawFlags_AllowTexForRoundCorners_;
+    e.value("ImDrawFlags_RoundMask_",                       ImDrawFlags_RoundMask_);                       m.attr("ImDrawFlags_RoundMask_")                       = ImDrawFlags_::ImDrawFlags_RoundMask_;
+    e.value("ImDrawFlags_AllowInPushScope_",                ImDrawFlags_AllowInPushScope_);                m.attr("ImDrawFlags_AllowInPushScope_")                = ImDrawFlags_::ImDrawFlags_AllowInPushScope_;
+    e.value("ImDrawFlags_AllowInFrameScope_",               ImDrawFlags_AllowInFrameScope_);               m.attr("ImDrawFlags_AllowInFrameScope_")               = ImDrawFlags_::ImDrawFlags_AllowInFrameScope_;
+    e.value("ImDrawFlags_StrokeMask_",                      ImDrawFlags_StrokeMask_);                      m.attr("ImDrawFlags_StrokeMask_")                      = ImDrawFlags_::ImDrawFlags_StrokeMask_;
+    e.value("ImDrawFlags_InvalidMask_",                     ImDrawFlags_InvalidMask_);                     m.attr("ImDrawFlags_InvalidMask_")                     = ImDrawFlags_::ImDrawFlags_InvalidMask_;
     e.value("ImDrawFlags_RoundCornersTopLeft",              ImDrawFlags_RoundCornersTopLeft);              m.attr("ImDrawFlags_RoundCornersTopLeft")              = ImDrawFlags_::ImDrawFlags_RoundCornersTopLeft;
     e.value("ImDrawFlags_RoundCornersTopRight",             ImDrawFlags_RoundCornersTopRight);             m.attr("ImDrawFlags_RoundCornersTopRight")             = ImDrawFlags_::ImDrawFlags_RoundCornersTopRight;
     e.value("ImDrawFlags_RoundCornersBottomLeft",           ImDrawFlags_RoundCornersBottomLeft);           m.attr("ImDrawFlags_RoundCornersBottomLeft")           = ImDrawFlags_::ImDrawFlags_RoundCornersBottomLeft;
     e.value("ImDrawFlags_RoundCornersBottomRight",          ImDrawFlags_RoundCornersBottomRight);          m.attr("ImDrawFlags_RoundCornersBottomRight")          = ImDrawFlags_::ImDrawFlags_RoundCornersBottomRight;
     e.value("ImDrawFlags_RoundCornersNone",                 ImDrawFlags_RoundCornersNone);                 m.attr("ImDrawFlags_RoundCornersNone")                 = ImDrawFlags_::ImDrawFlags_RoundCornersNone;
+    e.value("ImDrawFlags_RoundCornersAll",                  ImDrawFlags_RoundCornersAll);                  m.attr("ImDrawFlags_RoundCornersAll")                  = ImDrawFlags_::ImDrawFlags_RoundCornersAll;
     e.value("ImDrawFlags_RoundCornersTop",                  ImDrawFlags_RoundCornersTop);                  m.attr("ImDrawFlags_RoundCornersTop")                  = ImDrawFlags_::ImDrawFlags_RoundCornersTop;
     e.value("ImDrawFlags_RoundCornersBottom",               ImDrawFlags_RoundCornersBottom);               m.attr("ImDrawFlags_RoundCornersBottom")               = ImDrawFlags_::ImDrawFlags_RoundCornersBottom;
     e.value("ImDrawFlags_RoundCornersLeft",                 ImDrawFlags_RoundCornersLeft);                 m.attr("ImDrawFlags_RoundCornersLeft")                 = ImDrawFlags_::ImDrawFlags_RoundCornersLeft;
     e.value("ImDrawFlags_RoundCornersRight",                ImDrawFlags_RoundCornersRight);                m.attr("ImDrawFlags_RoundCornersRight")                = ImDrawFlags_::ImDrawFlags_RoundCornersRight;
-    e.value("ImDrawFlags_RoundCornersAll",                  ImDrawFlags_RoundCornersAll);                  m.attr("ImDrawFlags_RoundCornersAll")                  = ImDrawFlags_::ImDrawFlags_RoundCornersAll;
-    e.value("ImDrawFlags_RoundCornersDefault_",             ImDrawFlags_RoundCornersDefault_);             m.attr("ImDrawFlags_RoundCornersDefault_")             = ImDrawFlags_::ImDrawFlags_RoundCornersDefault_;
     e.value("ImDrawFlags_RoundCornersMask_",                ImDrawFlags_RoundCornersMask_);                m.attr("ImDrawFlags_RoundCornersMask_")                = ImDrawFlags_::ImDrawFlags_RoundCornersMask_;
-  ;
-  }
-
-  { // ImDrawListFlags_
-  auto e = nb::enum_<ImDrawListFlags_>(m, "ImDrawListFlags_", nb::is_arithmetic(), nb::is_flag());
-    e.value("ImDrawListFlags_None",                         ImDrawListFlags_None);                         m.attr("ImDrawListFlags_None")                         = ImDrawListFlags_::ImDrawListFlags_None;
-    e.value("ImDrawListFlags_AntiAliasedLines",             ImDrawListFlags_AntiAliasedLines);             m.attr("ImDrawListFlags_AntiAliasedLines")             = ImDrawListFlags_::ImDrawListFlags_AntiAliasedLines;
-    e.value("ImDrawListFlags_AntiAliasedLinesUseTex",       ImDrawListFlags_AntiAliasedLinesUseTex);       m.attr("ImDrawListFlags_AntiAliasedLinesUseTex")       = ImDrawListFlags_::ImDrawListFlags_AntiAliasedLinesUseTex;
-    e.value("ImDrawListFlags_AntiAliasedFill",              ImDrawListFlags_AntiAliasedFill);              m.attr("ImDrawListFlags_AntiAliasedFill")              = ImDrawListFlags_::ImDrawListFlags_AntiAliasedFill;
-    e.value("ImDrawListFlags_AllowVtxOffset",               ImDrawListFlags_AllowVtxOffset);               m.attr("ImDrawListFlags_AllowVtxOffset")               = ImDrawListFlags_::ImDrawListFlags_AllowVtxOffset;
   ;
   }
 
@@ -925,6 +953,7 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImFontAtlasFlags_NoPowerOfTwoHeight",          ImFontAtlasFlags_NoPowerOfTwoHeight);          m.attr("ImFontAtlasFlags_NoPowerOfTwoHeight")          = ImFontAtlasFlags_::ImFontAtlasFlags_NoPowerOfTwoHeight;
     e.value("ImFontAtlasFlags_NoMouseCursors",              ImFontAtlasFlags_NoMouseCursors);              m.attr("ImFontAtlasFlags_NoMouseCursors")              = ImFontAtlasFlags_::ImFontAtlasFlags_NoMouseCursors;
     e.value("ImFontAtlasFlags_NoBakedLines",                ImFontAtlasFlags_NoBakedLines);                m.attr("ImFontAtlasFlags_NoBakedLines")                = ImFontAtlasFlags_::ImFontAtlasFlags_NoBakedLines;
+    e.value("ImFontAtlasFlags_NoBakedRoundCorners",         ImFontAtlasFlags_NoBakedRoundCorners);         m.attr("ImFontAtlasFlags_NoBakedRoundCorners")         = ImFontAtlasFlags_::ImFontAtlasFlags_NoBakedRoundCorners;
   ;
   }
 
@@ -934,6 +963,7 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImFontFlags_NoLoadError",                      ImFontFlags_NoLoadError);                      m.attr("ImFontFlags_NoLoadError")                      = ImFontFlags_::ImFontFlags_NoLoadError;
     e.value("ImFontFlags_NoLoadGlyphs",                     ImFontFlags_NoLoadGlyphs);                     m.attr("ImFontFlags_NoLoadGlyphs")                     = ImFontFlags_::ImFontFlags_NoLoadGlyphs;
     e.value("ImFontFlags_LockBakedSizes",                   ImFontFlags_LockBakedSizes);                   m.attr("ImFontFlags_LockBakedSizes")                   = ImFontFlags_::ImFontFlags_LockBakedSizes;
+    e.value("ImFontFlags_ImplicitRefSize",                  ImFontFlags_ImplicitRefSize);                  m.attr("ImFontFlags_ImplicitRefSize")                  = ImFontFlags_::ImFontFlags_ImplicitRefSize;
   ;
   }
 
@@ -943,6 +973,17 @@ void bind_imgui_enums(nb::module_& m) {
     e.value("ImGuiViewportFlags_IsPlatformWindow",          ImGuiViewportFlags_IsPlatformWindow);          m.attr("ImGuiViewportFlags_IsPlatformWindow")          = ImGuiViewportFlags_::ImGuiViewportFlags_IsPlatformWindow;
     e.value("ImGuiViewportFlags_IsPlatformMonitor",         ImGuiViewportFlags_IsPlatformMonitor);         m.attr("ImGuiViewportFlags_IsPlatformMonitor")         = ImGuiViewportFlags_::ImGuiViewportFlags_IsPlatformMonitor;
     e.value("ImGuiViewportFlags_OwnedByApp",                ImGuiViewportFlags_OwnedByApp);                m.attr("ImGuiViewportFlags_OwnedByApp")                = ImGuiViewportFlags_::ImGuiViewportFlags_OwnedByApp;
+  ;
+  }
+
+  { // ImDrawListFlags_
+  auto e = nb::enum_<ImDrawListFlags_>(m, "ImDrawListFlags_", nb::is_arithmetic(), nb::is_flag());
+    e.value("ImDrawListFlags_None",                         ImDrawListFlags_None);                         m.attr("ImDrawListFlags_None")                         = ImDrawListFlags_::ImDrawListFlags_None;
+    e.value("ImDrawListFlags_AntiAliasedFill",              ImDrawListFlags_AntiAliasedFill);              m.attr("ImDrawListFlags_AntiAliasedFill")              = ImDrawListFlags_::ImDrawListFlags_AntiAliasedFill;
+    e.value("ImDrawListFlags_AntiAliasedLines",             ImDrawListFlags_AntiAliasedLines);             m.attr("ImDrawListFlags_AntiAliasedLines")             = ImDrawListFlags_::ImDrawListFlags_AntiAliasedLines;
+    e.value("ImDrawListFlags_AntiAliasedLinesUseTex",       ImDrawListFlags_AntiAliasedLinesUseTex);       m.attr("ImDrawListFlags_AntiAliasedLinesUseTex")       = ImDrawListFlags_::ImDrawListFlags_AntiAliasedLinesUseTex;
+    e.value("ImDrawListFlags_AllowVtxOffset",               ImDrawListFlags_AllowVtxOffset);               m.attr("ImDrawListFlags_AllowVtxOffset")               = ImDrawListFlags_::ImDrawListFlags_AllowVtxOffset;
+    e.value("ImDrawListFlags_TextNoPixelSnap",              ImDrawListFlags_TextNoPixelSnap);              m.attr("ImDrawListFlags_TextNoPixelSnap")              = ImDrawListFlags_::ImDrawListFlags_TextNoPixelSnap;
   ;
   }
 

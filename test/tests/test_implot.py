@@ -15,7 +15,11 @@ class TestImPlotBindings(unittest.TestCase):
             if psimplot.BeginPlot("line plot"):
                 psimplot.PlotLine("line1", np.random.rand(10))
                 psimplot.PlotLine("line2", np.random.rand(10), np.random.rand(10))
-                psimplot.PlotLine("line3", np.random.rand(10), psimplot.ImPlotLineFlags_Shaded)
+                psimplot.PlotLine(
+                    "line3",
+                    np.random.rand(10),
+                    spec=psimplot.ImPlotSpec(Flags=psimplot.ImPlotLineFlags_Shaded),
+                )
                 psimplot.EndPlot()
 
         ps.set_user_callback(imgui_callback)
@@ -29,7 +33,27 @@ class TestImPlotBindings(unittest.TestCase):
             if psimplot.BeginPlot("scatter plot"):
                 psimplot.PlotScatter("scatter1", np.random.rand(10))
                 psimplot.PlotScatter("scatter2", np.random.rand(10), np.random.rand(10))
-                psimplot.PlotScatter("scatter3", np.random.rand(10), psimplot.ImPlotScatterFlags_NoClip)
+                psimplot.PlotScatter(
+                    "scatter3",
+                    np.random.rand(10),
+                    spec=psimplot.ImPlotSpec(Flags=psimplot.ImPlotScatterFlags_NoClip),
+                )
+                psimplot.EndPlot()
+
+        ps.set_user_callback(imgui_callback)
+        ps.show(3)
+        ps.clear_user_callback()
+
+    def test_plot_bubbles_and_polygon(self):
+        def imgui_callback():
+            psim.SetCursorPos((0, 0))
+            psim.Dummy((5, 5))
+            if psimplot.BeginPlot("bubbles and polygon plot"):
+                psimplot.PlotBubbles("bubbles1", np.random.rand(10), np.random.rand(10) * 0.2)
+                psimplot.PlotBubbles("bubbles2", np.random.rand(10), np.random.rand(10), np.random.rand(10) * 0.2)
+                xs = np.array([0.0, 1.0, 1.0, 0.0])
+                ys = np.array([0.0, 0.0, 1.0, 1.0])
+                psimplot.PlotPolygon("poly", xs, ys, spec=psimplot.ImPlotSpec(FillAlpha=0.5))
                 psimplot.EndPlot()
 
         ps.set_user_callback(imgui_callback)
@@ -43,7 +67,11 @@ class TestImPlotBindings(unittest.TestCase):
             if psimplot.BeginPlot("stairs plot"):
                 psimplot.PlotStairs("stairs1", np.random.rand(10))
                 psimplot.PlotStairs("stairs2", np.random.rand(10), np.random.rand(10))
-                psimplot.PlotStairs("stairs3", np.random.rand(10), psimplot.ImPlotStairsFlags_Shaded)
+                psimplot.PlotStairs(
+                    "stairs3",
+                    np.random.rand(10),
+                    spec=psimplot.ImPlotSpec(Flags=psimplot.ImPlotStairsFlags_Shaded),
+                )
                 psimplot.EndPlot()
 
         ps.set_user_callback(imgui_callback)
@@ -126,7 +154,11 @@ class TestImPlotBindings(unittest.TestCase):
             psim.Dummy((5, 5))
             if psimplot.BeginPlot("inf lines plot"):
                 psimplot.PlotInfLines("vlines", np.random.rand(3))
-                psimplot.PlotInfLines("hlines", np.random.rand(3), psimplot.ImPlotInfLinesFlags_Horizontal)
+                psimplot.PlotInfLines(
+                    "hlines",
+                    np.random.rand(3),
+                    spec=psimplot.ImPlotSpec(Flags=psimplot.ImPlotInfLinesFlags_Horizontal),
+                )
                 psimplot.EndPlot()
 
         ps.set_user_callback(imgui_callback)
@@ -295,43 +327,47 @@ class TestImPlotBindings(unittest.TestCase):
         def imgui_callback():
             # Get and modify style
             style = psimplot.GetStyle()
-            style.LineWeight = 2.0
-            style.MarkerSize = 5.0
+            style.PlotBorderSize = 2.0
+            style.DigitalSpacing = 5.0
 
             # Style colors
             psimplot.StyleColorsDark()
 
             # Push/pop style colors
-            psimplot.PushStyleColor(psimplot.ImPlotCol_Line, (1, 0, 0, 1))
+            psimplot.PushStyleColor(psimplot.ImPlotCol_PlotBg, (0.1, 0.1, 0.1, 1))
             psim.SetCursorPos((0, 0))
             psim.Dummy((5, 5))
             if psimplot.BeginPlot("styled plot"):
-                psimplot.PlotLine("red line", np.random.rand(10))
+                psimplot.PlotLine(
+                    "red line",
+                    np.random.rand(10),
+                    spec=psimplot.ImPlotSpec(LineColor=(1, 0, 0, 1), LineWeight=2.0),
+                )
+                self.assertIsInstance(psimplot.IsLastItemHidden(), bool)
+                self.assertIsInstance(psimplot.IsItemHidden("red line"), bool)
                 psimplot.EndPlot()
             psimplot.PopStyleColor()
 
             # Push/pop style vars
-            psimplot.PushStyleVar(psimplot.ImPlotStyleVar_LineWeight, 3.0)
+            psimplot.PushStyleVar(psimplot.ImPlotStyleVar_PlotBorderSize, 3.0)
             psim.SetCursorPos((0, 0))
             psim.Dummy((5, 5))
             if psimplot.BeginPlot("thick plot"):
-                psimplot.PlotLine("thick line", np.random.rand(10))
+                spec = psimplot.ImPlotSpec(
+                    LineColor=(0, 1, 0, 1),
+                    LineWeight=2.0,
+                    FillColor=(0, 0, 1, 1),
+                    FillAlpha=0.5,
+                    Marker=psimplot.ImPlotMarker_Circle,
+                    MarkerSize=8.0,
+                )
+                psimplot.PlotLine("styled line", np.random.rand(10), spec=spec)
+                _ = psimplot.NextMarker()
                 psimplot.EndPlot()
             psimplot.PopStyleVar()
 
-            # Set next item styles
-            psimplot.SetNextLineStyle((0, 1, 0, 1), 2.0)
-            psimplot.SetNextFillStyle((0, 0, 1, 0.5))
-            psimplot.SetNextMarkerStyle(psimplot.ImPlotMarker_Circle, 8.0)
-
-            psim.SetCursorPos((0, 0))
-            psim.Dummy((5, 5))
-            if psimplot.BeginPlot("next style plot"):
-                psimplot.PlotLine("styled line", np.random.rand(10))
-                psimplot.EndPlot()
-
             # Color names
-            name = psimplot.GetStyleColorName(psimplot.ImPlotCol_Line)  # noqa: F841
+            name = psimplot.GetStyleColorName(psimplot.ImPlotCol_PlotBg)  # noqa: F841
             marker_name = psimplot.GetMarkerName(psimplot.ImPlotMarker_Circle)  # noqa: F841
 
         ps.set_user_callback(imgui_callback)

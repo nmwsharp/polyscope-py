@@ -13,6 +13,9 @@ void bind_implot_enums(nb::module_& m);
 void bind_implot(nb::module_& m) {
   auto implot_module = m.def_submodule("implot", "ImPlot bindings");
 
+  implot_module.attr("IMPLOT_AUTO") = IMPLOT_AUTO;
+  implot_module.attr("IMPLOT_AUTO_COL") = from_vec4(IMPLOT_AUTO_COL);
+
   bind_implot_structs(implot_module);
   bind_implot_methods(implot_module);
   bind_implot_enums(implot_module);
@@ -22,6 +25,77 @@ void bind_implot(nb::module_& m) {
 
 void bind_implot_structs(nb::module_& m) {
 
+    #define SPEC_VEC4_PROPERTY(name)                          \
+        def_prop_rw(#name, [](const ImPlotSpec& spec) {      \
+            return from_vec4(spec.name);                      \
+        }, [](ImPlotSpec& spec, const Vec4T& value) {         \
+            spec.name = to_vec4(value);                       \
+        })
+
+    nb::class_<ImPlotSpec>(m, "ImPlotSpec")
+        .def(nb::init<>())
+        .def(
+            "__init__",
+            [](ImPlotSpec* self,
+               const Vec4T& LineColor,
+               float LineWeight,
+               const Vec4T& FillColor,
+               float FillAlpha,
+               ImPlotMarker Marker,
+               float MarkerSize,
+               const Vec4T& MarkerLineColor,
+               const Vec4T& MarkerFillColor,
+               float Size,
+               int Offset,
+               int Stride,
+               ImPlotItemFlags Flags) {
+                new (self) ImPlotSpec();
+                self->LineColor = to_vec4(LineColor);
+                self->LineWeight = LineWeight;
+                self->FillColor = to_vec4(FillColor);
+                self->FillAlpha = FillAlpha;
+                self->Marker = Marker;
+                self->MarkerSize = MarkerSize;
+                self->MarkerLineColor = to_vec4(MarkerLineColor);
+                self->MarkerFillColor = to_vec4(MarkerFillColor);
+                self->Size = Size;
+                self->Offset = Offset;
+                self->Stride = Stride;
+                self->Flags = Flags;
+            },
+            nb::kw_only(),
+            nb::arg("LineColor") = from_vec4(IMPLOT_AUTO_COL),
+            nb::arg("LineWeight") = 1.0f,
+            nb::arg("FillColor") = from_vec4(IMPLOT_AUTO_COL),
+            nb::arg("FillAlpha") = 1.0f,
+            nb::arg("Marker") = static_cast<ImPlotMarker>(ImPlotMarker_None),
+            nb::arg("MarkerSize") = 4.0f,
+            nb::arg("MarkerLineColor") = from_vec4(IMPLOT_AUTO_COL),
+            nb::arg("MarkerFillColor") = from_vec4(IMPLOT_AUTO_COL),
+            nb::arg("Size") = 4.0f,
+            nb::arg("Offset") = 0,
+            nb::arg("Stride") = IMPLOT_AUTO,
+            nb::arg("Flags") = static_cast<ImPlotItemFlags>(ImPlotItemFlags_None)
+        )
+        .SPEC_VEC4_PROPERTY(LineColor)
+        .def_rw("LineWeight", &ImPlotSpec::LineWeight)
+        .SPEC_VEC4_PROPERTY(FillColor)
+        .def_rw("FillAlpha", &ImPlotSpec::FillAlpha)
+        .def_rw("Marker", &ImPlotSpec::Marker)
+        .def_rw("MarkerSize", &ImPlotSpec::MarkerSize)
+        .SPEC_VEC4_PROPERTY(MarkerLineColor)
+        .SPEC_VEC4_PROPERTY(MarkerFillColor)
+        .def_rw("Size", &ImPlotSpec::Size)
+        .def_rw("Offset", &ImPlotSpec::Offset)
+        .def_rw("Stride", &ImPlotSpec::Stride)
+        .def_rw("Flags", &ImPlotSpec::Flags)
+        // Note: Raw pointer array fields (LineColors, FillColors, MarkerSizes,
+        // MarkerLineColors, MarkerFillColors) are not bound directly to avoid
+        // dangling pointer lifetimes in Python.
+    ;
+
+    #undef SPEC_VEC4_PROPERTY
+
     #define VEC2_PROPERTY(name)                              \
         def_prop_rw(#name, [](const ImPlotStyle& style) {   \
             return from_vec2(style.name);                    \
@@ -30,18 +104,9 @@ void bind_implot_structs(nb::module_& m) {
         })
 
     nb::class_<ImPlotStyle>(m, "ImPlotStyle")
-        // Item styling variables
-        .def_rw("LineWeight", &ImPlotStyle::LineWeight)
-        .def_rw("Marker", &ImPlotStyle::Marker)
-        .def_rw("MarkerSize", &ImPlotStyle::MarkerSize)
-        .def_rw("MarkerWeight", &ImPlotStyle::MarkerWeight)
-        .def_rw("FillAlpha", &ImPlotStyle::FillAlpha)
-        .def_rw("ErrorBarSize", &ImPlotStyle::ErrorBarSize)
-        .def_rw("ErrorBarWeight", &ImPlotStyle::ErrorBarWeight)
-        .def_rw("DigitalBitHeight", &ImPlotStyle::DigitalBitHeight)
-        .def_rw("DigitalBitGap", &ImPlotStyle::DigitalBitGap)
-
         // Plot styling variables
+        .VEC2_PROPERTY(PlotDefaultSize)
+        .VEC2_PROPERTY(PlotMinSize)
         .def_rw("PlotBorderSize", &ImPlotStyle::PlotBorderSize)
         .def_rw("MinorAlpha", &ImPlotStyle::MinorAlpha)
         .VEC2_PROPERTY(MajorTickLen)
@@ -58,8 +123,8 @@ void bind_implot_structs(nb::module_& m) {
         .VEC2_PROPERTY(MousePosPadding)
         .VEC2_PROPERTY(AnnotationPadding)
         .VEC2_PROPERTY(FitPadding)
-        .VEC2_PROPERTY(PlotDefaultSize)
-        .VEC2_PROPERTY(PlotMinSize)
+        .def_rw("DigitalPadding", &ImPlotStyle::DigitalPadding)
+        .def_rw("DigitalSpacing", &ImPlotStyle::DigitalSpacing)
 
         // Style colors
         .def("GetColor", [](const ImPlotStyle& style, int idx) {
@@ -328,266 +393,311 @@ void bind_implot_methods(nb::module_& m) {
 
     // PlotLine
 
-    // IMPLOT_TMP void PlotLine(const char* label_id, const T* values, int count, double xscale=1, double xstart=0, ImPlotLineFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotLine(const char* label_id, const T* values, int count, double xscale=1, double xstart=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotLine",
-        [](const char* label_id, const Eigen::VectorXd& values, double xscale, double xstart, ImPlotLineFlags flags) {
-            ImPlot::PlotLine(label_id, values.data(), values.size(), xscale, xstart, flags);
+        [](const char* label_id, const Eigen::VectorXd& values, double xscale, double xstart, const ImPlotSpec& spec) {
+            ImPlot::PlotLine(label_id, values.data(), values.size(), xscale, xstart, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
         nb::arg("xscale")=1.,
         nb::arg("xstart")=0.,
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
-   
 
-    // IMPLOT_TMP void PlotLine(const char* label_id, const T* xs, const T* ys, int count, ImPlotLineFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotLine(const char* label_id, const T* xs, const T* ys, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotLine",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, ImPlotLineFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotLine(label_id, xs.data(), ys.data(), xs.size(), flags);
+            ImPlot::PlotLine(label_id, xs.data(), ys.data(), xs.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
-    
+
     // PlotScatter
 
-    // IMPLOT_TMP void PlotScatter(const char* label_id, const T* values, int count, double xscale=1, double xstart=0, ImPlotScatterFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotScatter(const char* label_id, const T* values, int count, double xscale=1, double xstart=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotScatter",
-        [](const char* label_id, const Eigen::VectorXd& values, double xscale, double xstart, ImPlotScatterFlags flags) {
-            ImPlot::PlotScatter(label_id, values.data(), values.size(), xscale, xstart, flags);
+        [](const char* label_id, const Eigen::VectorXd& values, double xscale, double xstart, const ImPlotSpec& spec) {
+            ImPlot::PlotScatter(label_id, values.data(), values.size(), xscale, xstart, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
         nb::arg("xscale")=1.,
         nb::arg("xstart")=0.,
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
-    
-    // IMPLOT_TMP void PlotScatter(const char* label_id, const T* xs, const T* ys, int count, ImPlotScatterFlags flags=0, int offset=0, int stride=sizeof(T));
+
+    // IMPLOT_TMP void PlotScatter(const char* label_id, const T* xs, const T* ys, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotScatter",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, ImPlotScatterFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotScatter(label_id, xs.data(), ys.data(), xs.size(), flags);
+            ImPlot::PlotScatter(label_id, xs.data(), ys.data(), xs.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
+    );
+
+    // PlotBubbles
+
+    // IMPLOT_TMP void PlotBubbles(const char* label_id, const T* values, const T* szs, int count, double xscale=1, double xstart=0, const ImPlotSpec& spec=ImPlotSpec());
+    m.def(
+        "PlotBubbles",
+        [](const char* label_id, const Eigen::VectorXd& values, const Eigen::VectorXd& szs, double xscale, double xstart, const ImPlotSpec& spec) {
+            if(values.size() != szs.size()) throw std::runtime_error("invalid input sizes");
+            ImPlot::PlotBubbles(label_id, values.data(), szs.data(), values.size(), xscale, xstart, spec);
+        },
+        nb::arg("label_id"),
+        nb::arg("values"),
+        nb::arg("szs"),
+        nb::arg("xscale")=1.,
+        nb::arg("xstart")=0.,
+        nb::arg("spec")=ImPlotSpec()
+    );
+
+    // IMPLOT_TMP void PlotBubbles(const char* label_id, const T* xs, const T* ys, const T* szs, int count, const ImPlotSpec& spec=ImPlotSpec());
+    m.def(
+        "PlotBubbles",
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const Eigen::VectorXd& szs, const ImPlotSpec& spec) {
+            if(xs.size() != ys.size() || xs.size() != szs.size()) throw std::runtime_error("invalid input sizes");
+            ImPlot::PlotBubbles(label_id, xs.data(), ys.data(), szs.data(), xs.size(), spec);
+        },
+        nb::arg("label_id"),
+        nb::arg("xs"),
+        nb::arg("ys"),
+        nb::arg("szs"),
+        nb::arg("spec")=ImPlotSpec()
+    );
+
+    // PlotPolygon
+
+    // IMPLOT_TMP void PlotPolygon(const char* label_id, const T* xs, const T* ys, int count, const ImPlotSpec& spec=ImPlotSpec());
+    m.def(
+        "PlotPolygon",
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const ImPlotSpec& spec) {
+            if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
+            ImPlot::PlotPolygon(label_id, xs.data(), ys.data(), xs.size(), spec);
+        },
+        nb::arg("label_id"),
+        nb::arg("xs"),
+        nb::arg("ys"),
+        nb::arg("spec")=ImPlotSpec()
     );
 
     // PlotStairs
 
-    // IMPLOT_TMP void PlotStairs(const char* label_id, const T* values, int count, double xscale=1, double xstart=0, ImPlotStairsFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotStairs(const char* label_id, const T* values, int count, double xscale=1, double xstart=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotStairs",
-        [](const char* label_id, const Eigen::VectorXd& values, double xscale, double xstart, ImPlotStairsFlags flags) {
-            ImPlot::PlotStairs(label_id, values.data(), values.size(), xscale, xstart, flags);
+        [](const char* label_id, const Eigen::VectorXd& values, double xscale, double xstart, const ImPlotSpec& spec) {
+            ImPlot::PlotStairs(label_id, values.data(), values.size(), xscale, xstart, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
         nb::arg("xscale")=1.,
         nb::arg("xstart")=0.,
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
-    
-    // IMPLOT_TMP void PlotStairs(const char* label_id, const T* xs, const T* ys, int count, ImPlotStairsFlags flags=0, int offset=0, int stride=sizeof(T));
+
+    // IMPLOT_TMP void PlotStairs(const char* label_id, const T* xs, const T* ys, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotStairs",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, ImPlotStairsFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotStairs(label_id, xs.data(), ys.data(), xs.size(), flags);
+            ImPlot::PlotStairs(label_id, xs.data(), ys.data(), xs.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
 
     // PlotShaded
-    
-    // IMPLOT_TMP void PlotShaded(const char* label_id, const T* values, int count, double yref=0, double xscale=1, double xstart=0, ImPlotShadedFlags flags=0, int offset=0, int stride=sizeof(T));
+
+    // IMPLOT_TMP void PlotShaded(const char* label_id, const T* values, int count, double yref=0, double xscale=1, double xstart=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotShaded",
-        [](const char* label_id, const Eigen::VectorXd& values, double yref, double xscale, double xstart, ImPlotShadedFlags flags) {
-            ImPlot::PlotShaded(label_id, values.data(), values.size(), yref, xscale, xstart, flags);
+        [](const char* label_id, const Eigen::VectorXd& values, double yref, double xscale, double xstart, const ImPlotSpec& spec) {
+            ImPlot::PlotShaded(label_id, values.data(), values.size(), yref, xscale, xstart, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
         nb::arg("yref")=0.,
         nb::arg("xscale")=1.,
         nb::arg("xstart")=0.,
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
-    
-    // IMPLOT_TMP void PlotShaded(const char* label_id, const T* xs, const T* ys, int count, double yref=0, ImPlotShadedFlags flags=0, int offset=0, int stride=sizeof(T));
+
+    // IMPLOT_TMP void PlotShaded(const char* label_id, const T* xs, const T* ys, int count, double yref=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotShaded",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, double yref, ImPlotShadedFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, double yref, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotShaded(label_id, xs.data(), ys.data(), xs.size(), yref, flags);
+            ImPlot::PlotShaded(label_id, xs.data(), ys.data(), xs.size(), yref, spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
         nb::arg("yref")=0.,
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
-    
-    // IMPLOT_TMP void PlotShaded(const char* label_id, const T* xs, const T* ys1, const T* ys2, int count, ImPlotShadedFlags flags=0, int offset=0, int stride=sizeof(T));
+
+    // IMPLOT_TMP void PlotShaded(const char* label_id, const T* xs, const T* ys1, const T* ys2, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotShaded",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys1, const Eigen::VectorXd& ys2, ImPlotShadedFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys1, const Eigen::VectorXd& ys2, const ImPlotSpec& spec) {
             if(xs.size() != ys1.size()) throw std::runtime_error("invalid input sizes");
             if(xs.size() != ys2.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotShaded(label_id, xs.data(), ys1.data(), ys2.data(), xs.size(), flags);
+            ImPlot::PlotShaded(label_id, xs.data(), ys1.data(), ys2.data(), xs.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys1"),
         nb::arg("ys2"),
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
 
     // PlotBars
 
-    // IMPLOT_TMP void PlotBars(const char* label_id, const T* values, int count, double bar_size=0.67, double shift=0, ImPlotBarsFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotBars(const char* label_id, const T* values, int count, double bar_size=0.67, double shift=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotBars",
-        [](const char* label_id, const Eigen::VectorXd& values, double bar_size, double shift, ImPlotBarsFlags flags) {
-            ImPlot::PlotBars(label_id, values.data(), values.size(), bar_size, shift, flags);
+        [](const char* label_id, const Eigen::VectorXd& values, double bar_size, double shift, const ImPlotSpec& spec) {
+            ImPlot::PlotBars(label_id, values.data(), values.size(), bar_size, shift, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
         nb::arg("bar_size")=0.67,
         nb::arg("shift")=0.,
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
 
-    // IMPLOT_TMP void PlotBars(const char* label_id, const T* xs, const T* ys, int count, double bar_size, ImPlotBarsFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotBars(const char* label_id, const T* xs, const T* ys, int count, double bar_size, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotBars",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, double bar_size, ImPlotBarsFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, double bar_size, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotBars(label_id, xs.data(), ys.data(), xs.size(), bar_size, flags);
+            ImPlot::PlotBars(label_id, xs.data(), ys.data(), xs.size(), bar_size, spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
         nb::arg("bar_size"),
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
 
     // PlotBarGroups
 
-    // IMPLOT_TMP void PlotBarGroups(const char* const label_ids[], const T* values, int item_count, int group_count, double group_size=0.67, double shift=0, ImPlotBarGroupsFlags flags=0);
+    // IMPLOT_TMP void PlotBarGroups(const char* const label_ids[], const T* values, int item_count, int group_count, double group_size=0.67, double shift=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotBarGroups",
-        [](const std::vector<std::string>& label_ids, const Eigen::MatrixXd& values, double group_size, double shift, ImPlotBarGroupsFlags flags) {
+        [](const std::vector<std::string>& label_ids, const Eigen::MatrixXd& values, double group_size, double shift, const ImPlotSpec& spec) {
             if(label_ids.size() != values.rows()) throw std::runtime_error("label_ids size must match values rows");
             const auto _label_ids = convert_string_items(label_ids);
-            ImPlot::PlotBarGroups(_label_ids.data(), values.data(), values.rows(), values.cols(), group_size, shift, flags);
+            ImPlot::PlotBarGroups(_label_ids.data(), values.data(), values.rows(), values.cols(), group_size, shift, spec);
         },
         nb::arg("label_ids"),
         nb::arg("values"),
         nb::arg("group_size")=0.67,
         nb::arg("shift")=0.,
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
 
     // PlotErrorBars
 
-    // IMPLOT_TMP void PlotErrorBars(const char* label_id, const T* xs, const T* ys, const T* err, int count, ImPlotErrorBarsFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotErrorBars(const char* label_id, const T* xs, const T* ys, const T* err, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotErrorBars",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const Eigen::VectorXd& err, ImPlotErrorBarsFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const Eigen::VectorXd& err, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
             if(xs.size() != err.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotErrorBars(label_id, xs.data(), ys.data(), err.data(), xs.size(), flags);
+            ImPlot::PlotErrorBars(label_id, xs.data(), ys.data(), err.data(), xs.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
         nb::arg("err"),
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
 
-    // IMPLOT_TMP void PlotErrorBars(const char* label_id, const T* xs, const T* ys, const T* neg, const T* pos, int count, ImPlotErrorBarsFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotErrorBars(const char* label_id, const T* xs, const T* ys, const T* neg, const T* pos, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotErrorBars",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const Eigen::VectorXd& neg, const Eigen::VectorXd& pos, ImPlotErrorBarsFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const Eigen::VectorXd& neg, const Eigen::VectorXd& pos, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
             if(xs.size() != neg.size()) throw std::runtime_error("invalid input sizes");
             if(xs.size() != pos.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotErrorBars(label_id, xs.data(), ys.data(), neg.data(), pos.data(), xs.size(), flags);
+            ImPlot::PlotErrorBars(label_id, xs.data(), ys.data(), neg.data(), pos.data(), xs.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
         nb::arg("neg"),
         nb::arg("pos"),
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
 
     // PlotStems
 
-    // IMPLOT_TMP void PlotStems(const char* label_id, const T* values, int count, double ref=0, double scale=1, double start=0, ImPlotStemsFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotStems(const char* label_id, const T* values, int count, double ref=0, double scale=1, double start=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotStems",
-        [](const char* label_id, const Eigen::VectorXd& values, double ref, double scale, double start, ImPlotStemsFlags flags) {
-            ImPlot::PlotStems(label_id, values.data(), values.size(), ref, scale, start, flags);
+        [](const char* label_id, const Eigen::VectorXd& values, double ref, double scale, double start, const ImPlotSpec& spec) {
+            ImPlot::PlotStems(label_id, values.data(), values.size(), ref, scale, start, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
         nb::arg("ref")=0.,
         nb::arg("scale")=1.,
         nb::arg("start")=0.,
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
 
-    // IMPLOT_TMP void PlotStems(const char* label_id, const T* xs, const T* ys, int count, double ref=0, ImPlotStemsFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotStems(const char* label_id, const T* xs, const T* ys, int count, double ref=0, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotStems",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, double ref, ImPlotStemsFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, double ref, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotStems(label_id, xs.data(), ys.data(), xs.size(), ref, flags);
+            ImPlot::PlotStems(label_id, xs.data(), ys.data(), xs.size(), ref, spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
         nb::arg("ref")=0.,
-        nb::arg("flags") = 0
+        nb::arg("spec")=ImPlotSpec()
     );
 
     // PlotInfLines
-    
-    // IMPLOT_TMP void PlotInfLines(const char* label_id, const T* values, int count, ImPlotInfLinesFlags flags=0, int offset=0, int stride=sizeof(T));
+
+    // IMPLOT_TMP void PlotInfLines(const char* label_id, const T* values, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotInfLines",
-        [](const char* label_id, const Eigen::VectorXd& values, ImPlotInfLinesFlags flags) {
-            ImPlot::PlotInfLines(label_id, values.data(), values.size(), flags);
+        [](const char* label_id, const Eigen::VectorXd& values, const ImPlotSpec& spec) {
+            ImPlot::PlotInfLines(label_id, values.data(), values.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
-        nb::arg("flags")=0
+        nb::arg("spec")=ImPlotSpec()
     );
-    
+
     // PlotPieChart
 
-    // IMPLOT_TMP void PlotPieChart(const char* const label_ids[], const T* values, int count, double x, double y, double radius, ImPlotFormatter fmt, void* fmt_data=nullptr, double angle0=90, ImPlotPieChartFlags flags=0);
+    // IMPLOT_TMP void PlotPieChart(const char* const label_ids[], const T* values, int count, double x, double y, double radius, const char* label_fmt="%.1f", double angle0=90, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotPieChart",
-        [](const std::vector<std::string>& label_ids, const Eigen::VectorXd& values, double x, double y, double radius, const char* label_fmt, double angle0, ImPlotPieChartFlags flags) {
+        [](const std::vector<std::string>& label_ids, const Eigen::VectorXd& values, double x, double y, double radius, const char* label_fmt, double angle0, const ImPlotSpec& spec) {
             if(label_ids.size() != values.size()) throw std::runtime_error("input sizes don't match");
             const auto _label_ids = convert_string_items(label_ids);
-            ImPlot::PlotPieChart(_label_ids.data(), values.data(), values.size(), x, y, radius, label_fmt, angle0, flags);
+            ImPlot::PlotPieChart(_label_ids.data(), values.data(), values.size(), x, y, radius, label_fmt, angle0, spec);
         },
         nb::arg("label_ids"),
         nb::arg("values"),
@@ -596,19 +706,18 @@ void bind_implot_methods(nb::module_& m) {
         nb::arg("radius"),
         nb::arg("label_fmt") = "%.1f",
         nb::arg("angle0") = 90,
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
-    
 
     // PlotHeatmap
 
-    // IMPLOT_TMP void PlotHeatmap(const char* label_id, const T* values, int rows, int cols, double scale_min=0, double scale_max=0, const char* label_fmt="%.1f", const ImPlotPoint& bounds_min=ImPlotPoint(0,0), const ImPlotPoint& bounds_max=ImPlotPoint(1,1), ImPlotHeatmapFlags flags=0);
+    // IMPLOT_TMP void PlotHeatmap(const char* label_id, const T* values, int rows, int cols, double scale_min=0, double scale_max=0, const char* label_fmt="%.1f", const ImPlotPoint& bounds_min=ImPlotPoint(0,0), const ImPlotPoint& bounds_max=ImPlotPoint(1,1), const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotHeatmap",
-        [](const char* label_id, const Eigen::MatrixXd& values, double scale_min, double scale_max, const char* label_fmt, const Vec2T& bounds_min, const Vec2T& bounds_max, ImPlotHeatmapFlags flags) {
+        [](const char* label_id, const Eigen::MatrixXd& values, double scale_min, double scale_max, const char* label_fmt, const Vec2T& bounds_min, const Vec2T& bounds_max, const ImPlotSpec& spec) {
             ImPlotPoint pt_min(std::get<0>(bounds_min), std::get<1>(bounds_min));
             ImPlotPoint pt_max(std::get<0>(bounds_max), std::get<1>(bounds_max));
-            ImPlot::PlotHeatmap(label_id, values.data(), values.rows(), values.cols(), scale_min, scale_max, label_fmt, pt_min, pt_max, flags);
+            ImPlot::PlotHeatmap(label_id, values.data(), values.rows(), values.cols(), scale_min, scale_max, label_fmt, pt_min, pt_max, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
@@ -617,35 +726,35 @@ void bind_implot_methods(nb::module_& m) {
         nb::arg("label_fmt") = "%.1f",
         nb::arg("bounds_min") = Vec2T(0., 0.),
         nb::arg("bounds_max") = Vec2T(1., 1.),
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
 
     // PlotHistogram
-    
-    // IMPLOT_TMP double PlotHistogram(const char* label_id, const T* values, int count, int bins=ImPlotBin_Sturges, double bar_scale=1.0, ImPlotRange range=ImPlotRange(), ImPlotHistogramFlags flags=0);
+
+    // IMPLOT_TMP double PlotHistogram(const char* label_id, const T* values, int count, int bins=ImPlotBin_Sturges, double bar_scale=1.0, ImPlotRange range=ImPlotRange(), const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotHistogram",
-        [](const char* label_id, const Eigen::VectorXd& values, int bins, double bar_scale, const Vec2T& range, ImPlotHistogramFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& values, int bins, double bar_scale, const Vec2T& range, const ImPlotSpec& spec) {
             ImPlotRange imrange(std::get<0>(range), std::get<1>(range));
-            ImPlot::PlotHistogram(label_id, values.data(), values.size(), bins, bar_scale, imrange, flags);
+            return ImPlot::PlotHistogram(label_id, values.data(), values.size(), bins, bar_scale, imrange, spec);
         },
         nb::arg("label_id"),
         nb::arg("values"),
         nb::arg("bins") = (int)ImPlotBin_Sturges,
         nb::arg("bar_scale") = 1.0,
         nb::arg("range") = std::make_tuple(0.f, 0.f),
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
 
     // PlotHistogram2D
 
-    // IMPLOT_TMP double PlotHistogram2D(const char* label_id, const T* xs, const T* ys, int count, int x_bins=ImPlotBin_Sturges, int y_bins=ImPlotBin_Sturges, ImPlotRect range=ImPlotRect(), ImPlotHistogramFlags flags=0);
+    // IMPLOT_TMP double PlotHistogram2D(const char* label_id, const T* xs, const T* ys, int count, int x_bins=ImPlotBin_Sturges, int y_bins=ImPlotBin_Sturges, ImPlotRect range=ImPlotRect(), const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotHistogram2D",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, int x_bins, int y_bins, const Vec4T& range, ImPlotHistogramFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, int x_bins, int y_bins, const Vec4T& range, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
             ImPlotRect imrange(std::get<0>(range), std::get<1>(range), std::get<2>(range), std::get<3>(range));
-            ImPlot::PlotHistogram2D(label_id, xs.data(), ys.data(), xs.size(), x_bins, y_bins, imrange, flags);
+            return ImPlot::PlotHistogram2D(label_id, xs.data(), ys.data(), xs.size(), x_bins, y_bins, imrange, spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
@@ -653,33 +762,33 @@ void bind_implot_methods(nb::module_& m) {
         nb::arg("x_bins") = (int)ImPlotBin_Sturges,
         nb::arg("y_bins") = (int)ImPlotBin_Sturges,
         nb::arg("range") = Vec4T(0., 0., 0., 0.),
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
 
     // PlotDigital
 
-    // IMPLOT_TMP void PlotDigital(const char* label_id, const T* xs, const T* ys, int count, ImPlotDigitalFlags flags=0, int offset=0, int stride=sizeof(T));
+    // IMPLOT_TMP void PlotDigital(const char* label_id, const T* xs, const T* ys, int count, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotDigital",
-        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, ImPlotDigitalFlags flags) {
+        [](const char* label_id, const Eigen::VectorXd& xs, const Eigen::VectorXd& ys, const ImPlotSpec& spec) {
             if(xs.size() != ys.size()) throw std::runtime_error("invalid input sizes");
-            ImPlot::PlotDigital(label_id, xs.data(), ys.data(), xs.size(), flags);
+            ImPlot::PlotDigital(label_id, xs.data(), ys.data(), xs.size(), spec);
         },
         nb::arg("label_id"),
         nb::arg("xs"),
         nb::arg("ys"),
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
 
     // PlotImage
 
-    // IMPLOT_API void PlotImage(const char* label_id, ImTextureID tex_ref, const ImPlotPoint& bounds_min, const ImPlotPoint& bounds_max, const ImVec2& uv0=ImVec2(0,0), const ImVec2& uv1=ImVec2(1,1), const ImVec4& tint_col=ImVec4(1,1,1,1), ImPlotImageFlags flags=0);
+    // IMPLOT_API void PlotImage(const char* label_id, ImTextureRef tex_ref, const ImPlotPoint& bounds_min, const ImPlotPoint& bounds_max, const ImVec2& uv0=ImVec2(0,0), const ImVec2& uv1=ImVec2(1,1), const ImVec4& tint_col=ImVec4(1,1,1,1), const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotImage",
-        [](const char* label_id, ImTextureID tex_ref, const Vec2T& bounds_min, const Vec2T& bounds_max, const Vec2T& uv0, const Vec2T& uv1, const Vec4T& tint_col, ImPlotImageFlags flags) {
+        [](const char* label_id, ImTextureID tex_ref, const Vec2T& bounds_min, const Vec2T& bounds_max, const Vec2T& uv0, const Vec2T& uv1, const Vec4T& tint_col, const ImPlotSpec& spec) {
             ImPlotPoint pt_min(std::get<0>(bounds_min), std::get<1>(bounds_min));
             ImPlotPoint pt_max(std::get<0>(bounds_max), std::get<1>(bounds_max));
-            ImPlot::PlotImage(label_id, tex_ref, pt_min, pt_max, to_vec2(uv0), to_vec2(uv1), to_vec4(tint_col), flags);
+            ImPlot::PlotImage(label_id, tex_ref, pt_min, pt_max, to_vec2(uv0), to_vec2(uv1), to_vec4(tint_col), spec);
         },
         nb::arg("label_id"),
         nb::arg("tex_ref"),
@@ -688,34 +797,34 @@ void bind_implot_methods(nb::module_& m) {
         nb::arg("uv0") = Vec2T(0.f, 0.f),
         nb::arg("uv1") = Vec2T(1.f, 1.f),
         nb::arg("tint_col") = Vec4T(1.f, 1.f, 1.f, 1.f),
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
 
     // PlotText
 
-    // IMPLOT_API void PlotText(const char* text, double x, double y, const ImVec2& pix_offset=ImVec2(0,0), ImPlotTextFlags flags=0);
+    // IMPLOT_API void PlotText(const char* text, double x, double y, const ImVec2& pix_offset=ImVec2(0,0), const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotText",
-        [](const char* text, double x, double y, const Vec2T& pix_offset, ImPlotTextFlags flags) {
-            ImPlot::PlotText(text, x, y, to_vec2(pix_offset), flags);
+        [](const char* text, double x, double y, const Vec2T& pix_offset, const ImPlotSpec& spec) {
+            ImPlot::PlotText(text, x, y, to_vec2(pix_offset), spec);
         },
         nb::arg("text"),
         nb::arg("x"),
         nb::arg("y"),
         nb::arg("pix_offset") = Vec2T(0.f, 0.f),
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
 
     // PlotDummy
 
-    // IMPLOT_API void PlotDummy(const char* label_id, ImPlotDummyFlags flags=0);
+    // IMPLOT_API void PlotDummy(const char* label_id, const ImPlotSpec& spec=ImPlotSpec());
     m.def(
         "PlotDummy",
-        [](const char* label_id, ImPlotDummyFlags flags) {
-            ImPlot::PlotDummy(label_id, flags);
+        [](const char* label_id, const ImPlotSpec& spec) {
+            ImPlot::PlotDummy(label_id, spec);
         },
         nb::arg("label_id"),
-        nb::arg("flags") = 0
+        nb::arg("spec") = ImPlotSpec()
     );
 
 
@@ -1030,6 +1139,15 @@ void bind_implot_methods(nb::module_& m) {
         nb::arg("cond") = static_cast<int>(ImPlotCond_Once)
     );
 
+    // IMPLOT_API bool IsItemHidden(const char* label_id);
+    m.def(
+        "IsItemHidden",
+        [](const char* label_id) {
+            return ImPlot::IsItemHidden(label_id);
+        },
+        nb::arg("label_id")
+    );
+
     // IMPLOT_API bool BeginAlignedPlots(const char* group_id, bool vertical = true);
     m.def(
         "BeginAlignedPlots",
@@ -1270,55 +1388,19 @@ void bind_implot_methods(nb::module_& m) {
         nb::arg("count") = 1
     );
 
-    // IMPLOT_API void SetNextLineStyle(const ImVec4& col = IMPLOT_AUTO_COL, float weight = IMPLOT_AUTO);
-    m.def(
-        "SetNextLineStyle",
-        [](const Vec4T& col, float weight) {
-            ImPlot::SetNextLineStyle(to_vec4(col), weight);
-        },
-        nb::arg("col") = Vec4T(0.f, 0.f, 0.f, -1.f),  // IMPLOT_AUTO_COL
-        nb::arg("weight") = -1.f  // IMPLOT_AUTO
-    );
-
-    // IMPLOT_API void SetNextFillStyle(const ImVec4& col = IMPLOT_AUTO_COL, float alpha_mod = IMPLOT_AUTO);
-    m.def(
-        "SetNextFillStyle",
-        [](const Vec4T& col, float alpha_mod) {
-            ImPlot::SetNextFillStyle(to_vec4(col), alpha_mod);
-        },
-        nb::arg("col") = Vec4T(0.f, 0.f, 0.f, -1.f),  // IMPLOT_AUTO_COL
-        nb::arg("alpha_mod") = -1.f  // IMPLOT_AUTO
-    );
-
-    // IMPLOT_API void SetNextMarkerStyle(ImPlotMarker marker = IMPLOT_AUTO, float size = IMPLOT_AUTO, const ImVec4& fill = IMPLOT_AUTO_COL, float weight = IMPLOT_AUTO, const ImVec4& outline = IMPLOT_AUTO_COL);
-    m.def(
-        "SetNextMarkerStyle",
-        [](ImPlotMarker marker, float size, const Vec4T& fill, float weight, const Vec4T& outline) {
-            ImPlot::SetNextMarkerStyle(marker, size, to_vec4(fill), weight, to_vec4(outline));
-        },
-        nb::arg("marker") = -1,  // IMPLOT_AUTO
-        nb::arg("size") = -1.f,  // IMPLOT_AUTO
-        nb::arg("fill") = Vec4T(0.f, 0.f, 0.f, -1.f),  // IMPLOT_AUTO_COL
-        nb::arg("weight") = -1.f,  // IMPLOT_AUTO
-        nb::arg("outline") = Vec4T(0.f, 0.f, 0.f, -1.f)  // IMPLOT_AUTO_COL
-    );
-
-    // IMPLOT_API void SetNextErrorBarStyle(const ImVec4& col = IMPLOT_AUTO_COL, float size = IMPLOT_AUTO, float weight = IMPLOT_AUTO);
-    m.def(
-        "SetNextErrorBarStyle",
-        [](const Vec4T& col, float size, float weight) {
-            ImPlot::SetNextErrorBarStyle(to_vec4(col), size, weight);
-        },
-        nb::arg("col") = Vec4T(0.f, 0.f, 0.f, -1.f),  // IMPLOT_AUTO_COL
-        nb::arg("size") = -1.f,  // IMPLOT_AUTO
-        nb::arg("weight") = -1.f  // IMPLOT_AUTO
-    );
-
     // IMPLOT_API ImVec4 GetLastItemColor();
     m.def(
         "GetLastItemColor",
         []() {
             return from_vec4(ImPlot::GetLastItemColor());
+        }
+    );
+
+    // IMPLOT_API bool IsLastItemHidden();
+    m.def(
+        "IsLastItemHidden",
+        []() {
+            return ImPlot::IsLastItemHidden();
         }
     );
 
@@ -1338,6 +1420,14 @@ void bind_implot_methods(nb::module_& m) {
             return ImPlot::GetMarkerName(idx);
         },
         nb::arg("idx")
+    );
+
+    // IMPLOT_API ImPlotMarker NextMarker();
+    m.def(
+        "NextMarker",
+        []() {
+            return ImPlot::NextMarker();
+        }
     );
 
     //-----------------------------------------------------------------------------

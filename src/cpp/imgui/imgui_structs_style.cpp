@@ -99,11 +99,14 @@ void bind_imgui_style(nb::module_& m) {
         .def_rw("LogSliderDeadzone", &ImGuiStyle::LogSliderDeadzone)
 
         // Images
+        .def_rw("ImageRounding", &ImGuiStyle::ImageRounding)
         .def_rw("ImageBorderSize", &ImGuiStyle::ImageBorderSize)
 
         // Tabs
         .def_rw("TabRounding", &ImGuiStyle::TabRounding)
         .def_rw("TabBorderSize", &ImGuiStyle::TabBorderSize)
+        .def_rw("TabMinWidthBase", &ImGuiStyle::TabMinWidthBase)
+        .def_rw("TabMinWidthShrink", &ImGuiStyle::TabMinWidthShrink)
         .def_rw("TabCloseButtonMinWidthSelected", &ImGuiStyle::TabCloseButtonMinWidthSelected)
         .def_rw("TabCloseButtonMinWidthUnselected", &ImGuiStyle::TabCloseButtonMinWidthUnselected)
         .def_rw("TabBarBorderSize", &ImGuiStyle::TabBarBorderSize)
@@ -118,17 +121,22 @@ void bind_imgui_style(nb::module_& m) {
         .def_rw("TreeLinesSize", &ImGuiStyle::TreeLinesSize)
         .def_rw("TreeLinesRounding", &ImGuiStyle::TreeLinesRounding)
 
-        // Drag and Drop
+        // Menu / Selectable / Drag and Drop
+        .def_rw("MenuItemRounding", &ImGuiStyle::MenuItemRounding)
+        .def_rw("SelectableRounding", &ImGuiStyle::SelectableRounding)
         .def_rw("DragDropTargetRounding", &ImGuiStyle::DragDropTargetRounding)
         .def_rw("DragDropTargetBorderSize", &ImGuiStyle::DragDropTargetBorderSize)
         .def_rw("DragDropTargetPadding", &ImGuiStyle::DragDropTargetPadding)
 
         // Widgets
+        .def_rw("ColorMarkerSize", &ImGuiStyle::ColorMarkerSize)
         .def_rw("ColorButtonPosition", &ImGuiStyle::ColorButtonPosition)
         .VEC2_PROPERTY(ButtonTextAlign)
         .VEC2_PROPERTY(SelectableTextAlign)
+        .def_rw("InputTextCursorSize", &ImGuiStyle::InputTextCursorSize)
 
         // Separators
+        .def_rw("SeparatorSize", &ImGuiStyle::SeparatorSize)
         .def_rw("SeparatorTextBorderSize", &ImGuiStyle::SeparatorTextBorderSize)
         .VEC2_PROPERTY(SeparatorTextAlign)
         .VEC2_PROPERTY(SeparatorTextPadding)
@@ -138,12 +146,18 @@ void bind_imgui_style(nb::module_& m) {
         .VEC2_PROPERTY(DisplaySafeAreaPadding)
         .def_rw("MouseCursorScale", &ImGuiStyle::MouseCursorScale)
 
+        // Symbols
+        .VEC2_PROPERTY(SymbolArrowSizeFactor)
+        .def_rw("SymbolArrowThicknessFactor", &ImGuiStyle::SymbolArrowThicknessFactor)
+
         // Anti-aliasing
         .def_rw("AntiAliasedLines", &ImGuiStyle::AntiAliasedLines)
+        .def_rw("AntiAliasedLineEnds", &ImGuiStyle::AntiAliasedLineEnds)
         .def_rw("AntiAliasedLinesUseTex", &ImGuiStyle::AntiAliasedLinesUseTex)
         .def_rw("AntiAliasedFill", &ImGuiStyle::AntiAliasedFill)
 
         // Tessellation
+        .def_rw("CurveTessellationMaxError", &ImGuiStyle::CurveTessellationMaxError)
         .def_rw("CurveTessellationTol", &ImGuiStyle::CurveTessellationTol)
         .def_rw("CircleTessellationMaxError", &ImGuiStyle::CircleTessellationMaxError)
 

@@ -17,8 +17,8 @@ void bind_imgui_api_inputs_mouse(nb::module_& m) {
     // IMGUI_API bool          IsMouseDoubleClicked(ImGuiMouseButton button);                      // did mouse button double-clicked? Same as GetMouseClickedCount() == 2. (note that a double-click will also report IsMouseClicked() == true)
     m.def("IsMouseDoubleClicked", &ImGui::IsMouseDoubleClicked, nb::arg("button"));
 
-    // IMGUI_API bool          IsMouseReleasedWithDelay(ImGuiMouseButton button, float delay);     // was a mouse release right after a double-click that was previously latched by a mouse click with delay?
-    m.def("IsMouseReleasedWithDelay", &ImGui::IsMouseReleasedWithDelay, nb::arg("button"), nb::arg("delay"));
+    // IMGUI_API bool          IsMouseReleasedWithDelay(ImGuiMouseButton button, float delay = -1.0f);
+    m.def("IsMouseReleasedWithDelay", &ImGui::IsMouseReleasedWithDelay, nb::arg("button"), nb::arg("delay") = -1.0f);
 
     // IMGUI_API int           GetMouseClickedCount(ImGuiMouseButton button);                      // return the number of successive mouse-clicks at the time where a click happen (otherwise 0).
     m.def("GetMouseClickedCount", &ImGui::GetMouseClickedCount, nb::arg("button"));
