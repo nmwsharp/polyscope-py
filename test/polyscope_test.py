@@ -65,6 +65,39 @@ if __name__ == "__main__":
     ps.set_use_prefs_file(False)
     ps.init(ps_backend)
 
+    # Silence Polyscope's stdout exception printing inside expected assertRaises/assertRaisesRegex blocks
+    class _QuietContext:
+        def __init__(self, inner):
+            self._inner = inner
+            self._prev = 1
+
+        def __enter__(self):
+            self._prev = ps.get_verbosity()
+            ps.set_verbosity(0)
+            return self._inner.__enter__()
+
+        def __exit__(self, *exc_info):
+            try:
+                return self._inner.__exit__(*exc_info)
+            finally:
+                ps.set_verbosity(self._prev)
+
+    def _wrap_assert_raises(orig, n_prefix_args):
+        def wrapped(self, *args, **kwargs):
+            if len(args) > n_prefix_args:  # callable form
+                prev = ps.get_verbosity()
+                ps.set_verbosity(0)
+                try:
+                    return orig(self, *args, **kwargs)
+                finally:
+                    ps.set_verbosity(prev)
+            return _QuietContext(orig(self, *args, **kwargs))
+
+        return wrapped
+
+    unittest.TestCase.assertRaises = _wrap_assert_raises(unittest.TestCase.assertRaises, 1)
+    unittest.TestCase.assertRaisesRegex = _wrap_assert_raises(unittest.TestCase.assertRaisesRegex, 2)
+
     # Discover tests in the default 'tests' folder
     tests_folder_path = path.join(path.dirname(__file__), "tests")
     loader = unittest.TestLoader()

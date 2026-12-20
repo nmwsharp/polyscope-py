@@ -148,6 +148,10 @@ def set_verbosity(v: int) -> None:
     psb.set_verbosity(v)
 
 
+def get_verbosity() -> int:
+    return psb.get_verbosity()
+
+
 def set_print_prefix(p: str) -> None:
     psb.set_print_prefix(p)
 
