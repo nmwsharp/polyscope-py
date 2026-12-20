@@ -3,6 +3,7 @@ import polyscope.imgui as psim
 
 import polyscope
 from polyscope.common import as_numpy_array
+from polyscope.device_interop import reset_device_interop_cache
 from polyscope.enums import to_enum, from_enum, Backend
 
 import os
@@ -58,6 +59,7 @@ def frame_tick() -> None:
 
 
 def shutdown(allow_mid_frame_shutdown: bool = False) -> None:
+    reset_device_interop_cache()
     psb.shutdown(allow_mid_frame_shutdown)
 
 

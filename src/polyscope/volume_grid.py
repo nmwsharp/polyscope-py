@@ -4,7 +4,6 @@ import sys
 import polyscope_bindings as psb
 
 from polyscope.core import glm3, glm3u
-from polyscope.device_interop import get_device_array_info, use_device_interop_for
 from polyscope.enums import to_enum, from_enum
 from polyscope.quantity import ScalarQuantity, _register_quantity_type
 from polyscope.structure import Structure, _register_structure_type
@@ -12,6 +11,8 @@ from polyscope.surface_mesh import SurfaceMesh
 
 from polyscope.common import (
     as_numpy_array,
+    as_validated_array,
+    validate_input,
     QuantityArgsBase,
     process_quantity_args,
     VolumeGridArgsBase,
@@ -43,9 +44,7 @@ class VolumeGridScalarQuantity(ScalarQuantity):
         `update_data_zyx()` instead.
         """
         expected_shape = tuple(self.values.get_texture_size())
-        values_arr = as_numpy_array(values, dtype=np.float32)
-        if values_arr.shape != expected_shape:
-            raise ValueError(f"'values' should be a {expected_shape} array; got shape {values_arr.shape}")
+        values_arr = as_validated_array(values, expected_shape, name="values", dtype=np.float32)
         self.bound_instance.update_data(values_arr.flatten("F"))
 
     def update_data_zyx(self, values: ArrayLike) -> None:
@@ -58,25 +57,11 @@ class VolumeGridScalarQuantity(ScalarQuantity):
         and CUDA-resident `float32` arrays are copied directly on-device into the 3D texture.
         """
         dimX, dimY, dimZ = self.values.get_texture_size()
-        expected_shape = (dimZ, dimY, dimX)
-        if use_device_interop_for(values):
-            _, arr_shape, arr_dtype, _ = get_device_array_info(values)
-            if arr_dtype is not None and arr_dtype != np.dtype(np.float32):
-                raise ValueError(f"GPU array has incompatible dtype '{arr_dtype}'; expected 'float32'")
-            if arr_shape is not None and arr_shape != expected_shape:
-                raise ValueError(
-                    f"'values' for update_data_zyx() should have (dimZ, dimY, dimX) shape {expected_shape}; "
-                    f"got {arr_shape}"
-                )
+        is_gpu = validate_input(values, (dimZ, dimY, dimX), name="values")
+        if is_gpu:
             self.values.update_data_from_device(values)
         else:
-            values_arr = as_numpy_array(values, dtype=np.float32)
-            if values_arr.shape != expected_shape:
-                raise ValueError(
-                    f"'values' for update_data_zyx() should have (dimZ, dimY, dimX) shape {expected_shape}; "
-                    f"got {values_arr.shape}"
-                )
-            self.bound_instance.update_data(values_arr.ravel(order="C"))
+            self.bound_instance.update_data(as_numpy_array(values, dtype=np.float32).ravel(order="C"))
 
     def set_gridcube_viz_enabled(self, val: bool) -> None:
         self.bound_instance.set_gridcube_viz_enabled(val)
@@ -262,21 +247,15 @@ class VolumeGrid(Structure):
         # NOTE: notice the .flatten('F') below to flatten in Fortran order. This assumes the input data is indexed like array[xInd,yInd,zInd],
         # and converts to the internal x-changes-fastest data layout that the volume grid uses.
 
-        values_arr = as_numpy_array(values)
-
         if defined_on == "nodes":
-            if values_arr.shape != tuple(self.get_grid_node_dim()):
-                raise ValueError(f"'values' should be a {self.get_grid_node_dim()} array")
-
+            values_arr = as_validated_array(values, tuple(self.get_grid_node_dim()), name="values")
             raw_q = self.bound_instance.add_node_scalar_quantity(
                 name, values_arr.flatten("F"), to_enum(psb.DataType, datatype)
             )
             q: VolumeGridScalarQuantity = VolumeGridNodeScalarQuantity(raw_q, self)
 
         elif defined_on == "cells":
-            if values_arr.shape != tuple(self.get_grid_cell_dim()):
-                raise ValueError(f"'values' should be a {self.get_grid_cell_dim()} array")
-
+            values_arr = as_validated_array(values, tuple(self.get_grid_cell_dim()), name="values")
             raw_q = self.bound_instance.add_cell_scalar_quantity(
                 name, values_arr.flatten("F"), to_enum(psb.DataType, datatype)
             )

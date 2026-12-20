@@ -11,6 +11,8 @@ from polyscope.quantity import ScalarQuantity, ColorQuantity, VectorQuantity, _r
 from polyscope.structure import Structure, _register_structure_type
 from polyscope.common import (
     as_numpy_array,
+    as_validated_array,
+    validate_input,
     QuantityArgsBase,
     process_quantity_args,
     ScalarQuantityArgs,
@@ -27,7 +29,7 @@ from polyscope.common import (
 )
 
 import numpy as np
-from numpy.typing import NDArray, ArrayLike
+from numpy.typing import ArrayLike
 
 if sys.version_info >= (3, 11):
     from typing import Unpack
@@ -111,15 +113,16 @@ class VolumeMesh(Structure):
             assert name is not None
             assert vertices is not None
 
-            vertices_arr = as_numpy_array(vertices)
-            tets_arr = as_numpy_array(tets) if tets is not None else None
-            hexes_arr = as_numpy_array(hexes) if hexes is not None else None
-            mixed_cells_arr = as_numpy_array(mixed_cells) if mixed_cells is not None else None
-
-            self.check_shape(vertices_arr)
-            self.check_index_array(tets_arr, 4, "tets")
-            self.check_index_array(hexes_arr, 8, "hexes")
-            self.check_index_array(mixed_cells_arr, 8, "mixed_cells")
+            vertices_arr = as_validated_array(vertices, (None, 3), name="vertices")
+            tets_arr = as_validated_array(tets, (None, 4), name="tets", require_int=True) if tets is not None else None
+            hexes_arr = (
+                as_validated_array(hexes, (None, 8), name="hexes", require_int=True) if hexes is not None else None
+            )
+            mixed_cells_arr = (
+                as_validated_array(mixed_cells, (None, 8), name="mixed_cells", require_int=True)
+                if mixed_cells is not None
+                else None
+            )
 
             if mixed_cells_arr is not None and (tets_arr is not None or hexes_arr is not None):
                 raise ValueError("specify EITHER mixed_cells OR tets/hexes but not both")
@@ -136,32 +139,6 @@ class VolumeMesh(Structure):
                     self.bound_instance = psb.register_tet_mesh(name, vertices_arr, tets_arr)
                 else:
                     self.bound_instance = psb.register_tet_hex_mesh(name, vertices_arr, tets_arr, hexes_arr)
-
-    def check_shape(self, points: NDArray) -> None:
-        # Helper to validate arrays
-
-        if points is None:
-            raise ValueError("must specify volume mesh vertex positions")
-
-        if len(points.shape) != 2 or points.shape[1] != 3:
-            raise ValueError("volume mesh vertex positions should have shape (N,3); shape is " + str(points.shape))
-
-    def check_index_array(self, arr: NDArray | None, dim: int, name: str) -> None:
-        # Helper to validate arrays
-
-        # check the type
-        if arr is None:
-            return
-        if not isinstance(arr, np.ndarray):
-            raise ValueError("volume mesh {} array should be a numpy array, but is {}".format(name, type(arr)))
-        if not issubclass(arr.dtype.type, np.integer):
-            raise ValueError("volume mesh {} array should be an integer array".format(name))
-
-        # check the dimension
-        if (len(arr.shape) != 2) or (arr.shape[1] != dim):
-            raise ValueError(
-                "volume mesh {} array should have shape (N,{}); shape is {}".format(name, dim, str(arr.shape))
-            )
 
     def n_vertices(self) -> int:
         return self.bound_instance.n_vertices()
@@ -181,7 +158,13 @@ class VolumeMesh(Structure):
     # Update
     def update_vertex_positions(self, vertices: ArrayLike) -> None:
         """Update vertex positions from a numpy-like or CUDA-resident array. Vertex count must stay the same."""
-        self.vertex_positions.update_data(vertices, require_same_size=True)
+        is_gpu = validate_input(vertices, (None, 3), name="vertices")
+        if is_gpu:
+            self.vertex_positions.update_data_from_device(vertices, require_same_size=True)
+        else:
+            self.vertex_positions.update_data_from_host(
+                as_numpy_array(vertices, dtype=np.float32), require_same_size=True
+            )
 
     ## Options
 
@@ -271,18 +254,12 @@ class VolumeMesh(Structure):
         datatype: Literal["standard", "symmetric", "magnitude", "categorical"] | str = "standard",
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> VolumeMeshScalarQuantity:
-        values_arr = as_numpy_array(values)
-        if len(values_arr.shape) != 1:
-            raise ValueError("'values' should be a length-N array")
-
         if defined_on == "vertices":
-            if values_arr.shape[0] != self.n_vertices():
-                raise ValueError("'values' should be a length n_vertices array")
+            values_arr = as_validated_array(values, (self.n_vertices(),), name="values")
             raw_q = self.bound_instance.add_vertex_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
             q: VolumeMeshScalarQuantity = VolumeMeshVertexScalarQuantity(raw_q, self)
         elif defined_on == "cells":
-            if values_arr.shape[0] != self.n_cells():
-                raise ValueError("'values' should be a length n_cells array")
+            values_arr = as_validated_array(values, (self.n_cells(),), name="values")
             raw_q = self.bound_instance.add_cell_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
             q = VolumeMeshScalarQuantity(raw_q, self)
         else:
@@ -303,17 +280,11 @@ class VolumeMesh(Structure):
         defined_on: Literal["vertices", "cells"] | str = "vertices",
         **color_args: Unpack[ColorQuantityArgs],
     ) -> VolumeMeshColorQuantity:
-        values_arr = as_numpy_array(values)
-        if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
-            raise ValueError("'values' should be an Nx3 array")
-
         if defined_on == "vertices":
-            if values_arr.shape[0] != self.n_vertices():
-                raise ValueError("'values' should be a length n_vertices array")
+            values_arr = as_validated_array(values, (self.n_vertices(), 3), name="values")
             raw_q = self.bound_instance.add_vertex_color_quantity(name, values_arr)
         elif defined_on == "cells":
-            if values_arr.shape[0] != self.n_cells():
-                raise ValueError("'values' should be a length n_cells array")
+            values_arr = as_validated_array(values, (self.n_cells(), 3), name="values")
             raw_q = self.bound_instance.add_cell_color_quantity(name, values_arr)
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'cells']".format(defined_on))
@@ -336,19 +307,13 @@ class VolumeMesh(Structure):
         vectortype: Literal["standard", "ambient"] | str = "standard",
         **vector_args: Unpack[VectorQuantityArgs],
     ) -> VolumeMeshVectorQuantity:
-        values_arr = as_numpy_array(values)
-        if len(values_arr.shape) != 2 or values_arr.shape[1] != 3:
-            raise ValueError("'values' should be an Nx3 array")
-
         if defined_on == "vertices":
-            if values_arr.shape[0] != self.n_vertices():
-                raise ValueError("'values' should be a length n_vertices array")
+            values_arr = as_validated_array(values, (self.n_vertices(), 3), name="values")
             raw_q = self.bound_instance.add_vertex_vector_quantity(
                 name, values_arr, to_enum(psb.VectorType, vectortype)
             )
         elif defined_on == "cells":
-            if values_arr.shape[0] != self.n_cells():
-                raise ValueError("'values' should be a length n_cells array")
+            values_arr = as_validated_array(values, (self.n_cells(), 3), name="values")
             raw_q = self.bound_instance.add_cell_vector_quantity(name, values_arr, to_enum(psb.VectorType, vectortype))
         else:
             raise ValueError("bad `defined_on` value {}, should be one of ['vertices', 'cells']".format(defined_on))

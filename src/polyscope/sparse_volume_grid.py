@@ -12,6 +12,8 @@ from polyscope.structure import Structure, _register_structure_type
 
 from polyscope.common import (
     as_numpy_array,
+    as_validated_array,
+    validate_input,
     QuantityArgsBase,
     process_quantity_args,
     ScalarArgsBase,
@@ -52,12 +54,8 @@ class SparseVolumeGridNodeScalarQuantity(SparseVolumeGridScalarQuantity):
         if node_indices is None:
             super().update_data(values)
         else:
-            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
-            if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
-                raise ValueError("'node_indices' should be an (N, 3) integer array")
-            values_arr = as_numpy_array(values, dtype=np.float32)
-            if values_arr.ndim != 1:
-                raise ValueError("'values' should be a 1D array for node-defined data")
+            node_indices_arr = as_validated_array(node_indices, (None, 3), name="node_indices", dtype=np.int32)
+            values_arr = as_validated_array(values, (None,), name="values", dtype=np.float32)
             self.bound_instance.update_data_with_indices(node_indices_arr, values_arr)
 
 
@@ -80,12 +78,8 @@ class SparseVolumeGridNodeColorQuantity(SparseVolumeGridColorQuantity):
         if node_indices is None:
             super().update_data(values)
         else:
-            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
-            if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
-                raise ValueError("'node_indices' should be an (N, 3) integer array")
-            colors_arr = as_numpy_array(values, dtype=np.float32)
-            if colors_arr.ndim != 2 or colors_arr.shape[1] != 3:
-                raise ValueError("'colors' should be an (N, 3) array for node-defined data")
+            node_indices_arr = as_validated_array(node_indices, (None, 3), name="node_indices", dtype=np.int32)
+            colors_arr = as_validated_array(values, (None, 3), name="colors", dtype=np.float32)
             self.bound_instance.update_data_with_indices(node_indices_arr, colors_arr)
 
 
@@ -128,9 +122,7 @@ class SparseVolumeGrid(Structure):
             assert grid_cell_width is not None
             assert occupied_cells is not None
 
-            occupied_cells_arr = as_numpy_array(occupied_cells, dtype=np.int32)
-            if occupied_cells_arr.ndim != 2 or occupied_cells_arr.shape[1] != 3:
-                raise ValueError("'occupied_cells' should be an (N, 3) integer array")
+            occupied_cells_arr = as_validated_array(occupied_cells, (None, 3), name="occupied_cells", dtype=np.int32)
 
             self.bound_instance = psb.register_sparse_volume_grid(
                 name, glm3(origin), glm3(grid_cell_width), occupied_cells_arr
@@ -164,7 +156,11 @@ class SparseVolumeGrid(Structure):
 
     def update_occupied_cells(self, occupied_cells: ArrayLike) -> None:
         """Update occupied cell indices from a numpy-like or CUDA-resident (N, 3) int32 array; cell count may change."""
-        self.cell_indices.update_data(occupied_cells)
+        is_gpu = validate_input(occupied_cells, (None, 3), name="occupied_cells")
+        if is_gpu:
+            self.cell_indices.update_data_from_device(occupied_cells)
+        else:
+            self.cell_indices.update_data_from_host(as_numpy_array(occupied_cells, dtype=np.int32))
 
     def reserve_cell_capacity(self, new_capacity: int) -> None:
         """
@@ -303,12 +299,8 @@ class SparseVolumeGrid(Structure):
         **scalar_args: Unpack[ScalarQuantityArgs],
     ) -> SparseVolumeGridScalarQuantity:
 
-        values_arr = as_numpy_array(values, dtype=np.float32)
-
         if defined_on == "cells":
-            if values_arr.ndim != 1:
-                raise ValueError("'values' should be a 1D array for cell-defined data")
-
+            values_arr = as_validated_array(values, (None,), name="values", dtype=np.float32)
             raw_q = self.bound_instance.add_cell_scalar_quantity(name, values_arr, to_enum(psb.DataType, datatype))
             q: SparseVolumeGridScalarQuantity = SparseVolumeGridScalarQuantity(raw_q, self)
 
@@ -316,13 +308,8 @@ class SparseVolumeGrid(Structure):
             if node_indices is None:
                 raise ValueError("'node_indices' must be provided for node-defined data")
 
-            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
-            if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
-                raise ValueError("'node_indices' should be an (N, 3) integer array")
-
-            if values_arr.ndim != 1:
-                raise ValueError("'values' should be a 1D array for node-defined data")
-
+            node_indices_arr = as_validated_array(node_indices, (None, 3), name="node_indices", dtype=np.int32)
+            values_arr = as_validated_array(values, (None,), name="values", dtype=np.float32)
             raw_q = self.bound_instance.add_node_scalar_quantity(
                 name, node_indices_arr, values_arr, to_enum(psb.DataType, datatype)
             )
@@ -378,12 +365,8 @@ class SparseVolumeGrid(Structure):
         **color_args: Unpack[ColorQuantityArgs],
     ) -> SparseVolumeGridColorQuantity:
 
-        colors_arr = as_numpy_array(colors, dtype=np.float32)
-
         if defined_on == "cells":
-            if colors_arr.ndim != 2 or colors_arr.shape[1] != 3:
-                raise ValueError("'colors' should be an (N, 3) array for cell-defined data")
-
+            colors_arr = as_validated_array(colors, (None, 3), name="colors", dtype=np.float32)
             raw_q = self.bound_instance.add_cell_color_quantity(name, colors_arr)
             q: SparseVolumeGridColorQuantity = SparseVolumeGridColorQuantity(raw_q, self)
 
@@ -391,13 +374,8 @@ class SparseVolumeGrid(Structure):
             if node_indices is None:
                 raise ValueError("'node_indices' must be provided for node-defined data")
 
-            node_indices_arr = as_numpy_array(node_indices, dtype=np.int32)
-            if node_indices_arr.ndim != 2 or node_indices_arr.shape[1] != 3:
-                raise ValueError("'node_indices' should be an (N, 3) integer array")
-
-            if colors_arr.ndim != 2 or colors_arr.shape[1] != 3:
-                raise ValueError("'colors' should be an (N, 3) array for node-defined data")
-
+            node_indices_arr = as_validated_array(node_indices, (None, 3), name="node_indices", dtype=np.int32)
+            colors_arr = as_validated_array(colors, (None, 3), name="colors", dtype=np.float32)
             raw_q = self.bound_instance.add_node_color_quantity(name, node_indices_arr, colors_arr)
             q = SparseVolumeGridNodeColorQuantity(raw_q, self)
 

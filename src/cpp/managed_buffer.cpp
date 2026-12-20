@@ -155,6 +155,16 @@ void bind_managed_buffer(nb::module_& m) {
         nb::arg("cb"));
   m.def("remove_device_buffer_invalidation_callback",
         &ps::render::ManagedBufferBase::removeDeviceBufferInvalidationCallback, nb::arg("callback_id"));
+  m.def(
+      "with_temp_render_attribute_buffer_ID",
+      [](const std::function<void(uint32_t)>& fn) {
+        if (!ps::render::engine) ps::exception("Polyscope has not been initialized");
+        std::shared_ptr<ps::render::AttributeBuffer> buf =
+            ps::render::engine->generateAttributeBuffer(ps::RenderDataType::Float);
+        buf->setData(std::vector<float>{0.0f});
+        fn(buf->getNativeBufferID());
+      },
+      nb::arg("fn"));
 
   bind_scalar_buffer<float>(m, ps::ManagedBufferType::Float);
   bind_scalar_buffer<double>(m, ps::ManagedBufferType::Double);

@@ -20,6 +20,13 @@ from polyscope import device_interop_cuda as _cuda_interop
 
 
 device_interop_funcs: Mapping[str, Callable] | None = None
+_device_interop_available: bool | None = None
+
+
+def reset_device_interop_cache() -> None:
+    """Clear the cached GPU interop availability check (e.g. on shutdown or interop backend change)."""
+    global _device_interop_available
+    _device_interop_available = None
 
 
 def is_device_array(arr: Any) -> bool:
@@ -36,9 +43,39 @@ def copy_device_array_to_host(arr: Any) -> np.ndarray:
     return _cuda_interop.default_copy_device_array_to_host(arr)
 
 
+def _probe_device_interop() -> bool:
+    """
+    Verify that direct GPU-to-OpenGL interop works on the active backend by registering and
+    immediately unregistering a tiny temporary OpenGL attribute buffer. On RuntimeError, emits
+    a warning and returns False.
+    """
+    try:
+        ensure_device_interop_funcs_resolve()
+        assert device_interop_funcs is not None
+        funcs = device_interop_funcs
+
+        def _test_register(native_id: int) -> None:
+            handle = funcs["register_gl_buffer"](native_id)
+            funcs["unregister_resource"](handle)
+
+        psb.with_temp_render_attribute_buffer_ID(_test_register)
+        return True
+    except RuntimeError as exc:
+        psb.warning("Direct GPU interop failed; falling back to CPU copy.", str(exc))
+        return False
+
+
 def can_use_device_interop() -> bool:
-    """Return True if direct GPU-to-OpenGL interop is available on the active backend."""
-    return psb.get_render_engine_backend_name() in ("openGL3_glfw", "openGL3_egl")
+    """Return True if direct GPU-to-OpenGL interop is available on the active backend (cached)."""
+    global _device_interop_available
+    if _device_interop_available is not None:
+        return _device_interop_available
+
+    if psb.get_render_engine_backend_name() not in ("openGL3_glfw", "openGL3_egl"):
+        _device_interop_available = False
+    else:
+        _device_interop_available = _probe_device_interop()
+    return _device_interop_available
 
 
 def use_device_interop_for(arr: Any) -> bool:
@@ -48,14 +85,14 @@ def use_device_interop_for(arr: Any) -> bool:
 
 def _unpack_array_ptr_result(
     result: tuple[Any, ...],
-) -> tuple[Any, tuple[int, ...] | None, np.dtype | None, int | None, Any]:
+) -> tuple[Any, tuple[int, ...], np.dtype, int, Any]:
     """Unpack get_array_ptr() result: accepts either (ptr, shape, dtype, nbytes) or (..., owner)."""
     if len(result) == 5:
         return result[0], result[1], result[2], result[3], result[4]
     return result[0], result[1], result[2], result[3], None
 
 
-def get_device_array_info(arr: Any) -> tuple[Any, tuple[int, ...] | None, np.dtype | None, int | None]:
+def get_device_array_info(arr: Any) -> tuple[Any, tuple[int, ...], np.dtype, int]:
     """Return (data_ptr, shape, dtype, n_bytes) for a device array using the active interop callbacks."""
     ensure_device_interop_funcs_resolve()
     assert device_interop_funcs is not None
@@ -73,10 +110,12 @@ def ensure_device_interop_funcs_resolve() -> None:
 def set_device_interop_funcs(func_dict: Mapping[str, Callable] | None) -> None:
     global device_interop_funcs
     device_interop_funcs = func_dict
+    reset_device_interop_cache()
 
 
 def resolve_default_device_interop_funcs() -> None:
-    set_device_interop_funcs(_cuda_interop.build_cuda_device_interop_funcs())
+    global device_interop_funcs
+    device_interop_funcs = _cuda_interop.build_cuda_device_interop_funcs()
 
 
 #############################################################################
@@ -164,7 +203,7 @@ class CUDAOpenGLMappedAttributeBuffer:
 
             copy_nbytes = buffer_size_in_bytes if buffer_size_in_bytes is not None else self.cuda_buffer_size
 
-            if arr_nbytes is not None and arr_nbytes != copy_nbytes:
+            if arr_nbytes != copy_nbytes:
                 raise ValueError(
                     f"Mapped buffer write has wrong size, expected {copy_nbytes} bytes but got {arr_nbytes} bytes. "
                     "Could it be the wrong size/shape or wrong dtype?"
@@ -266,14 +305,13 @@ class CUDAOpenGLMappedTextureBuffer:
                             f"Mapped buffer entry byte size mismatch, {dst_buff_bytes_per} vs. {entry_size_in_bytes}."
                         )
 
-                    if arr_nbytes is not None:
-                        expected_texels = extent.width * extent.height * (extent.depth if is_3d else 1)
-                        expected_bytes = expected_texels * dst_buff_bytes_per
-                        if arr_nbytes != expected_bytes:
-                            raise ValueError(
-                                f"Mapped buffer write has wrong size, expected {expected_bytes} bytes but got "
-                                f"{arr_nbytes} bytes. Could it be the wrong size/shape or wrong dtype?"
-                            )
+                    expected_texels = extent.width * extent.height * (extent.depth if is_3d else 1)
+                    expected_bytes = expected_texels * dst_buff_bytes_per
+                    if arr_nbytes != expected_bytes:
+                        raise ValueError(
+                            f"Mapped buffer write has wrong size, expected {expected_bytes} bytes but got "
+                            f"{arr_nbytes} bytes. Could it be the wrong size/shape or wrong dtype?"
+                        )
 
                 if is_3d:
                     device_interop_funcs["memcpy_3d"](

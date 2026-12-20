@@ -3,7 +3,12 @@ from typing import TypedDict, Any, TYPE_CHECKING, cast
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from polyscope.device_interop import is_device_array, copy_device_array_to_host
+from polyscope.device_interop import (
+    copy_device_array_to_host,
+    get_device_array_info,
+    is_device_array,
+    use_device_interop_for,
+)
 
 if TYPE_CHECKING:
     from polyscope.core import CameraParameters
@@ -20,19 +25,105 @@ def as_numpy_array(arr: Any, dtype: Any = None) -> NDArray:
     return np.asarray(arr, dtype=dtype)
 
 
+ShapeSpec = tuple[int | tuple[int, ...] | None, ...]
+
+
+def _format_shape_spec(expected_shape: ShapeSpec) -> str:
+    parts = []
+    for i, dim in enumerate(expected_shape):
+        if dim is None:
+            parts.append("N" if i == 0 and len(expected_shape) <= 2 else "*")
+        elif isinstance(dim, tuple):
+            parts.append("|".join(str(d) for d in dim))
+        else:
+            parts.append(str(dim))
+    if len(parts) == 1:
+        return f"({parts[0]},)"
+    return "(" + ", ".join(parts) + ")"
+
+
+def _matches_shape(actual_shape: tuple[int, ...], expected_shape: ShapeSpec) -> bool:
+    if len(actual_shape) != len(expected_shape):
+        return False
+    for actual, exp in zip(actual_shape, expected_shape):
+        if exp is None:
+            continue
+        if isinstance(exp, tuple):
+            if actual not in exp:
+                return False
+        elif actual != exp:
+            return False
+    return True
+
+
+def check_array_shape(
+    actual_shape: tuple[int, ...],
+    expected_shape: ShapeSpec,
+    *,
+    name: str = "values",
+    hint: str | None = None,
+) -> None:
+    """Validate that `actual_shape` matches `expected_shape` (None = any size, tuple = allowed sizes)."""
+    if not _matches_shape(actual_shape, expected_shape):
+        msg = f"'{name}' should have shape {_format_shape_spec(expected_shape)}; got {actual_shape}"
+        if hint:
+            msg += f". {hint}"
+        raise ValueError(msg)
+
+
+def as_validated_array(
+    arr: Any,
+    expected_shape: ShapeSpec,
+    *,
+    name: str = "values",
+    dtype: Any = None,
+    require_int: bool = False,
+    hint: str | None = None,
+) -> NDArray:
+    """Convert any array-like (including GPU arrays) to a CPU NumPy array and validate its shape/dtype."""
+    out = as_numpy_array(arr, dtype=dtype)
+    if require_int and not np.issubdtype(out.dtype, np.integer):
+        raise ValueError(f"'{name}' should be an integer array; got dtype {out.dtype}")
+    check_array_shape(out.shape, expected_shape, name=name, hint=hint)
+    return out
+
+
+def validate_input(
+    arr: Any,
+    expected_shape: ShapeSpec,
+    *,
+    device_shape: ShapeSpec | None = None,
+    name: str = "values",
+    allow_device: bool = True,
+    hint: str | None = None,
+) -> bool:
+    """
+    Validate an input array's shape, _without_ copying eligible GPU arrays to host. Throws a ValueError if invalid.
+
+    Returns True if `arr` should be uploaded directly via GPU-to-OpenGL interop (and matches
+    `device_shape`, if specified), or False if the caller should use the host-copy path.
+    """
+    if allow_device and use_device_interop_for(arr):
+        _, arr_shape, _, _ = get_device_array_info(arr)
+        check_array_shape(arr_shape, expected_shape, name=name, hint=hint)
+        has_allowed_device_shape = device_shape is None or _matches_shape(arr_shape, device_shape)
+        return has_allowed_device_shape
+
+    shape = tuple(arr.shape) if hasattr(arr, "shape") else as_numpy_array(arr).shape
+    check_array_shape(shape, expected_shape, name=name, hint=hint)
+    return False
+
+
 def check_is_scalar_image(values):
-    if len(values.shape) != 2:
-        raise ValueError(f"'values' should be a (height,width) array. Shape is {values.shape}.")
+    check_array_shape(values.shape, (None, None), name="values")
 
 
 def check_is_image3(values):
-    if len(values.shape) != 3 or values.shape[2] != 3:
-        raise ValueError(f"'values' should be a (height,width,3) array. Shape is {values.shape}.")
+    check_array_shape(values.shape, (None, None, 3), name="values")
 
 
 def check_is_image4(values):
-    if len(values.shape) != 3 or values.shape[2] != 4:
-        raise ValueError(f"'values' should be a (height,width,4) array. Shape is {values.shape}.")
+    check_array_shape(values.shape, (None, None, 4), name="values")
 
 
 def check_image_dims_compatible(images):
