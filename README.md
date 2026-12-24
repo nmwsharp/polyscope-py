@@ -24,7 +24,7 @@ With conda, install from PyPI using pip inside your environment:
 python -m pip install polyscope
 ```
 
-polyscope-py should work out-of-the-box on any combination of Python 3.10-3.14 and Linux/macOS/Windows. Your graphics hardware must support OpenGL >= 3.3 core profile (which is >15 years old; all remotely recent machines do, but funky VMs might not).
+polyscope-py should work out-of-the-box on any combination of Python 3.10-3.15 and Linux/macOS/Windows. Your graphics hardware must support OpenGL >= 3.3 core profile (which is >15 years old; all remotely recent machines do, but funky VMs might not).
 
 ## For developers
 
